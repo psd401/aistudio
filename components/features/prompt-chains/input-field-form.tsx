@@ -25,6 +25,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { addInputFieldAction } from "@/actions/db/prompt-chains-actions"
 import { PlusCircle, X } from "lucide-react"
+import { fieldTypeEnum } from "@/db/schema"
 
 const optionSchema = z.object({
   label: z.string().min(1, "Option label is required"),
@@ -33,7 +34,7 @@ const optionSchema = z.object({
 
 const formSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  fieldType: z.enum(["text", "long_text", "select", "multi_select"]),
+  fieldType: z.enum(fieldTypeEnum.enumValues),
   options: z.array(optionSchema).optional().default([])
 })
 
@@ -83,7 +84,7 @@ export function InputFieldForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
-      fieldType: "text",
+      fieldType: fieldTypeEnum.enumValues[0],
       options: []
     }
   })
@@ -175,7 +176,7 @@ export function InputFieldForm({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="text">Text</SelectItem>
+                  <SelectItem value="short_text">Text</SelectItem>
                   <SelectItem value="long_text">Long Text</SelectItem>
                   <SelectItem value="select">Select (Dropdown)</SelectItem>
                   <SelectItem value="multi_select">Multi-Select</SelectItem>
@@ -184,9 +185,9 @@ export function InputFieldForm({
               <FormDescription>
                 The type of input field to display
                 {field.value === "long_text" && (
-                  <div className="text-xs text-muted-foreground mt-1">
+                  <span className="block text-xs text-muted-foreground mt-1">
                     Token count will be shown to users when they enter text
-                  </div>
+                  </span>
                 )}
               </FormDescription>
               <FormMessage />
