@@ -256,7 +256,11 @@ export async function POST(req: Request) {
       return new Response('Unauthorized', { status: 401 });
     }
 
-    const { messages, modelId: textModelId, conversationId: existingConversationId, documentId, source, executionId, context } = await req.json();
+    const { messages, modelId: textModelId, modelProvider: forcedProvider, conversationId: existingConversationId, documentId, source, executionId, context } = await req.json();
+    log.info("Model selection received", {
+      requestedModelId: String(textModelId),
+      requestedProvider: forcedProvider || null
+    });
     
     // Process chat request
 
@@ -287,21 +291,11 @@ export async function POST(req: Request) {
       { name: 'modelId', value: { stringValue: String(textModelId) } }
     ]);
   }
+  log.info("Model lookup result", { found: modelResult.length > 0, byNumeric: isNumericId });
   
-  // If model not found, fall back to first available chat-enabled model
+  // If model not found, return a clear error (no silent fallback)
   if (!modelResult.length) {
-    const fallbackQuery = `
-      SELECT id, name, provider, model_id
-      FROM ai_models
-      WHERE active = true AND chat_enabled = true
-      ORDER BY id
-      LIMIT 1
-    `;
-    modelResult = await executeSQL<FormattedRow>(fallbackQuery);
-    
-    if (!modelResult.length) {
-      return new Response("No chat-enabled models available", { status: 503 });
-    }
+    return new Response("Selected model not found or not enabled for chat", { status: 404 });
   }
   
   const aiModel = modelResult[0];
@@ -391,17 +385,13 @@ export async function POST(req: Request) {
   let model: LanguageModel;
   
   try {
-    switch (aiModel.provider) {
+    const providerToUse = forcedProvider || aiModel.provider;
+    switch (providerToUse) {
       case 'openai': {
         const key = await Settings.getOpenAI();
-        log.info('[stream-final] OpenAI key retrieval', { hasKey: !!key, keyLength: key?.length });
-        if (!key) {
-          log.error('[stream-final] OpenAI API key not found in settings');
-          throw ErrorFactories.sysConfigurationError('OpenAI API key not configured');
-        }
+        if (!key) throw ErrorFactories.sysConfigurationError('OpenAI API key not configured');
         const openai = createOpenAI({ apiKey: key });
         model = openai(ensureRDSString(aiModel.modelId)) as unknown as LanguageModel;
-        log.info('[stream-final] OpenAI model initialized successfully');
         break;
       }
     case 'azure': {
@@ -419,17 +409,8 @@ export async function POST(req: Request) {
       break;
     }
     case 'amazon-bedrock': {
-      log.info('[stream-final] Starting Bedrock initialization for model:', aiModel.modelId);
-      
       try {
         const config = await Settings.getBedrock();
-        log.info('[stream-final] Bedrock settings retrieved:', {
-          hasAccessKey: !!config.accessKeyId,
-          hasSecretKey: !!config.secretAccessKey,
-          region: config.region || 'us-east-1',
-          environment: process.env.AWS_EXECUTION_ENV || 'local',
-          lambdaFunction: process.env.AWS_LAMBDA_FUNCTION_NAME
-        });
         
         const bedrockOptions: Parameters<typeof createAmazonBedrock>[0] = {
           region: config.region || 'us-east-1'
@@ -440,27 +421,16 @@ export async function POST(req: Request) {
         
         if (config.accessKeyId && config.secretAccessKey && !isAwsLambda) {
           // Only use stored credentials for local development
-          log.info('[stream-final] Using explicit credentials from settings (local dev)');
           bedrockOptions.accessKeyId = config.accessKeyId;
           bedrockOptions.secretAccessKey = config.secretAccessKey;
         } else {
           // AWS environment or no stored credentials - let SDK handle credentials automatically
-          log.info('[stream-final] Using default AWS credential chain', { isAwsLambda });
           // Don't set any credentials - let the SDK use the default credential provider chain
           // This will use IAM role credentials in Lambda, which work properly
         }
         
-        log.info('[stream-final] Creating Bedrock client with options:', {
-          region: bedrockOptions.region,
-          hasAccessKeyId: !!bedrockOptions.accessKeyId,
-          hasSecretAccessKey: !!bedrockOptions.secretAccessKey,
-          hasSessionToken: !!bedrockOptions.sessionToken
-        });
-        
         const bedrock = createAmazonBedrock(bedrockOptions);
         model = bedrock(ensureRDSString(aiModel.modelId)) as unknown as LanguageModel;
-        
-        log.info('[stream-final] Bedrock model created successfully');
       } catch (error) {
         log.error('[stream-final] BEDROCK INITIALIZATION FAILED:', {
           modelId: aiModel.modelId,
@@ -488,7 +458,7 @@ export async function POST(req: Request) {
       break;
     }
     default:
-      throw ErrorFactories.validationFailed([{ field: 'provider', message: `Unknown provider: ${ensureRDSString(aiModel.provider)}` }]);
+      throw ErrorFactories.validationFailed([{ field: 'provider', message: `Unknown provider: ${ensureRDSString(String(providerToUse))}` }]);
     }
   } catch (modelError) {
     log.error('[stream-final] Model initialization error:', modelError);
@@ -754,27 +724,13 @@ Use all this information to provide accurate and helpful responses about both wh
   // Start streaming
 
   // Stream the response with reasoning support
-  log.info('[stream-final] About to call streamText', {
-    modelProvider: aiModel.provider,
-    modelId: aiModel.modelId,
-    messageCount: aiMessages.length,
-    lastMessage: aiMessages[aiMessages.length - 1]?.content?.substring(0, 100)
-  });
 
-  let result;
-  try {
-    // Await streamText to get the result object with streaming methods
-    result = await streamText({
-      model,
-      messages: aiMessages,
-      onFinish: async ({ text, reasoning, usage }) => {
+  // streamText returns a streaming result immediately - don't await it
+  const result = streamText({
+    model,
+    messages: aiMessages,
+    onFinish: async ({ text, reasoning, usage }) => {
         // Stream finished
-        log.info('[stream-final] Stream finished', { 
-          hasText: !!text, 
-          textLength: text?.length || 0,
-          hasReasoning: !!reasoning,
-          hasUsage: !!usage 
-        });
         
         // Save assistant message with model tracking
         if (text && text.length > 0) {
@@ -796,33 +752,12 @@ Use all this information to provide accurate and helpful responses about both wh
             ]
           );
           // Assistant response saved with model tracking
-          log.info('Assistant message saved with model tracking', {
-            conversationId,
-            modelId: aiModel.id,
-            hasReasoning: !!reasoning,
-            hasUsage: !!usage
-          });
         } catch (error) {
           log.error('[stream-final] Error saving response:', error);
         }
-      } else {
-        log.warn('[stream-final] No text to save - streaming completed without content');
       }
     }
   });
-  
-    log.info('[stream-final] streamText returned result', {
-      hasResult: !!result,
-      resultType: typeof result,
-      hasToTextStreamResponse: typeof result?.toTextStreamResponse === 'function'
-    });
-  } catch (streamError) {
-    log.error('[stream-final] Error calling streamText:', {
-      error: streamError instanceof Error ? streamError.message : String(streamError),
-      stack: streamError instanceof Error ? streamError.stack : undefined
-    });
-    throw streamError;
-  }
 
   // Return the stream with conversation ID in header
   log.info("Stream started successfully", { conversationId });
