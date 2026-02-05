@@ -128,6 +128,23 @@ export function NexusActivityTable({
         cell: ({ row }) => row.original.totalTokens?.toLocaleString() ?? 0,
       },
       {
+        accessorKey: "costUsd",
+        header: ({ column }) => (
+          <SortableHeader column={column} title="Cost" />
+        ),
+        cell: ({ row }) => {
+          const cost = row.original.costUsd ?? 0
+          return cost > 0
+            ? new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: "USD",
+                minimumFractionDigits: 4,
+                maximumFractionDigits: 4,
+              }).format(cost)
+            : "$0.00"
+        },
+      },
+      {
         accessorKey: "lastMessageAt",
         header: ({ column }) => (
           <SortableHeader column={column} title="Last Activity" />
