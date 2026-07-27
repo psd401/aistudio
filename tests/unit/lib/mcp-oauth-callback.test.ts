@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, jest } from "@jest/globals"
 const mockCookieGet = jest.fn()
 const mockCookieGetAll = jest.fn()
 const mockCookieDelete = jest.fn()
-const mockDecryptToken = jest.fn()
+const mockDecryptToken = jest.fn<(value: string) => Promise<string>>()
 const mockExecuteQuery = jest.fn()
 
 jest.mock("next/headers", () => ({
