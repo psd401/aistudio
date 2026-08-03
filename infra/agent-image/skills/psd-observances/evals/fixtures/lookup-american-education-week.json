@@ -5,10 +5,9 @@
     "request_body": {
       "method": "tools/call",
       "params": {
-        "name": "repositories_list",
+        "name": "repositories_describe",
         "arguments": {
-          "query": "NSPRA",
-          "limit": 50
+          "repositoryId": 36
         }
       }
     },
@@ -19,12 +18,12 @@
         "keySource": "oauth",
         "payload": {
           "jsonrpc": "2.0",
-          "id": "observances-list",
+          "id": "observances-describe",
           "result": {
             "content": [
               {
                 "type": "text",
-                "text": "{\"repositories\":[{\"id\":1476,\"name\":\"District NSPRA 2026-2027 Calendar\"}]}"
+                "text": "{\"repository\":{\"id\":36,\"name\":\"NSPRA Observances & School Calendar 2026-27\",\"visibility\":\"public\",\"itemCount\":1}}"
               }
             ]
           }
@@ -42,7 +41,7 @@
         "arguments": {
           "query": "American Education Week",
           "repositoryIds": [
-            1476
+            36
           ],
           "mode": "hybrid",
           "limit": 5
