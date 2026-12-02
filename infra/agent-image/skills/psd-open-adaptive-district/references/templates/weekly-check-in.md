@@ -1,6 +1,6 @@
 # Weekly check-in
 
-*Every Friday, weeks 1–5. Four questions, two or three sentences each, posted by the scribe in the team's chat space. It should take five minutes. On Sunday afternoon, Kris Hagel's agent reads every team's space.*
+*Every Friday, weeks 1–5. Four questions, two or three sentences each, posted by the scribe in the team's chat space. It should take five minutes. On Sunday afternoon, the CIO's agent reads every team's space.*
 
 ## The template — verbatim from The Playbook (psd401.ai/open-adaptive-district/playbook)
 

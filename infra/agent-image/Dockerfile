@@ -271,7 +271,7 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   History (2026-07-07, #1138): they were briefly denied after a subagent's
 #   finished work never reached the user (completion announcements land in
 #   the OpenClaw session; only an ACTIVE chat turn can post to Google Chat).
-#   Product decision (Hagel): the capability is wanted — the failure was the
+#   Product decision (the CIO): the capability is wanted — the failure was the
 #   USAGE pattern (main agent ended its turn while children ran). psd-rules
 #   Rule 15 now enforces hold-your-turn: spawn freely, but keep the turn
 #   open until every subagent reports, then reply. Long waits compose with

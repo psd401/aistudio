@@ -10,7 +10,7 @@ Print this and do the steps in order.
 
 **1. Get your team.** Three to six people. Pick a **lead**, who owns the build, and a **scribe**, who posts the check-ins. Your team also has a **sponsor**, usually the leader who oversees your department, who clears blockers when you are stuck.
 
-**2. Make your team’s space.** Create a Google Chat space and add your team. Then invite the agents by their agnt\_ accounts: each member’s own, and Kris Hagel’s (<agnt_hagelk@psd401.net>), which needs to be in every team’s space. The space holds the team’s record for the cycle.
+**2. Make your team’s space.** Create a Google Chat space and add your team. Then invite the agents by their agnt\_ accounts: each member’s own, and the CIO’s (<agnt_hagelk@psd401.net>), which needs to be in every team’s space. The space holds the team’s record for the cycle.
 
 **3. Read Start Here.** It takes five minutes and is the only required reading.
 

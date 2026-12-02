@@ -208,7 +208,7 @@ export async function invokeSkillScan(
     units: 1,
     limits: SKILL_SCAN_LIMITS,
   })
-  // OBSERVE-ONLY (2026-07-27, Hagel): a scan-rate threshold must not silently
+  // OBSERVE-ONLY (2026-07-27, the CIO): a scan-rate threshold must not silently
   // refuse to publish a skill. Measure it, log it, carry on.
   if (!admission.allowed && !isCapacityDenial(admission)) {
     // Replayed idempotency key — the scan was already dispatched.

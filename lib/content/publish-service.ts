@@ -1043,7 +1043,7 @@ export const publishService = {
     // Independent of §26.4 above, and deliberately narrower. §26.4 asks "is
     // this exposure public?"; this asks "does this SECTION require review?".
     // The district-wide policy is untouched and stays allow-then-notify
-    // (Hagel, 2026-07-25) — publishing is immediate everywhere except the
+    // (the CIO, 2026-07-25) — publishing is immediate everywhere except the
     // sections an administrator has explicitly switched review on for, which
     // in practice means the staff intranet and the SOP set, where an
     // unreviewed page going live is the failure mode worth paying a queue for.

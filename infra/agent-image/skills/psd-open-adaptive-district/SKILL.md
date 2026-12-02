@@ -84,7 +84,7 @@ The agent can only use what is in the space.
 - **A sponsor**, usually the leader who oversees the department, clears blockers when the team is
   stuck. The sponsor is not counted in the three to six.
 - **A Google Chat space** for the team. Invite the agents by their `agnt_` accounts: each member's
-  own PSD AI Agent, and **Kris Hagel's agent, agnt_hagelk@psd401.net**, which has to be in every
+  own PSD AI Agent, and **the CIO's agent, agnt_hagelk@psd401.net**, which has to be in every
   team's space so it can see across teams and report back. To add it: open the space in Google
   Chat, choose **Add people & apps**, and enter agnt_hagelk@psd401.net.
 - **Stuck at any step?** Ask your PSD AI Agent first, then your sponsor.
@@ -164,14 +164,14 @@ Each team invites two kinds of agent into its chat space:
 - **Each member's own PSD AI Agent** helps draft the build plan, helps build the fix, and drafts
   the wrap-up from the team's notes, so week 6 is not a writing assignment. It can remind the team
   and post the check-in questions.
-- **Kris Hagel's agent (agnt_hagelk@psd401.net)** is in every team's space. It reads every team's
+- **The CIO's agent (agnt_hagelk@psd401.net)** is in every team's space. It reads every team's
   space on **Sunday afternoon**, after the Friday check-ins. If two teams are working on the same
   problem, it tells both. If a team posts nothing for two weeks, it flags that so someone can check
   in. It reports what it finds to district leaders.
 
 **What this skill does.** It explains the protocol, coaches a team, and drafts the documents from
 what is in front of it — the team's space or content the user pastes in. The cross-team Sunday read
-is Kris Hagel's agent's job. If a user asks this agent to watch other teams' spaces or send
+is the CIO's agent's job. If a user asks this agent to watch other teams' spaces or send
 overlap and quiet-team alerts, say plainly that this is what agnt_hagelk does, and offer to draft
 from what this agent can see.
 

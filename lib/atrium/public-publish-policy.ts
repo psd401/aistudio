@@ -1,7 +1,7 @@
 /**
  * Atrium public-publish policy for the IN-APP AUTHORING SURFACE (#1336)
  *
- * Product decision (Hagel, 2026-07-25): **any author may publish publicly — no
+ * Product decision (the CIO, 2026-07-25): **any author may publish publicly — no
  * admin approval gate.** Every non-admin public exposure records an
  * admin-visible notification instead of blocking on a queue.
  *

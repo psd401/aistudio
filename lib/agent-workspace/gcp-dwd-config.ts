@@ -4,7 +4,7 @@
  * All the GCP identifiers the DWD token broker and the agnt_ provisioning-sheet
  * writer need live in ONE JSON secret rather than five plain CDK-context env
  * vars — aistudio is a PUBLIC repo, so the values must not land in cdk.json, and
- * Hagel does not want to re-pass `-c gcp…` flags on every deploy.
+ * the CIO does not want to re-pass `-c gcp…` flags on every deploy.
  *
  *   Secret id:  psd-agent/{env}/gcp-dwd-config   (override: GCP_DWD_CONFIG_SECRET_ID)
  *   Shape:      { projectNumber, wifPoolId, wifProviderId, serviceAccountEmail,

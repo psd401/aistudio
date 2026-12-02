@@ -31,7 +31,7 @@ Count active legacy schedules so you know what you are retiring:
 ```sql
 SELECT count(*) FROM scheduled_executions WHERE active;
 ```
-All schedules are Hagel-owned and are re-created as OpenClaw agent schedules by hand
+All schedules are CIO-owned and are re-created as OpenClaw agent schedules by hand
 (decision 1.1). No owner notification is required. Prod counts were unknown at
 authoring time — run this against prod before the prod teardown.
 

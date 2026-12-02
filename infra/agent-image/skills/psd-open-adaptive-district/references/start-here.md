@@ -55,10 +55,10 @@ The focus always points back to what we already value: grade-level learning for 
 
 ## Your AI agents
 
-Every Peninsula staff member on a team has a PSD AI Agent. Each team invites two kinds of agent into its chat space: team members’ own agents, and Kris Hagel’s agent (<agnt_hagelk@psd401.net>), which is in every team’s space so it can report across all of them.
+Every Peninsula staff member on a team has a PSD AI Agent. Each team invites two kinds of agent into its chat space: team members’ own agents, and the CIO’s agent (<agnt_hagelk@psd401.net>), which is in every team’s space so it can report across all of them.
 
 - **Your own agent** helps draft the build plan, helps build the fix, and drafts the wrap-up from the team’s notes, so week 6 is not a writing assignment.
-- **Kris Hagel’s agent** reads every team’s space on Sunday afternoon, after the Friday check-ins. If two teams are working on the same problem, it tells both. If a team posts nothing for two weeks, it flags that so someone can check in. It reports what it finds to district leaders.
+- **The CIO’s agent** reads every team’s space on Sunday afternoon, after the Friday check-ins. If two teams are working on the same problem, it tells both. If a team posts nothing for two weeks, it flags that so someone can check in. It reports what it finds to district leaders.
 
 Neither agent touches evaluations, discipline, or anything personal. Everything they read stays on district systems.
 

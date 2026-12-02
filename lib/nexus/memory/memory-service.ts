@@ -121,7 +121,7 @@ function piiTypeCounts(
  * so names, relationships, dates, ages, and contact details are exactly what
  * it is for: refusing them made the feature useless. This records what was
  * detected — types and counts only, never offsets or values — and always
- * lets the write proceed. Do not restore blocking here without Hagel's
+ * lets the write proceed. Do not restore blocking here without the CIO's
  * explicit approval.
  */
 async function recordPIITelemetry(

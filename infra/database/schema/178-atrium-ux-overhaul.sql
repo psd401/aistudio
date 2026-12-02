@@ -24,7 +24,7 @@
 --      per-collection act by its owner.
 --
 --   3. Per-collection publish approval. The district-wide policy is
---      unchanged and stays allow-then-notify (Hagel, 2026-07-25): authors
+--      unchanged and stays allow-then-notify (the CIO, 2026-07-25): authors
 --      publish freely and non-admin public exposure records an admin-visible
 --      audit row. This flag is a narrow, per-collection OPT-IN for the
 --      collections where review is the point — the staff intranet and SOPs —

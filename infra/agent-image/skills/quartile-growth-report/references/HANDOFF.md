@@ -1,6 +1,6 @@
 # Quartile Growth Report — Skill Handoff Bundle
 
-From James Cantonwine (R&A). Everything here was validated against psd-data for Evergreen Elementary and Purdy Elementary, 2025-26. Goal: your Chat-agent skill should be a **transcription of this material, not a fresh design** — every non-obvious decision below cost a query cycle to discover.
+From the Director of Research and Assessment (R&A). Everything here was validated against psd-data for Evergreen Elementary and Purdy Elementary, 2025-26. Goal: your Chat-agent skill should be a **transcription of this material, not a fresh design** — every non-obvious decision below cost a query cycle to discover.
 
 > **Editorial note — added by the skill, not by R&A. Everything below this
 > block is James's document verbatim; nothing in it has been altered.**
