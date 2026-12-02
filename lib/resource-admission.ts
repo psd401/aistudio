@@ -95,7 +95,7 @@ export type ResourceAdmission =
  * Is this denial a CAPACITY threshold rather than a correctness guard?
  *
  * The capacity reasons (concurrency and hourly budgets) are advisory: their
- * limits were set in #1353 without data on real usage, and per Hagel
+ * limits were set in #1353 without data on real usage, and per the CIO
  * (2026-07-27) they must never block a user — callers measure and log them
  * instead.
  *

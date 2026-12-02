@@ -282,6 +282,6 @@ We will implement a centralized secrets management architecture using **AWS Secr
 ---
 
 **Decision Makers:** CIO, Security Team, Platform Engineering Team
-**Contributors:** Kris Hagel (CIO), Development Team
+**Contributors:** the CIO, Development Team
 **Review Date:** Quarterly
 **Next Review:** March 2025

@@ -96,7 +96,7 @@ export const contentCollections = pgTable(
     heroImageAlt: varchar("hero_image_alt", { length: 300 }),
     /**
      * Per-collection publish review (migration 178). Default false: the
-     * district-wide policy stays allow-then-notify (Hagel, 2026-07-25) and
+     * district-wide policy stays allow-then-notify (the CIO, 2026-07-25) and
      * authors publish freely everywhere else. Switching this on for a
      * collection — the staff intranet, SOPs — routes publishes out of it
      * through the existing `content_publish_requests` queue instead.

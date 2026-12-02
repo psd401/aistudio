@@ -60,7 +60,7 @@ from a sheet that a measure was never queried, so the sheet has to say it.
 
 ## The queries are transcribed, not designed
 
-`scripts/gen_sql.py` is R&A's generator (James Cantonwine, handoff
+`scripts/gen_sql.py` is R&A's generator (the Director of Research and Assessment, handoff
 2026-08-17), vendored. It reproduces the 40 queries that actually produced the
 Evergreen and Purdy workbooks, and `scripts/test_gen_sql.py` byte-compares its
 output against them.

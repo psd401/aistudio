@@ -135,7 +135,7 @@ const nextConfig = {
     // turn resends the whole history, inline images included, so a large one
     // arrived cut off and failed JSON.parse with a 500 (#1850). Images are now
     // downscaled client-side; this is the safety net above that.
-    // ACCEPTED RISK (Hagel, 2026-10-26, #1977 review): this limit is global, not
+    // ACCEPTED RISK (the CIO, 2026-10-26, #1977 review): this limit is global, not
     // per-route — it applies to every middleware-matched path, and Next buffers
     // the body BEFORE middleware's auth check, so an unauthenticated client can
     // make a task hold up to 50MB per request (vs 10MB default). Accepted over

@@ -23,7 +23,7 @@ Good problems sit inside goals you already have: a smoother MTSS meeting, scaffo
 
 Three to six people: a **team lead** who owns the build, a **scribe** who posts the check-ins, and one to four others doing the work. Each team also has a **sponsor**, usually the leader who oversees its department, who clears blockers when the team is stuck. Willingness matters more than job title.
 
-Set up a Google Chat space for the team and invite the agents by their agnt\_ accounts: each member’s own PSD AI Agent, and Kris Hagel’s agent, **<agnt_hagelk@psd401.net>**. His agent has to be in every team’s space so it can see across teams and report back.
+Set up a Google Chat space for the team and invite the agents by their agnt\_ accounts: each member’s own PSD AI Agent, and the CIO’s agent, **<agnt_hagelk@psd401.net>**. His agent has to be in every team’s space so it can see across teams and report back.
 
 **For other districts.** The sponsor can be any senior leader with the authority to clear blockers. The chat space can be Google Chat, Microsoft Teams, Slack, or whatever your staff already use, as long as your AI agents can read it. Put one agent in every team’s space, so someone can see across all of them.
 
@@ -57,7 +57,7 @@ One page, written quickly. You will change it as you learn. Ask your agent to he
 
 ## 2. Weekly check-in (every Friday)
 
-Four questions, two or three sentences each, posted by the scribe in the team’s chat space every Friday. It should take five minutes. Your agent can remind you and post the questions. On Sunday afternoon, Kris Hagel’s agent reads every team’s space.
+Four questions, two or three sentences each, posted by the scribe in the team’s chat space every Friday. It should take five minutes. Your agent can remind you and post the questions. On Sunday afternoon, the CIO’s agent reads every team’s space.
 
 > **Tried.** What did we actually do this week? Name specific actions.
 >

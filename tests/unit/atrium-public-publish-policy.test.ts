@@ -1,7 +1,7 @@
 /**
  * Unit tests for the #1336 allow-then-notify public-publish policy.
  *
- * Product decision (Hagel, 2026-07-25): any AUTHOR may publish publicly — no
+ * Product decision (the CIO, 2026-07-25): any AUTHOR may publish publicly — no
  * admin approval gate — and every non-admin public exposure records an
  * admin-visible notification instead.
  *
