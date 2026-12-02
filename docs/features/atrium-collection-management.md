@@ -126,7 +126,7 @@ Migration 185 applied the same rule once to every publication already behind.
 
 `content_collections.requires_approval` is a per-collection OPT-IN, default
 `false` on every row. The district-wide policy is unchanged and stays
-allow-then-notify (Hagel, 2026-07-25): authors publish immediately everywhere
+allow-then-notify (the CIO, 2026-07-25): authors publish immediately everywhere
 except the sections where review is the point — the staff intranet, the SOP set.
 
 When it is set, `publishService.publish` routes a non-approver's publish into
@@ -176,7 +176,7 @@ without that every replace would leak indefinitely).
 Authorization runs BEFORE the store or the generation call, not after: both
 spend real resources, so a check that rejected afterwards would still let any
 signed-in account burn storage and paid model calls against any collection id.
-Generated images are not guardrail-screened (Hagel, 2026-08-14); every change is
+Generated images are not guardrail-screened (the CIO, 2026-08-14); every change is
 attributable through the audit log.
 
 ## Surfaces

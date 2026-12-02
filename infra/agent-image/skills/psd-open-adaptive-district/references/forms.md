@@ -210,7 +210,7 @@ Help text:
 
 > One last check before you submit.
 
-### Item 20: Kris Hagel's agent
+### Item 20: The CIO's agent
 
 - Type: Checkboxes
 - Required: Yes
@@ -219,7 +219,7 @@ Help text:
 
 Help text:
 
-> Kris Hagel’s agent reads every team’s Chat space on Sunday afternoons. It tells teams when they are working on the same problem and flags any team that has gone quiet. It can only do that if it’s in your space. To add it, open your space in Google Chat, choose Add people & apps, and enter agnt_hagelk@psd401.net.
+> The CIO’s agent reads every team’s Chat space on Sunday afternoons. It tells teams when they are working on the same problem and flags any team that has gone quiet. It can only do that if it’s in your space. To add it, open your space in Google Chat, choose Add people & apps, and enter agnt_hagelk@psd401.net.
 
 ---
 

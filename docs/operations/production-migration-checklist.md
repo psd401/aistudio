@@ -181,7 +181,7 @@ If critical issues occur within first hour:
 - Secret: `/aistudio/prod/db-secret-arn` (SSM)
 
 **Support Contacts:**
-- Primary: Kris Hagel (CIO)
+- Primary: the CIO
 - Escalation: TSD Engineering Team
 
 ## Success Criteria

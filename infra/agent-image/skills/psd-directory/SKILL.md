@@ -49,7 +49,7 @@ A person who is not in the directory is an **answer, not an error** — exit 0:
 ```
 
 When `found` is false, say so. Do not fall back to inferring a name from the
-address local-part; "hagelk@" looking like a Hagel is exactly the guess this
+address local-part; "hagelk@" looking like the CIO is exactly the guess this
 skill replaces.
 
 ## Rules that matter

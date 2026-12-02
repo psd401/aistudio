@@ -353,7 +353,7 @@ async function reserveUpload(params: {
     units: Math.max(1, params.contentLength),
     limits: params.publicArtifact ? PUBLIC_BYTE_LIMITS : PRIVATE_BYTE_LIMITS,
   })
-  // OBSERVE-ONLY (2026-07-27, Hagel). These thresholds were set in #1353
+  // OBSERVE-ONLY (2026-07-27, the CIO). These thresholds were set in #1353
   // without data on real usage; crossing one is measured and logged, never a
   // refusal. NOTE this is a STORAGE bound, not a rate limit — if unbounded
   // growth becomes a problem the answer is a limit set from these numbers,
@@ -610,7 +610,7 @@ async function createUploadReservation(params: {
           params.expectedBytes,
           params.publicArtifact,
         )
-        // OBSERVE-ONLY (2026-07-27, Hagel). This is the RETAINED-storage
+        // OBSERVE-ONLY (2026-07-27, the CIO). This is the RETAINED-storage
         // quota — total bytes/objects an owner keeps, not a request rate.
         // It is the one gate here with a genuine unbounded-growth risk, so
         // the log line is deliberately loud enough to alarm on: if S3 spend

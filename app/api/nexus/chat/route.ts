@@ -1567,7 +1567,7 @@ async function handleDeepResearch(params: {
   // persistence. A denied request must not leave durable chat state, and every
   // failure before the stream takes ownership must release the active lease.
   const reservation = await reserveDeepResearch(userId);
-  // OBSERVE-ONLY (2026-07-27, Hagel): the #1353 thresholds were set without
+  // OBSERVE-ONLY (2026-07-27, the CIO): the #1353 thresholds were set without
   // data on real consumption, so crossing one is telemetry, not a refusal.
   // A denial carries no leaseId, hence the nullable lease below.
   if (!reservation.allowed) {
