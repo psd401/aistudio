@@ -2,7 +2,7 @@
  * CDK assertion test for the isolated mint Lambda (#1232 confused-deputy
  * hardening).
  *
- * Asserts the security-critical infra invariants IT (Reese) and the blast-radius
+ * Asserts the security-critical infra invariants IT (the Server Systems Engineer) and the blast-radius
  * argument depend on:
  *   1. a dedicated `psd-agent-mint-<env>` Lambda in the VPC (private-with-egress);
  *   2. a STABLE, DETERMINISTIC role name (`psd-agent-mint-execution-role-<env>`)

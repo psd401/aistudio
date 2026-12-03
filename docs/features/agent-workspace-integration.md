@@ -177,7 +177,7 @@ account.
    - Role ARN: `arn:aws:iam::<account>:role/psd-agent-mint-execution-role-{env}`
    - Assumed-role principal (what Google's STS sees): `arn:aws:sts::<account>:assumed-role/psd-agent-mint-execution-role-{env}/*`
 
-   Reese, when wiring (or re-pointing off the old frontend-role trust) the
+   The Server Systems Engineer, when wiring (or re-pointing off the old frontend-role trust) the
    Google side against the mint role:
    1. Set the WIF provider (`mint-service`) attribute condition to accept the
       mint role's assumed-role ARN above (replacing the frontend ECS task role).

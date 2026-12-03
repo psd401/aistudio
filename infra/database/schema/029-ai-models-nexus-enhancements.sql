@@ -1,7 +1,7 @@
 -- =====================================================
 -- Migration: 029-ai-models-nexus-enhancements.sql
 -- Description: Enhanced AI models table for Nexus provider factory with pricing, performance, and capability tracking
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-24
 -- Dependencies: ai_models table must exist (from 002-tables.sql)
 -- =====================================================
