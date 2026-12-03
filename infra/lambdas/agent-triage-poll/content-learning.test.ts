@@ -25,7 +25,7 @@ import { detectContentSignals } from "./content-features";
 import type { CorrectionRecord, DecisionRecord, TriageRules } from "./types";
 
 const NOW = Date.parse("2026-07-10T12:00:00Z");
-const USER = "hagelk@psd401.net";
+const USER = "examplea@psd401.net";
 const emptyRules: TriageRules = {
   vipSenders: [],
   muteSenders: [],

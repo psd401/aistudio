@@ -203,7 +203,7 @@ beforeEach(() => {
 describe("signed-owner Atrium people lookup (#1860)", () => {
   it("resolves an email to the users.id a `user` grant stores", async () => {
     searchPeopleMock.mockResolvedValue({
-      people: [{ id: 412, name: "J Mondry", email: "mondryj@psd401.net" }],
+      people: [{ id: 412, name: "J Example", email: "examplej@psd401.net" }],
       truncated: false,
     })
 
@@ -212,15 +212,15 @@ describe("signed-owner Atrium people lookup (#1860)", () => {
       requestId: "req-people",
       method: "GET",
       path: "/_people",
-      query: { query: "mondryj@psd401.net" },
+      query: { query: "examplej@psd401.net" },
     })
 
     expect(result.httpStatus).toBe(200)
-    expect(searchPeopleMock).toHaveBeenCalledWith("mondryj@psd401.net")
+    expect(searchPeopleMock).toHaveBeenCalledWith("examplej@psd401.net")
     expect(result.payload).toMatchObject({
       data: {
-        query: "mondryj@psd401.net",
-        people: [{ id: 412, name: "J Mondry", email: "mondryj@psd401.net" }],
+        query: "examplej@psd401.net",
+        people: [{ id: 412, name: "J Example", email: "examplej@psd401.net" }],
         minQueryLength: 2,
         limit: 20,
         truncated: false,
@@ -275,7 +275,7 @@ describe("signed-owner Atrium people lookup (#1860)", () => {
       requestId: "req-people-denied",
       method: "GET",
       path: "/_people",
-      query: { query: "mondryj" },
+      query: { query: "examplej" },
     })
 
     expect(result.httpStatus).toBe(403)
@@ -343,7 +343,7 @@ describe("signed-owner Atrium person creation (POST /_people)", () => {
 
   it("returns 200 for an existing person and 400 for a refused email", async () => {
     ensureDistrictPersonMock.mockResolvedValueOnce({
-      person: { id: 412, name: "J Mondry", email: "mondryj@psd401.net" },
+      person: { id: 412, name: "J Example", email: "examplej@psd401.net" },
       created: false,
     })
     const existing = await executeOwnerAtriumOperation({
@@ -351,7 +351,7 @@ describe("signed-owner Atrium person creation (POST /_people)", () => {
       requestId: "req-people-existing",
       method: "POST",
       path: "/_people",
-      body: { email: "mondryj@psd401.net" },
+      body: { email: "examplej@psd401.net" },
     })
     expect(existing.httpStatus).toBe(200)
 

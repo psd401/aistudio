@@ -88,7 +88,7 @@ test.describe('Agent credential entry — guard', () => {
   }) => {
     const resp = await request.post('/api/agent/consent-link', {
       data: {
-        ownerEmail: 'hagelk@psd401.net',
+        ownerEmail: 'examplea@psd401.net',
         kind: 'credential_entry',
         name: CREDENTIAL_NAME,
       },

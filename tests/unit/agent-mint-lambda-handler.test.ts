@@ -59,9 +59,9 @@ beforeEach(() => {
 
 describe("mint lambda handler — mint-token op", () => {
   it("returns accessToken/expiresAt/agentEmail on success", async () => {
-    mintMock.mockResolvedValue({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_hagelk@psd401.net" })
-    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "hagelk@psd401.net" })
-    expect(r).toEqual({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_hagelk@psd401.net" })
+    mintMock.mockResolvedValue({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_examplea@psd401.net" })
+    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "examplea@psd401.net" })
+    expect(r).toEqual({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_examplea@psd401.net" })
   })
 
   it("maps AccountNotProvisionedError to a distinct not-provisioned status (not an error)", async () => {
@@ -78,13 +78,13 @@ describe("mint lambda handler — mint-token op", () => {
 
   it("maps BrokerNotConfiguredError to code BROKER_NOT_CONFIGURED", async () => {
     mintMock.mockRejectedValue(new BrokerNotConfiguredError("missing GCP_PROJECT_NUMBER"))
-    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "hagelk@psd401.net" })
+    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "examplea@psd401.net" })
     expect(r).toEqual({ error: "missing GCP_PROJECT_NUMBER", code: "BROKER_NOT_CONFIGURED" })
   })
 
   it("maps an unexpected failure to code INTERNAL", async () => {
     mintMock.mockRejectedValue(new Error("STS boom"))
-    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "hagelk@psd401.net" })
+    const r = await handleMintEvent({ op: "mint-token", ownerEmail: "examplea@psd401.net" })
     expect(r).toEqual({ error: "STS boom", code: "INTERNAL" })
   })
 
@@ -95,18 +95,18 @@ describe("mint lambda handler — mint-token op", () => {
   })
 
   it("SECURITY: forwards ONLY ownerEmail to the broker — an injected target sub/agentEmail is ignored", async () => {
-    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_hagelk@psd401.net" })
+    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_examplea@psd401.net" })
     // A malicious caller tries to smuggle a victim target alongside ownerEmail.
     await handleMintEvent({
       op: "mint-token",
-      ownerEmail: "hagelk@psd401.net",
+      ownerEmail: "examplea@psd401.net",
       sub: "victim@psd401.net",
       agentEmail: "agnt_victim@psd401.net",
     } as never)
     // The broker (which derives agnt_ itself) is called with the owner email only,
     // and with exactly ONE argument — no target address can cross the boundary.
     expect(mintMock).toHaveBeenCalledTimes(1)
-    expect(mintMock).toHaveBeenCalledWith("hagelk@psd401.net")
+    expect(mintMock).toHaveBeenCalledWith("examplea@psd401.net")
   })
 })
 

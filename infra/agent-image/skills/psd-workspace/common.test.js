@@ -119,14 +119,14 @@ describe('resolvePayloadFiles', () => {
     // both directions. A documented in-district shape is allowed through the
     // file indirection exactly as it is inline...
     const p = tmpFile(JSON.stringify({
-      fileId: 'f1', type: 'user', role: 'reader', emailAddress: 'hagelk@psd401.net',
+      fileId: 'f1', type: 'user', role: 'reader', emailAddress: 'examplea@psd401.net',
     }));
     const resolved = resolvePayloadFiles(
       `drive permissions create --json-file ${p}`
     );
     const gate = enforcePhase1Gates(resolved.syntheticCommand, {
       scope: 'agent_account',
-      ownerEmail: 'hagelk@psd401.net',
+      ownerEmail: 'examplea@psd401.net',
     });
     expect(gate.allowed).toBe(true);
     // External recipients must stay blocked even through a file payload.
@@ -136,7 +136,7 @@ describe('resolvePayloadFiles', () => {
     const resolved2 = resolvePayloadFiles(`drive permissions create --json-file ${p2}`);
     const gate2 = enforcePhase1Gates(resolved2.syntheticCommand, {
       scope: 'agent_account',
-      ownerEmail: 'hagelk@psd401.net',
+      ownerEmail: 'examplea@psd401.net',
     });
     expect(gate2.allowed).toBe(false);
   });
@@ -195,7 +195,7 @@ describe('resolvePayloadFiles: --params-file and cross-flag isolation (#1801)', 
     const resolved = resolvePayloadFiles(`drive files update --params-file ${p}`);
     const gate = enforcePhase1Gates(resolved.syntheticCommand, {
       scope: 'user_account',
-      ownerEmail: 'hagelk@psd401.net',
+      ownerEmail: 'examplea@psd401.net',
     });
     expect(gate.allowed).toBe(true);
   });
@@ -207,7 +207,7 @@ describe('resolvePayloadFiles: --params-file and cross-flag isolation (#1801)', 
     const resolved = resolvePayloadFiles(`drive files update --params-file ${p}`);
     const gate = enforcePhase1Gates(resolved.syntheticCommand, {
       scope: 'user_account',
-      ownerEmail: 'hagelk@psd401.net',
+      ownerEmail: 'examplea@psd401.net',
     });
     expect(gate.allowed).toBe(false);
   });
@@ -335,8 +335,8 @@ describe('resolvePayloadFiles: --params-file and cross-flag isolation (#1801)', 
 });
 
 describe('user-scope file creation is impersonation — hard blocked (2026-07-07)', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
-  const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
+  const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
 
   test('drive/docs/sheets/slides creation blocked on the user slot', () => {
     for (const cmd of [
@@ -402,7 +402,7 @@ describe('user-scope file creation is impersonation — hard blocked (2026-07-07
 });
 
 describe('permission mutation provenance gate', () => {
-  const CTX = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
+  const CTX = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
   const share = (perm) =>
     enforcePhase1Gates(
       `drive permissions create --json '${JSON.stringify(perm)}'`,
@@ -415,9 +415,9 @@ describe('permission mutation provenance gate', () => {
   // unreachable and the agent could build a doc for someone but never hand it
   // over — 12 refusals across 10 staff in a single day.
   test('documented in-district share shapes are allowed on the agent slot', () => {
-    expect(share({ fileId: 'f', type: 'user', role: 'reader', emailAddress: 'songstadw@psd401.net' })).toBe(true);
+    expect(share({ fileId: 'f', type: 'user', role: 'reader', emailAddress: 'exampleb@psd401.net' })).toBe(true);
     expect(share({ fileId: 'f', type: 'user', role: 'commenter', emailAddress: 'colleague@psd401.net' })).toBe(true);
-    expect(share({ fileId: 'f', type: 'user', role: 'writer', emailAddress: 'hagelk@psd401.net' })).toBe(true);
+    expect(share({ fileId: 'f', type: 'user', role: 'writer', emailAddress: 'examplea@psd401.net' })).toBe(true);
     expect(share({ fileId: 'f', type: 'domain', role: 'reader', domain: 'psd401.net' })).toBe(true);
   });
 
@@ -427,7 +427,7 @@ describe('permission mutation provenance gate', () => {
     expect(share({ fileId: 'f', type: 'domain', role: 'reader', domain: 'gmail.com' })).toBe(false);
     expect(share({ fileId: 'f', type: 'user', role: 'writer', emailAddress: 'evil@outside.com' })).toBe(false);
     // Third party, not the caller — the caller exemption must not reach here.
-    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: 'songstadw@psd401.net' })).toBe(false);
+    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: 'exampleb@psd401.net' })).toBe(false);
     expect(share({ fileId: 'f', type: 'user', role: 'reader', emailAddress: 'evil@outside.com' })).toBe(false);
     expect(share({ fileId: 'f', type: 'anyone', role: 'reader' })).toBe(false);
     expect(share({ fileId: 'f', type: 'group', role: 'reader', emailAddress: 'staff@psd401.net' })).toBe(false);
@@ -438,14 +438,14 @@ describe('permission mutation provenance gate', () => {
   // this gate exists to stop the agent handing data to THIRD parties.
   test('shares back to the caller are unrestricted', () => {
     for (const role of ['reader', 'commenter', 'writer', 'owner', 'fileOrganizer']) {
-      expect(share({ fileId: 'f', type: 'user', role, emailAddress: 'hagelk@psd401.net' })).toBe(true);
+      expect(share({ fileId: 'f', type: 'user', role, emailAddress: 'examplea@psd401.net' })).toBe(true);
     }
     expect(share({
       fileId: 'f', type: 'user', role: 'owner',
-      emailAddress: 'hagelk@psd401.net', transferOwnership: true, moveToNewOwnersRoot: true,
+      emailAddress: 'examplea@psd401.net', transferOwnership: true, moveToNewOwnersRoot: true,
     })).toBe(true);
     // Case and surrounding space do not matter.
-    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: '  HagelK@PSD401.net ' })).toBe(true);
+    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: '  ExampleA@PSD401.net ' })).toBe(true);
   });
 
   test('the caller exemption does not extend to a third party', () => {
@@ -455,7 +455,7 @@ describe('permission mutation provenance gate', () => {
       fileId: 'f', type: 'user', role: 'owner',
       emailAddress: 'someone.else@psd401.net', transferOwnership: true,
     })).toBe(false);
-    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: 'songstadw@psd401.net' })).toBe(false);
+    expect(share({ fileId: 'f', type: 'user', role: 'owner', emailAddress: 'exampleb@psd401.net' })).toBe(false);
   });
 
   test('allowlist fails closed on unknown keys and missing fields', () => {
@@ -463,15 +463,15 @@ describe('permission mutation provenance gate', () => {
     // allowlist, so its presence refuses the whole call.
     expect(share({
       fileId: 'f', type: 'user', role: 'writer',
-      emailAddress: 'songstadw@psd401.net', transferOwnership: true,
+      emailAddress: 'exampleb@psd401.net', transferOwnership: true,
     })).toBe(false);
     // A key we have not reasoned about poisons the payload, same all-or-nothing
     // contract as the metadata-update allowlist.
     expect(share({
       fileId: 'f', type: 'user', role: 'reader',
-      emailAddress: 'songstadw@psd401.net', unexpectedField: 'x',
+      emailAddress: 'exampleb@psd401.net', unexpectedField: 'x',
     })).toBe(false);
-    expect(share({ fileId: 'f', type: 'user', emailAddress: 'songstadw@psd401.net' })).toBe(false);
+    expect(share({ fileId: 'f', type: 'user', emailAddress: 'exampleb@psd401.net' })).toBe(false);
     expect(share({ fileId: 'f', type: 'user', role: 'reader' })).toBe(false);
     expect(share({ fileId: 'f', type: 'domain', role: 'reader' })).toBe(false);
     // No parseable payload at all — we cannot prove the shape, so refuse.
@@ -479,7 +479,7 @@ describe('permission mutation provenance gate', () => {
   });
 
   test('scope is fail-closed: a share needs a proven agent slot', () => {
-    const cmd = `drive permissions create --json '{"fileId":"f","type":"user","role":"reader","emailAddress":"hagelk@psd401.net"}'`;
+    const cmd = `drive permissions create --json '{"fileId":"f","type":"user","role":"reader","emailAddress":"examplea@psd401.net"}'`;
     expect(enforcePhase1Gates(cmd, undefined).allowed).toBe(false);
     expect(enforcePhase1Gates(cmd, {}).allowed).toBe(false);
     expect(enforcePhase1Gates(cmd, { scope: 'user_account' }).allowed).toBe(false);
@@ -488,8 +488,8 @@ describe('permission mutation provenance gate', () => {
 
   test('user scope and update/delete remain fully blocked', () => {
     const userScope = enforcePhase1Gates(
-      `drive permissions create --json '{"fileId":"f","type":"user","role":"reader","emailAddress":"hagelk@psd401.net"}'`,
-      { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' }
+      `drive permissions create --json '{"fileId":"f","type":"user","role":"reader","emailAddress":"examplea@psd401.net"}'`,
+      { scope: 'user_account', ownerEmail: 'examplea@psd401.net' }
     );
     expect(userScope.allowed).toBe(false);
     const update = enforcePhase1Gates(
@@ -590,7 +590,7 @@ describe('--text-file (chat +send message text)', () => {
 describe('Chat sends are broker-allowlisted, not Phase 1 forbidden', () => {
   const AGENT_CTX = {
     scope: 'agent_account',
-    ownerEmail: 'hagelk@psd401.net',
+    ownerEmail: 'examplea@psd401.net',
   };
 
   test('allows both the helper and raw create-message forms through the skill gate', () => {
@@ -622,7 +622,7 @@ describe('quoted file paths (review finding 2)', () => {
 });
 
 describe('tokenization hardening (REV-COR-346) — gate matches the executed argv', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
 
   test('quote-split forbidden verbs are refused', () => {
     // splitCommand strips quotes, so these all execute the blocked argv; the
@@ -649,7 +649,7 @@ describe('tokenization hardening (REV-COR-346) — gate matches the executed arg
 });
 
 describe('gmail helper send forms (REV-COR-350) — prefixes cannot dodge the anchors', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
 
   test('+send/+reply/+forward refused with a gws prefix or flags before the verb', () => {
     expect(enforcePhase1Gates('gws gmail +send --to x@y', USER_CTX).allowed).toBe(false);
@@ -683,7 +683,7 @@ const {
 } = require('./common');
 
 describe('#1305 user-slot Drive: folder creation is the ONLY permitted create', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
   const create = (resource, extra = '') =>
     enforcePhase1Gates(
       `drive files create --json '${JSON.stringify(resource)}'${extra}`,
@@ -756,7 +756,7 @@ describe('#1305 user-slot Drive: folder creation is the ONLY permitted create', 
 });
 
 describe('#1305 user-slot Drive: files.update is metadata-only', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
   const update = (resource, extra = '') =>
     enforcePhase1Gates(
       `drive files update --params '{"fileId":"f1"}' --json '${JSON.stringify(resource)}'${extra}`,
@@ -787,7 +787,7 @@ describe('#1305 user-slot Drive: files.update is metadata-only', () => {
   });
 
   test('trashing is refused on the AGENT slot too (Phase 1: never destructive)', () => {
-    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
+    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
     expect(
       enforcePhase1Gates(
         `drive files update --params '{"fileId":"f1"}' --json '{"trashed":true}'`,
@@ -805,7 +805,7 @@ describe('#1305 user-slot Drive: files.update is metadata-only', () => {
     // executes the trash. The gate must judge the DECODED payload. The raw
     // command below carries the literal backslash-u escape, exactly as an
     // adversarial model would emit it.
-    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
+    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
     const escaped = `drive files update --params '{"fileId":"f1"}' --json '{"tr\\u0061shed":true}'`;
     const agentVerdict = enforcePhase1Gates(escaped, AGENT_CTX);
     expect(agentVerdict.allowed).toBe(false);
@@ -816,7 +816,7 @@ describe('#1305 user-slot Drive: files.update is metadata-only', () => {
   test('untrash smuggled as `trashed:false` in the body is refused on both slots', () => {
     // `files.untrash` is blocked as a verb; the body form must not be a way
     // around it — the agent does not manage the trash in either direction.
-    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
+    const AGENT_CTX = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
     const untrash = `drive files update --params '{"fileId":"f1"}' --json '{"trashed":false}'`;
     expect(enforcePhase1Gates(untrash, AGENT_CTX).allowed).toBe(false);
     expect(enforcePhase1Gates(untrash, USER_CTX).allowed).toBe(false);
@@ -978,7 +978,7 @@ describe('#1305 marker injection on folders', () => {
 });
 
 describe('#1305 uploadType is caught in --params without false-refusing renames', () => {
-  const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
 
   test('uploadType in --params refuses (an upload in query-parameter clothing)', () => {
     expect(
@@ -1032,7 +1032,7 @@ describe('#1305 marker injection marks the nested resource, not the envelope', (
     });
 
     test(`${label}: the gate and the marker agree on what the resource is`, () => {
-      const USER_CTX = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+      const USER_CTX = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
       const folder = wrap({ name: 'Q3', mimeType: DRIVE_FOLDER_MIME });
       const doc = wrap({ name: 'Q3', mimeType: 'application/vnd.google-apps.document' });
       const cmd = (p) => `drive files create --json '${JSON.stringify(p)}'`;
@@ -1046,8 +1046,8 @@ describe('#1305 marker injection marks the nested resource, not the envelope', (
 // also let the documented accessproposals shape through, or the operation is
 // allowlisted server-side and still unreachable from the agent.
 describe('drive accessproposals reach the broker', () => {
-  const AGENT = { scope: 'agent_account', ownerEmail: 'hagelk@psd401.net' };
-  const USER = { scope: 'user_account', ownerEmail: 'hagelk@psd401.net' };
+  const AGENT = { scope: 'agent_account', ownerEmail: 'examplea@psd401.net' };
+  const USER = { scope: 'user_account', ownerEmail: 'examplea@psd401.net' };
 
   test('resolve passes the skill gate on the agent slot', () => {
     // The documented shape: IDs in --params, body in --json.
