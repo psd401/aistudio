@@ -2759,9 +2759,9 @@ describe("userActivityUpdate", () => {
   // schedules service, triage poll, and cross-user invocation. Writing the
   // normalized address on every touch heals those records.
   test("normalizes the stored email so the email-index stays queryable", () => {
-    const update = userActivityUpdate("GEORGEK@psd401.net", undefined, now)
+    const update = userActivityUpdate("EXAMPLEG@psd401.net", undefined, now)
     expect(update.ExpressionAttributeValues[":email"]).toBe(
-      "georgek@psd401.net",
+      "exampleg@psd401.net",
     )
   })
 

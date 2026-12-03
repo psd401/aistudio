@@ -10,8 +10,8 @@ import {
 
 describe("owner-bound workspace storage keys", () => {
   it("derives every private key beneath the signed prefix", () => {
-    expect(ownerWorkspaceKey("users/hagelk", "memory/notes.md")).toBe(
-      "users/hagelk/memory/notes.md"
+    expect(ownerWorkspaceKey("users/examplea", "memory/notes.md")).toBe(
+      "users/examplea/memory/notes.md"
     )
   })
 
@@ -28,13 +28,13 @@ describe("owner-bound workspace storage keys", () => {
   })
 
   it("uses a one-way owner namespace for public artifacts", () => {
-    const key = publicArtifactKey("HagelK@PSD401.NET", "chart.png")
+    const key = publicArtifactKey("ExampleA@PSD401.NET", "chart.png")
     expect(key).toMatch(/^public-images\/[a-f0-9]{24}\/chart\.png$/)
-    expect(key).not.toContain("hagelk")
+    expect(key).not.toContain("examplea")
   })
 
   it("rejects executable public artifacts", () => {
-    expect(() => publicArtifactKey("hagelk@psd401.net", "payload.js")).toThrow(
+    expect(() => publicArtifactKey("examplea@psd401.net", "payload.js")).toThrow(
       "not allowed"
     )
   })

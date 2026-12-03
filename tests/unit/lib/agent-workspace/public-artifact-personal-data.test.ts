@@ -75,9 +75,9 @@ describe("public-file personal-data rule", () => {
         "text/csv",
         [
           "name,phone,email",
-          "A. Hall,253-555-0147,ahall@psd401.net",
-          "B. Reyes,253-555-0192,breyes@psd401.net",
-          "C. Doyle,(253) 555-0233,cdoyle@psd401.net",
+          "A. Example,253-555-0147,aexample@psd401.net",
+          "B. Example,253-555-0192,bexample@psd401.net",
+          "C. Example,(253) 555-0233,cexample@psd401.net",
         ].join("\n")
       )
     )

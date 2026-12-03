@@ -25,7 +25,7 @@ import {
  * (see docs/guides/e2e-authenticated-testing.md).
  */
 
-const TARGET_USER = 'hagelk@psd401.net'
+const TARGET_USER = 'examplea@psd401.net'
 
 test.describe('Admin email-triage settings page (#1172)', () => {
   test.skip(

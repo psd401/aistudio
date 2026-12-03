@@ -8,7 +8,7 @@ describe("allowlist gaps closed from 2026-08-13 prod failures", () => {
     expect(() =>
       validateWorkspaceCommand(
         agent(["sheets", "+append", "--params", '{"spreadsheetId":"abc"}']),
-        "hagelk@psd401.net"
+        "examplea@psd401.net"
       )
     ).not.toThrow()
   })
@@ -18,7 +18,7 @@ describe("allowlist gaps closed from 2026-08-13 prod failures", () => {
     expect(() =>
       validateWorkspaceCommand(
         user(["sheets", "+append", "--params", '{"spreadsheetId":"abc"}']),
-        "hagelk@psd401.net"
+        "examplea@psd401.net"
       )
     ).toThrow(/agent-owned/)
   })
@@ -27,7 +27,7 @@ describe("allowlist gaps closed from 2026-08-13 prod failures", () => {
     expect(() =>
       validateWorkspaceCommand(
         agent(["tasks", "tasklists", "insert", "--json", '{"title":"Farmer"}']),
-        "hagelk@psd401.net"
+        "examplea@psd401.net"
       )
     ).not.toThrow()
   })
@@ -54,7 +54,7 @@ describe("allowlist gaps closed from 2026-08-13 prod failures", () => {
       ["drive", "+upload", "/home/node/report.pdf"],
     ]) {
       expect(() =>
-        validateWorkspaceCommand(invocation(argv), "hagelk@psd401.net")
+        validateWorkspaceCommand(invocation(argv), "examplea@psd401.net")
       ).toThrow(/psd-publish-file/)
     }
   })
@@ -64,7 +64,7 @@ describe("allowlist gaps closed from 2026-08-13 prod failures", () => {
       expect(() =>
         validateWorkspaceCommand(
           agent(["gmail", verb, "--to", "a@b.c", "--body", "x"]),
-          "hagelk@psd401.net"
+          "examplea@psd401.net"
         )
       ).toThrow()
     }

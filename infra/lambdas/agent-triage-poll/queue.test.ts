@@ -8,8 +8,8 @@ import { clampDedupId } from "./queue";
 
 describe("clampDedupId", () => {
   test("short id passes through unchanged", () => {
-    expect(clampDedupId("poll:hagelk@psd401.net:12345")).toBe(
-      "poll:hagelk@psd401.net:12345",
+    expect(clampDedupId("poll:examplea@psd401.net:12345")).toBe(
+      "poll:examplea@psd401.net:12345",
     );
   });
 

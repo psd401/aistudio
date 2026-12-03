@@ -54,12 +54,12 @@ const baseInput = {
     "agent-workspace-2cdfb7ff9607dc22d20acda80b1c3874368189d8" +
     "021174107587921631fe2e08",
   conversationSessionId:
-    "hagelk-db0f32b5-sched-5123b45b-2026-07-27",
+    "examplea-db0f32b5-sched-5123b45b-2026-07-27",
   lockToken: "lock-token-abc",
   runtimeId: "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/psd_agent_dev-abc",
-  userEmail: "hagelk@psd401.net",
-  displayName: "Kris Hagel",
-  workspacePrefix: "hagelk-db0f32b5",
+  userEmail: "examplea@psd401.net",
+  displayName: "Alex Example",
+  workspacePrefix: "examplea-db0f32b5",
   spaceName: "spaces/AAAA1111",
   scheduleId: "36bb0456-1c51-4fb8-97d1-4e87d02765ce",
   scheduleName: "Morning dispatch",
@@ -284,7 +284,7 @@ const baseInput = {
   })
 
   describe("restart session ids", () => {
-    const original = "hagelk-db0f32b5-sched-5123b45b-2026-07-27"
+    const original = "examplea-db0f32b5-sched-5123b45b-2026-07-27"
 
     it("derives a fresh id so the overflowing transcript is discarded", () => {
       // AgentCore sticky-routes by session id. Reusing it would hand the
@@ -407,7 +407,7 @@ const baseInput = {
   describe("scheduled-task specifics", () => {
     it("marks scheduled turns as DM so the reply is not prefixed", () => {
       // Scheduled tasks deliver to the owner's DM. isDM=false would make the
-      // runner prefix the briefing with "[Kris Hagel's Agent] ".
+      // runner prefix the briefing with "[Alex Example's Agent] ".
       expect(parseJobPayload(buildFromCron({ ...baseInput, isDM: true })).isDM).toBe(
         true,
       )

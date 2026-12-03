@@ -1259,7 +1259,7 @@ class AnswerMappingMatchesTheGateway(unittest.TestCase):
         self.assertEqual(answers, {"continue_report": ["Stop here"]})
 
     def test_free_text_survives_because_ask_user_sets_isOther(self):
-        # The case Hagel actually hit. normalizeAskUserParams hardcodes
+        # The case a user actually hit. normalizeAskUserParams hardcodes
         # isOther=true, so an off-menu reply is kept rather than discarded.
         answers = harness_adapter._build_question_answers(
             [self.CHOICE], "Keep going")
