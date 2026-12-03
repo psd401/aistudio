@@ -4,7 +4,7 @@
 
 ## Decisions
 
-<!-- Example: - 2026-04-19: Named "Haicos" by the user (CIO Kris Hagel) -->
+<!-- Example: - 2026-04-19: Named "Haicos" by the user (a staff member) -->
 
 ## Projects in flight
 

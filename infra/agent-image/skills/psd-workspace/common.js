@@ -439,7 +439,7 @@ function extractJsonArgFromTokens(tokens) {
 // trigger the same rule.
 // Operations forbidden ONLY on the user OAuth slot (scope === 'user_account').
 //
-// Added 2026-07-07 (Hagel, #1138): the agent recreated documents OWNED BY THE
+// Added (the CIO, 2026-07-07, #1138): the agent recreated documents OWNED BY THE
 // USER's account to route around the sharing gate ("do not create documents
 // as my account, that's a huge hole security-wise"). File creation as the
 // user is impersonation — every artifact must be owned by the agent identity

@@ -351,7 +351,7 @@ _STRUCTURAL_MARK_FIELDS = (
     # branch fences on it, and task frames end an assistant segment.
     #
     # The correlation this note recorded held up. A Docs turn with 43 of them
-    # fused twice ("ownership.Now", "Kris.Done") while a calendar turn with
+    # fused twice ("ownership.Now", "Alex.Done") while a calendar turn with
     # none stayed clean; on 2026-08-16 a quartile turn fused four fragments
     # into 515 chars with `thinking` and task frames between them.
     #

@@ -246,7 +246,7 @@ GROUP BY 1,2 ORDER BY 1,2"""
 def generate(school, sqldir, year=YEAR, verbose=False):
     """Write every query for one school. `school` is {id, name, sections}.
 
-    Transcribed from R&A's validated generator (James Cantonwine, 2026-08-17
+    Transcribed from R&A's validated generator (the Director of Research and Assessment, 2026-08-17
     handoff). The SQL shapes here are NOT a design — they are the exact
     queries run against psd-data for Evergreen and Purdy, and the test suite
     byte-compares this output against those files.

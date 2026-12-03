@@ -3,7 +3,7 @@
 
 WHY THIS SHAPE
 
-R&A (James Cantonwine) ran this report for Evergreen and Purdy before the
+R&A (the Director of Research and Assessment) ran this report for Evergreen and Purdy before the
 skill existed, and handed over the 40 queries that produced it. The handoff's
 first instruction is that the skill be "a transcription of this material, not
 a fresh design — every non-obvious decision below cost a query cycle to

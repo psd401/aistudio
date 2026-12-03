@@ -1072,7 +1072,7 @@ export class EcsServiceConstruct extends Construct {
       // the GCP project number, WIF pool/provider ids, DWD service-account
       // email, and the OneSync provisioning sheet id all live in ONE JSON
       // secret `psd-agent/{env}/gcp-dwd-config`, populated out-of-band by IT
-      // (Reese). aistudio is a PUBLIC repo, so these values must not land in
+      // (the Server Systems Engineer). aistudio is a PUBLIC repo, so these values must not land in
       // cdk.json / CDK context. The app reads the secret lazily at request time
       // (loadBrokerConfig / getProvisioningSheetId, 5-min cached) and fails
       // CLOSED (BrokerNotConfiguredError / not-configured) until it's populated

@@ -26,7 +26,7 @@ describe("expandGmailDraftHelper", () => {
   it("expands +draft into the canonical drafts create call", () => {
     const out = expandGmailDraftHelper([
       "gmail", "+draft", "--to", "bill@psd401.net",
-      "--subject", "Follow up", "--body", "Hi Bill,\nthanks.",
+      "--subject", "Follow up", "--body", "Hi Alex,\nthanks.",
     ])
     expect(out.slice(0, 4)).toEqual(["gmail", "users", "drafts", "create"])
     expect(JSON.parse(out[out.indexOf("--params") + 1])).toEqual({ userId: "me" })
@@ -35,7 +35,7 @@ describe("expandGmailDraftHelper", () => {
     expect(mime).toContain("Subject: Follow up")
     expect(mime).toContain('Content-Type: text/plain; charset="UTF-8"')
     expect(mime).toContain("Content-Transfer-Encoding: base64")
-    expect(decodeBody(out)).toBe(`Hi Bill,\nthanks.\n\n${MARKER}`)
+    expect(decodeBody(out)).toBe(`Hi Alex,\nthanks.\n\n${MARKER}`)
   })
 
   it("round-trips a non-ASCII body through the declared encoding", () => {

@@ -24,7 +24,7 @@
  * the domain-wide credential usable only for agnt_ accounts (never a human's
  * mailbox) and only for the calling owner.
  *
- * The WIF service account is provisioned by IT (Reese): GCP project number, WIF
+ * The WIF service account is provisioned by IT (the Server Systems Engineer): GCP project number, WIF
  * pool + provider IDs, and the SA email are configuration read from the
  * consolidated `psd-agent/{env}/gcp-dwd-config` Secrets Manager secret (5-min
  * cached), with per-field env-var overrides for local dev/tests. Until they are

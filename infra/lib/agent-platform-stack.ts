@@ -3580,7 +3580,7 @@ export class AgentPlatformStack extends cdk.Stack {
     //
     // The role name is STABLE + DETERMINISTIC (`psd-agent-mint-execution-role-
     // ${environment}` via ServiceRoleFactory) so its ARN is known pre-deploy and
-    // survives redeploys — IT (Reese) points the Google-side WIF provider
+    // survives redeploys — IT (the Server Systems Engineer) points the Google-side WIF provider
     // condition + SA principalSet bindings at this exact ARN.
     //
     // Least privilege: the role gets ONLY Secrets Manager read on
