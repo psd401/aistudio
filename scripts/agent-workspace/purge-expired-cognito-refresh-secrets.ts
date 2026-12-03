@@ -10,7 +10,7 @@
  * It only deletes secrets whose stored refresh token is ALREADY EXPIRED, i.e.
  * whose last write is older than the user pool's `RefreshTokenValidity`
  * (30 days in aistudio-prod) plus a 1-day margin. Never-read but still-valid
- * secrets are kept deliberately (Kris, 2026-10-12): deleting one would force
+ * secrets are kept deliberately (the CIO, 2026-10-12): deleting one would force
  * a working user back through the consent link.
  *
  * "Expired" is inferred from the secret's `LastChangedDate`, which holds only
@@ -34,7 +34,7 @@
  * user's email: dry run lists each secret by the random 6-character suffix
  * AWS appends to its ARN, `--apply` prints counts only.
  *
- * Run (Kris runs this himself — do NOT run it automatically; dev first):
+ * Run (the CIO runs this himself — do NOT run it automatically; dev first):
  *   ENVIRONMENT=dev  AWS_REGION=us-east-1 bunx tsx scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts
  *   ENVIRONMENT=prod AWS_REGION=us-east-1 bunx tsx scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts --apply
  *

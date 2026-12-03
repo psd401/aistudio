@@ -1,7 +1,7 @@
 -- =====================================================
 -- Migration: 030-nexus-provider-metrics.sql
 -- Description: Add nexus_provider_metrics table for tracking provider usage and performance
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-24
 -- Dependencies: nexus_conversations table must exist (from 028-nexus-schema.sql)
 -- =====================================================

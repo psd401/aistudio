@@ -1,7 +1,7 @@
 -- =====================================================
 -- Rollback: 028-nexus-schema-rollback.sql
 -- Description: Rollback script for Nexus database schema
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-23
 -- =====================================================
 

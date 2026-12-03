@@ -1,7 +1,7 @@
 -- =====================================================
 -- Migration: 031-nexus-messages.sql
 -- Description: Create nexus_messages table for AI SDK compatible message storage
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-24
 -- Dependencies: nexus_conversations table must exist (028-nexus-schema.sql)
 -- =====================================================
