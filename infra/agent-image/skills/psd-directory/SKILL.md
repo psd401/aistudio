@@ -37,7 +37,7 @@ preserve the literal address exactly while answering its other parts.
 One JSON line on stdout.
 
 ```json
-{"found":true,"personId":"116264913639920976203","displayName":"Kris Hagel",
+{"found":true,"personId":"116264913639920976203","displayName":"Example User",
  "email":"hagelk@psd401.net","title":"Chief","department":"Multiple Locations",
  "organization":"Peninsula School District","cached":false}
 ```

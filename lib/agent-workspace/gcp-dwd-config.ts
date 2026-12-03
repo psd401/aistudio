@@ -11,7 +11,7 @@
  *                 provisioningSheetId }
  *
  * Read lazily at request time (5-min cached by getSecretJson) so the ECS/Agent
- * task starts cleanly before IT (Reese) populates the secret — the broker /
+ * task starts cleanly before IT (the Server Systems Engineer) populates the secret — the broker /
  * provisioning fail CLOSED until then, exactly as they did with the empty env
  * defaults. Callers keep their own per-field env-var overrides for local dev and
  * unit tests (see loadBrokerConfig / getProvisioningSheetId), so a fully

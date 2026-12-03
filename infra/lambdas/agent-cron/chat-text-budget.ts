@@ -122,7 +122,7 @@ export function cutToByteBudget(text: string, maxBytes: number): string {
  * Fit a composed reply (prefix already applied) into the request budget.
  *
  * The body is cut from the tail, so a shared-space attribution prefix such as
- * `[Kris's Agent] ` survives as long as the budget is larger than the prefix
+ * `[Alex's Agent] ` survives as long as the budget is larger than the prefix
  * itself. `reservedBytes` is what the rest of the request already claims.
  */
 export function fitChatText(

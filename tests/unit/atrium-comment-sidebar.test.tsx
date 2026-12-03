@@ -41,7 +41,7 @@ function thread(over: Partial<CommentThreadDTO> = {}): CommentThreadDTO {
       {
         id: "c-1",
         body: "Please tighten this sentence",
-        authorLabel: "Kris",
+        authorLabel: "Alex",
         authorKind: "human",
         createdAt: "2026-07-01T00:00:00.000Z",
       },

@@ -3,7 +3,7 @@
 From the Director of Research and Assessment (R&A). Everything here was validated against psd-data for Evergreen Elementary and Purdy Elementary, 2025-26. Goal: your Chat-agent skill should be a **transcription of this material, not a fresh design** — every non-obvious decision below cost a query cycle to discover.
 
 > **Editorial note — added by the skill, not by R&A. Everything below this
-> block is James's document verbatim; nothing in it has been altered.**
+> block is the Director of Research and Assessment's document verbatim; nothing in it has been altered.**
 >
 > This was written for R&A's own workflow, where a person adapts the generator
 > by hand. In this skill `run_report.py` does that automatically: it queries

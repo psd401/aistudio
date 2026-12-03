@@ -1,4 +1,4 @@
-# gitleaks baseline: historical findings reviewed 2026-10-09 (Hagel). One fingerprint per line.
+# gitleaks baseline: historical findings reviewed (the CIO, 2026-10-09). One fingerprint per line.
 # New findings are NOT covered: anything not listed here still fails security-scan.
 #
 # False positives: docs and API examples (sk-your-key, YOUR_DOMAIN, placeholder JWTs, ARNs, an SES DNS verification record),
@@ -59,7 +59,7 @@ f29829b89e7e3655aaba10a788bf3ec3dfeb9e0b:app/api/nexus/voice-info/__tests__/rout
 f29829b89e7e3655aaba10a788bf3ec3dfeb9e0b:app/api/nexus/voice/availability/__tests__/route.test.ts:generic-api-key:140
 
 # agent-workspace storage-broker test fixtures: a placeholder token ("AbCd...") on a fake socket
-# path, not a credential. Reviewed 2026-10-10 (Hagel).
+# path, not a credential. Reviewed (the CIO, 2026-10-10).
 dba4e97b67ffaaefa377aeeb928b050e45279a84:tests/unit/lib/agent-workspace/storage-broker-list.test.ts:generic-api-key:41
 dba4e97b67ffaaefa377aeeb928b050e45279a84:tests/unit/lib/agent-workspace/storage-broker-checkpoint.test.ts:generic-api-key:306
 dba4e97b67ffaaefa377aeeb928b050e45279a84:tests/unit/lib/agent-workspace/retired-exec-approvals.test.ts:generic-api-key:15

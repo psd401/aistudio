@@ -16,7 +16,7 @@
  * SAFETY: dry-run by default — prints the plan and touches nothing. Pass
  * `--apply` to actually delete + update.
  *
- * Run (Kris runs this himself — do NOT run it automatically):
+ * Run (the CIO runs this himself — do NOT run it automatically):
  *   ENVIRONMENT=dev  AWS_REGION=us-east-1 DATABASE_URL=... bunx tsx scripts/agent-workspace/purge-agent-slot-tokens.ts
  *   ENVIRONMENT=prod AWS_REGION=us-east-1 DATABASE_URL=... bunx tsx scripts/agent-workspace/purge-agent-slot-tokens.ts --apply
  */

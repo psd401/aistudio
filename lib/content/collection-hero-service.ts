@@ -25,7 +25,7 @@
  *
  * ## Content safety
  *
- * Generated hero images are NOT guardrail-screened (Hagel, 2026-08-14: authors
+ * Generated hero images are NOT guardrail-screened (the CIO, 2026-08-14: authors
  * self-discern), and every image is attributable through the audit log.
  *
  * ## Neither function here authorizes anything

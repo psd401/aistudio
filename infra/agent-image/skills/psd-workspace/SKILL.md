@@ -293,7 +293,7 @@ node /opt/psd-skills/psd-workspace/run.js \
 # expansion is what makes the documented command real.
 node /opt/psd-skills/psd-workspace/run.js \
   --user hagelk@psd401.net \
-  --command "gmail +draft --to principal@psd401.net --subject 'Follow up' --body 'Hi Bill,...'"
+  --command "gmail +draft --to principal@psd401.net --subject 'Follow up' --body 'Hi Alex,...'"
 
 # Create a task on the user's tasks (in the 'Your Agent' tasklist)
 node /opt/psd-skills/psd-workspace/run.js \

@@ -1,7 +1,7 @@
 -- =====================================================
 -- Migration: 032-remove-nexus-provider-constraint.sql
 -- Description: Remove the restrictive provider check constraint from nexus_conversations
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-24
 -- Reason: Provider list should not be hardcoded in database constraints
 -- =====================================================

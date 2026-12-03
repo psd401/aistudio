@@ -7,7 +7,7 @@ week: guessed column names, guessed table names, a response format I asserted
 without checking, quartiles computed locally because I had concluded NTILE
 could not run.
 
-James Cantonwine's handoff (2026-08-17) contains the 40 queries as actually
+The Director of Research and Assessment's handoff (2026-08-17) contains the 40 queries as actually
 run against psd-data for Evergreen (schoolid 3055, yearid 35), and its first
 instruction is that the skill be "a transcription of this material, not a
 fresh design".

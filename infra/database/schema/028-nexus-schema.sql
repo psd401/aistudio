@@ -1,7 +1,7 @@
 -- =====================================================
 -- Migration: 028-nexus-schema.sql
 -- Description: Complete Nexus database schema for chat application
--- Author: Kris Hagel
+-- Author: the CIO
 -- Date: 2025-08-23
 -- Dependencies: users table must exist
 -- =====================================================

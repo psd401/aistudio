@@ -19,7 +19,7 @@
  *
  * SAFETY: dry-run by default. Pass `--apply` to delete + revoke mismatches.
  *
- * Run (Kris runs this himself — do NOT run it automatically):
+ * Run (the CIO runs this himself — do NOT run it automatically):
  *   ENVIRONMENT=dev  AWS_REGION=us-east-1 DATABASE_URL=... bunx tsx scripts/agent-workspace/audit-user-slot-token-identity.ts
  *   ENVIRONMENT=prod AWS_REGION=us-east-1 DATABASE_URL=... bunx tsx scripts/agent-workspace/audit-user-slot-token-identity.ts --apply
  */

@@ -59,7 +59,7 @@ export async function getImpersonatedAccessToken(
       // the MINT LAMBDA's role assumed-role ARN
       // (arn:aws:sts::<account>:assumed-role/psd-agent-mint-execution-role-{env}/*),
       // NOT the frontend ECS task role — see docs/features/agent-workspace-
-      // integration.md (Reese coordination). Verify container-creds vs IMDS
+      // integration.md (coordination with the Server Systems Engineer). Verify container-creds vs IMDS
       // against the real trust once IT delivers the pool/provider.
       credential_source: {
         environment_id: "aws1",
