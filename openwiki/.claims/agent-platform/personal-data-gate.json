@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:cf2f37efbd8ba223b5ce93c35a02e1d3aa2698d1d7408758e1be852db51d9e17",
+  "claims": [
+    {
+      "id": "claim_635def8baa4747248e78f400c464ddb4",
+      "statement": "The agent platform has no single gate that decides, before a tool runs, whether an agent may read staff or student data; the implemented personal-data controls are checks at egress points (public links, narration, QuickChart), while PSD warehouse reads are authorized by the signed owner context and the upstream psd-data-mcp server without a content check in this repository.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/credentials/route.ts",
+          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-data/SKILL.md",
+          "version": "repo-file-v1:sha256:654578b88bb47e7932be0b3e61023b5d2940a2dd93d7e32c5ebe44e073dd3041"
+        }
+      ]
+    },
+    {
+      "id": "claim_e69d4332506c491dab1422bf024838be",
+      "statement": "The credential route accepts the psd-data-mcp operation only for verified owner or scheduled invocation contexts and rejects request bodies that carry ownerEmail, userEmail, or userId selectors before any operation runs.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/credentials/route.ts",
+          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+        }
+      ]
+    },
+    {
+      "id": "claim_88998c114e0f4f578fd415a4186b4a0a",
+      "statement": "verifyAgentInvocationContext fails closed: it returns null when the invocation token is missing or invalid, the signing secret is missing or shorter than 32 bytes, the request proof headers or body hash or signature do not match, or the proof nonce is not consumed, and the credential route then answers 403.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/credentials/route.ts",
+          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/invocation-context.ts#L374-L422",
+          "version": "repo-lines-v1:sha256:69b61480922ff06b3bcc9ba28a3b1ff267e5b125a48b2a73a0c9ade363500d0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1Yjc5Mjg1MDA2Y2Y2ODNkNzk4YmEzNTgxZDc5MDI5MWUwZmJhMjc5YmViOWRjMDZhZjI0ZGE0ZWI5ZGQzNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5NGUxZWI5NzJmMjlmZmYwYzA1ZTY2ZTJiMTAyZGIyNTBhZmIxOTRkNWE1ZjU4MmRiNzZhMjk3NTA1NmIzMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f9dc514e5e44aeea2e6b736bc87462a",
+      "statement": "executePsdDataOperation only permits the tools/call and tools/list MCP methods, returns needs-auth when the owner's cognito-refresh credential is absent or Cognito rejects the refresh, and sends the bearer id token to the HTTPS PSD_DATA_MCP_URL with redirects disabled and a 30-second timeout.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-credentials/owner-operation-broker.ts#L244-L275",
+          "version": "repo-lines-v1:sha256:be5d773af706c037523cf663d8c78b650e91c84a738697f33884e656092b7970:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxMTBjMzM2NWM5NmMzNjQ0MWI2ZmQzZTI4OWJhNjZmOWM5OTMyNjg1MjQxNzYxNGZhOTNmYTg1MTc5NjE3ZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMDgyY2JkOGQzYTJiOTY3NjFiZjRjZDQyNWNhNjMxYWFjYTY3MjI3OWFjYmY4NTViYTYyOTg4ZWZmYzA5NzUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15e1687b17b84f589c5c67422377fa9a",
+      "statement": "For the PSD data MCP, an upstream 401 becomes needs-auth, a 403 becomes forbidden with detail capped at 1024 characters, a 429 becomes rate-limited, and any other non-OK status throws, which the route maps to a generic 502 failure.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/credentials/route.ts",
+          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+        },
+        {
+          "resource": "repo://lib/agent-credentials/owner-operation-broker.ts",
+          "version": "repo-file-v1:sha256:d61aac0c1a26b13a19493adcd929f65c37d7f96d2f80e8a77e391540fdb085ac"
+        }
+      ]
+    },
+    {
+      "id": "claim_41f5c19a50014537a556a9c6bded97f7",
+      "statement": "The public-link contents check runs in finishClaimedUpload only for public artifacts, after the staged object is verified against its reservation and before the copy into the public prefix; private workspace uploads and Drive deliveries are not scanned.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3292-L3340",
+          "version": "repo-lines-v1:sha256:56b9864d33685db0cf3877e4d9c83270610ac03d4c172871f5ae14a496784615:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNDlmYTEyMDBjNGY1NzE2MTIxODQ1YWIyOTlhMDFmNjlmZmM2MmIyNGU5NTlmMTcxMmEzYTViOWY3M2ZiODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MmY4NjhiMWZjMmYwMTNiNjM4NWIzN2NiZmI2NGJmNDQyNDgxNDExYmNmMThkMmJmNzRhOTQ2Mjc0OWZiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmMjg0ZDFmZjgxN2I1MWFjNTJjNTU5MzIwOTQwYzNkMDg0ODNhOTQwOTgwNzkxNTAwZWNlMDRmOTVhMDdmZDEifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3672-L3690",
+          "version": "repo-lines-v1:sha256:e68ed5ea385ce34a159d0ea6abd1c39eaa6b9cd8ed1eefb81741e33fbaf1f413:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYmI0NjM0NGVlMjk1MDdmNzZlM2Q5MDAzZmY5NTUwYjA2YTk4ZjEzMTY4YzE2MTI5ZmNjNzQ5MTk1ZjZmNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjE2ZTM1MjEyNThhNTU5MmYxMTk4MGY4NGMzN2RiMTEwMmY2ZWQ1ZGQwZTRlNmE5N2Y4Yzg4YjA5MDU5YWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZWE2YzBlN2I0M2EzODI5NGFlMTljNmE3YzBhMGM2NTU3MjhiYjA2YmQ1ODZhZjgzOWM4ZGZjNGNkMzU5YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NDk2ZjE0ODFjOGI5NDg2ODA3Nzk4ODI5M2QyNzE4ZWVmZmYyMTMxY2I2Y2ExZTY3NmMwYzk2ODA1ZTkwYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b3672cb993b5489ea6f56938fb890317",
+      "statement": "When the public-link scan refuses an upload, the storage broker throws WorkspacePublicArtifactRefusedError with code personal_data_detected, and the catch path rejects the reservation and deletes the staged version so no public object remains.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L296-L316",
+          "version": "repo-lines-v1:sha256:c9db5846e8a30c23ae8b2177907ce26d54634a4c26fdc8a3ad3a848940d4361f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZWMyYTUyYzZjNmY3NjdhMmNiMGZmZDY3N2MzNDcxOGJhM2Q4ZGM4YjUwZDc5MWI4NjkyMmU4MGIzMzZhNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhODM4NzcwN2Y1ODc0NGIwNTRjYjU2YzZmYTNiNmZmNmY2YmIyMTZjNGE0ZjMxODczNWZjMDQ4M2M1MzJmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyMDI2YzUyMDJjODEzN2U2YzdiODY2OTk0NGE2ZGZkOWZhNWQwZTg5ZTRmODU2ZDk3NTc1NjNhNzVhNGI0OWIifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3569-L3600",
+          "version": "repo-lines-v1:sha256:1b2b7496f8ed00cc391cff99795ac74b15dfc4e75b69d0f66f8e5e6eb591d969:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YWFmNWY4NDRjMWEwZDFhZGIzMzkzZTZjZjNhODFiMzdkYzEyOTViNDlkZDFmNjdmMWMyOGJlNTYwOGNiYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZThmYmZhZTAzYjE1YjI0NjA5M2VlOWI0M2IzNzFhYWQ4MDE3OWM3NWMzMjQ3MjMzNjUxODI4ZmY0MDg4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNjVkMjJmZTkwMThiN2ZjOGFmYTI4NDcyMThiNTdiOWQ4OTFjNDk1YjRmOGY0NjNhNDJiYmM1YzEwZmE2YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzOGEyOTU3ODU3NDdiM2JiOWQ4MjJhZjU2M2U5Y2JmYzEyYzUwZDIzYWUxOTg3N2ExMjZlYmU3Y2E1NDY4MDIifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3795-L3815",
+          "version": "repo-lines-v1:sha256:7a314c7a408b4b5b2d74fbc35f900fba0fc02726e5aa241e3d8602ac1ae0fa2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMGQwNDQ5NjdkNWY2YzVjZjg0N2Y1ZGQ1OGNjZWRjMzRmMDY0YjgwYTllYWQ2M2JkNDA3NWQ2NWU0ZWE2ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzk5ZGJiYTdiYjJiMThlOGQ1M2VhMGM0ZjBkNTg3YWExMzk4ZDNhYTdiOWM2YmZmNWI2OWJjMDBjOTJkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllODcyNWI4ZTFlNDU4OWViODBjMWFjYWRmYmE3MGEyYjUyYjlmNWI5NWRiZjBmMDQxMzVhZWM2MGIzYzY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMTYwODQ3ZWFlNjZkZjI1MTMxNDQ5NjExOGRjOGVlZmE3YzMyYTAwMzljOGJjZDJhMGJhZjgyMjI2NDI0MGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_014370c2c22040afb00b10bf0f1d673e",
+      "statement": "Personal-data refusal logs and error messages name only the matched kinds and never the matched values or the object key.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3292-L3325",
+          "version": "repo-lines-v1:sha256:d2ed119411f56c45cdb100a937f9890783bcce0073d294d1a09b9602d1b24484:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNDlmYTEyMDBjNGY1NzE2MTIxODQ1YWIyOTlhMDFmNjlmZmM2MmIyNGU5NTlmMTcxMmEzYTViOWY3M2ZiODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZmUzNThlMjY4ODE1NThkNWYxODdhMmJlYjg5NDc0ZDM0NGViNWQ1ZDFjMTRlODQwZWMxZjY5MDVkN2QzOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MmY4NjhiMWZjMmYwMTNiNjM4NWIzN2NiZmI2NGJmNDQyNDgxNDExYmNmMThkMmJmNzRhOTQ2Mjc0OWZiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNzk2YzU0ZTRjYjFmZTlhOTQ5OGE4OTg4ZmY5NzlkM2NiYjAyZmQxMTFkNmZhMjNmNDEyNjM5MTdmNTc0MzQifQ"
+        },
+        {
+          "resource": "repo://lib/safety/personal-data-scan.ts",
+          "version": "repo-file-v1:sha256:1059ff443671437caef474127eb7f059124cb72cd775d9a5b7370f6462c93258"
+        }
+      ]
+    },
+    {
+      "id": "claim_609fe59444214e908e13b72d572d4615",
+      "statement": "A text-extractable public upload larger than 32 MiB (MAX_PERSONAL_DATA_SCAN_BYTES) is refused before any bytes are uploaded, because the contents check could not read it in full, while images, audio, and video keep the ordinary public limit and are not scanned.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/public-artifact-personal-data.ts#L19-L53",
+          "version": "repo-lines-v1:sha256:eb06c2b520e8191375cb9f5f4ed6f0678a553057880f16682b3876ec84b5d11e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMzZkN2U0MTBkOTcxNjllYzNmMjljMDVkODE0NjYyMTlkNGUxYTQ3YTk4M2M2YmRmZTNmOWY3MjUwMzA2NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZDcyNjIzZGI0OWIxZThkMDcxMDZlZTNiNDhkOWM0OWRlNmYzNGY5ZTUyMmQ2OTIzYTM3MDc3YjdiMDg3NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L2765-L2775",
+          "version": "repo-lines-v1:sha256:77bf4a9af9112774a2488bdab8c24575d7b191105f2eb97a10c70482d03fb18f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzNzlhMWM1ZmQxMjUxZWM2Yzk4YTA2MDUwZjkyNzVlMzAyYTc5MmE3NGUxNzNhNzI5MmIwZTQwNDRlYjIxZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3YTA4MjBhNDlhMGQzNWJmYThiYTk5ODkyNDIxOTEzMmJlMGRiYzM1OWRjMGJlN2M5ZDZhYzEyNDdlYmI2YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOWM1OGQxOGJkZjgyZDBiYTUzZTdkNGZmMzc1MTQ4MDE2MzczMTRkY2ZlYmVhZWU2NTUzMWZlODlmODUyMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhOGZhODAzZmUzOTRmYjg5YmQ4ODlhODQxZTE3MWU5YzA0NzdhZmI0NDk3NDI1NGE3MzhmMDcwMDRkNTFjMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1523405cfeee44d9972275db342ea808",
+      "statement": "The public-link scan reports three non-refused outcomes: not-text-extractable, unreadable (PDF parser error, recorded by error class only), and needs-ocr (a PDF with image-only pages); these uploads are allowed and logged as scanned:false rather than recorded as a clean scan, while a match in the readable text still refuses the file.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/public-artifact-personal-data.ts#L140-L217",
+          "version": "repo-lines-v1:sha256:8befc307c2d34d4a62fa12e3d90252794388f74c2afbeb960e257cec39596cd2:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMTQ3ZTNkZDUyZjcxZWFiMDBiNzdmMDllZGQxZTg3OTU0NDMyNjZiOTllZWU5ZTU4NzcwNWUxOTUwMGIyNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/public-artifact-personal-data.ts#L60-L92",
+          "version": "repo-lines-v1:sha256:5fce3fb3a8d382ce19a0b273627d01138b13f8ab3285c60268c4efd653cbfd9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmZjVkYjhmN2MzMTFhMDJhNWQzNjBkOGI4ZmY4ZDlmM2Q5ZjdkYzZkNjc1MmYwNTk0YzgyNDBiNTExODc5ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMjQ2NDQ4NDk1NjkwYWQyMzk4NzBiNDIwNmY2YWM4MWRmODIzZjBmOGRjYjdhNjFmMzNhYTU3MTMwMDZmOGMifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3320-L3335",
+          "version": "repo-lines-v1:sha256:2d1da7d772807ac089ea11016c5542b6864c0cd093e94d0a5eaf5dd3975e8407:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMjQ0ODM3ZDY5MzQ5ZjEwZmZkNmZlOGYwMGFlOTkyNTFmZDM2YjExMmE3N2JlMTYxYjA0YjRmOWMzOGNiZGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyYjY1NGMyYTNmM2RmZTdjYjk2ZTExNDQ3ZjVjMzI5YzEzYzZmYzdjY2ViZjcwYmIxY2QxM2FmYTExMGM1YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNDkyYzU0MTQ2N2ZjZjFiMjlhM2M2NjRmNWQ2MDRmZDU4NzQxM2IyMjg3Y2U3YWEyZmQ2YTBmZmRmNWZjOGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e0b37a810734496189eb5ab46e0310cf",
+      "statement": "Exceptions thrown while reading or scanning a staged public upload propagate to the broker's catch and cause the upload to be rejected, whereas only PDF parser failures are converted into the unreadable outcome.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/public-artifact-personal-data.ts#L140-L217",
+          "version": "repo-lines-v1:sha256:8befc307c2d34d4a62fa12e3d90252794388f74c2afbeb960e257cec39596cd2:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMTQ3ZTNkZDUyZjcxZWFiMDBiNzdmMDllZGQxZTg3OTU0NDMyNjZiOTllZWU5ZTU4NzcwNWUxOTUwMGIyNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3795-L3815",
+          "version": "repo-lines-v1:sha256:7a314c7a408b4b5b2d74fbc35f900fba0fc02726e5aa241e3d8602ac1ae0fa2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMGQwNDQ5NjdkNWY2YzVjZjg0N2Y1ZGQ1OGNjZWRjMzRmMDY0YjgwYTllYWQ2M2JkNDA3NWQ2NWU0ZWE2ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzk5ZGJiYTdiYjJiMThlOGQ1M2VhMGM0ZjBkNTg3YWExMzk4ZDNhYTdiOWM2YmZmNWI2OWJjMDBjOTJkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllODcyNWI4ZTFlNDU4OWViODBjMWFjYWRmYmE3MGEyYjUyYjlmNWI5NWRiZjBmMDQxMzVhZWM2MGIzYzY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMTYwODQ3ZWFlNjZkZjI1MTMxNDQ5NjExOGRjOGVlZmE3YzMyYTAwMzljOGJjZDJhMGJhZjgyMjI2NDI0MGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c8996d045874146b234a454a87cdc8c",
+      "statement": "Only text-extractable types (.csv, .json, .md, .txt, .svg as UTF-8, and .pdf) are content-scanned, and the declared content type must match the extension or the upload is not scanned.",
+      "evidence": [
+        {
+          "resource": "repo://lib/safety/personal-data-scan.ts#L150-L193",
+          "version": "repo-lines-v1:sha256:afcba1a49dfa3c3bb6fc2d328cce5dbcb6e2ca6f9b80dfc1f44d06018ebcb74c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1ZjIxMzY0OWFlOTgzMmJiMTBmN2MwZTNlOGJmNTVlMjM1ODZhNjEyZTg4ZGNhNTg3N2FlNzM1YTQwMGZjOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0eabe2de005748eabde4c289ae999843",
+      "statement": "The personal-data patterns are defined once in lib/safety/personal-data-patterns.json for four kinds (psd-student-id, ssn, email, us-phone), and the TypeScript broker, the agent image's JavaScript loader, and the Python narration loader all read that file.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/personal_data.py",
+          "version": "repo-file-v1:sha256:7e86e47af5c8bba801d080d75d5bcc4f18f6ecdf2e0af29fc4afef1a3c27e462"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/personal-data.js",
+          "version": "repo-file-v1:sha256:2a68a099e42c4af2f108eb344d06acddf1bc4770456d085e996a4a0d68093338"
+        },
+        {
+          "resource": "repo://lib/safety/personal-data-patterns.json",
+          "version": "repo-file-v1:sha256:38099af1729310676c5e0f2c1fcbcfd822daa2ee3191d65551ab4e9f7d2f6fc1"
+        },
+        {
+          "resource": "repo://lib/safety/personal-data-scan.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:1875770d5ec8539d71cb8914980e632d5dad8a5a2aabf625122a9703018638ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YjlhZGY1NzMzODY0NzgyZTFhNzlhOTdmNDVjZWUxMDRlZjQyN2Y3NjI4ZDc0MWNjYmRlNDNjMGM0NTgyYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExZDQ3MDBjZTkxMWJhNTI4ZDhmYjM0ZWEyMmZkOGFjYWEwY2NkOTM2OWI5N2EzOTE0ZjhkZjY0MzIxOTY5NWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6aec886f2e8f48fd98ea2ebd046f6268",
+      "statement": "Public-file refusal requires at least one distinct student ID or SSN, or at least two distinct emails or phone numbers, while narration refuses on the first distinct match of any kind; distinct counting reduces phone numbers to their ten digits so the country-code and bare forms count once.",
+      "evidence": [
+        {
+          "resource": "repo://lib/safety/personal-data-patterns.json",
+          "version": "repo-file-v1:sha256:38099af1729310676c5e0f2c1fcbcfd822daa2ee3191d65551ab4e9f7d2f6fc1"
+        },
+        {
+          "resource": "repo://lib/safety/personal-data-scan.ts",
+          "version": "repo-file-v1:sha256:1059ff443671437caef474127eb7f059124cb72cd775d9a5b7370f6462c93258"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1a47d09b68d4c0c92d5cc7dc286adc5",
+      "statement": "Text uploads containing NUL bytes are scanned as UTF-8, UTF-16LE, and UTF-16BE decodings together unless a byte-order mark selects one, so UTF-16 spreadsheet exports are not passed as clean.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/public-artifact-personal-data.ts",
+          "version": "repo-file-v1:sha256:3157f0759b803de60175ef146ec290ae3af62df31137ca9e266e67ae3cb2c2d9"
+        }
+      ]
+    },
+    {
+      "id": "claim_240e2fb5f2c74a9db014f3c6f7a554d9",
+      "statement": "The psd-tts narration gate applies only to --to public: it runs before any Polly synthesis, refuses on any personal-data match with personal_data_detected, records only the kinds in agent_failures, and exits with gate_unavailable instead of synthesizing when the pattern check throws.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-tts/scripts/synthesize.py",
+          "version": "repo-file-v1:sha256:6077ea5a06255d2c453cd794dc2c49bc4647dbad40fdb2657de10c945841f648"
+        }
+      ]
+    },
+    {
+      "id": "claim_a790f84883154748a79ec8a0982c3c4d",
+      "statement": "Private psd-tts delivery is not content-checked, because the narration check is a backstop for public widening only and the check runs before synthesis since synthesized audio cannot be checked afterward.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-tts/scripts/synthesize.py",
+          "version": "repo-file-v1:sha256:6077ea5a06255d2c453cd794dc2c49bc4647dbad40fdb2657de10c945841f648"
+        }
+      ]
+    },
+    {
+      "id": "claim_396a9cd06efb467285e045fb77bb6ffc",
+      "statement": "chat-chart defaults to the local engine, and its quickchart engine is refused when --sensitive is set or when the shared personal-data loader finds any pattern match, so asking for quickchart by name does not bypass the check.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/personal-data.js",
+          "version": "repo-file-v1:sha256:2a68a099e42c4af2f108eb344d06acddf1bc4770456d085e996a4a0d68093338"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/chat-chart/run.js",
+          "version": "repo-file-v1:sha256:912fea5732590136f61a084b87b351e1ebdda4527b70f3290f97c646d5c34c6a"
+        }
+      ]
+    },
+    {
+      "id": "claim_d204cbbad3d647aa87ba55219f2ae64f",
+      "statement": "The psd-rules skill is behavior guidance written as agent operating rules; the personal-data checks themselves are implemented in code (storage broker, psd-tts, chat-chart), not in psd-rules.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-rules/SKILL.md#L1-L12",
+          "version": "repo-lines-v1:sha256:eb3f832dd9dcdf5acec4236f7c328de8f63a02810cce8be1c5a5ac68f5b311ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MzA3NTc2OGYzZTZhZTliNDUxZjhmZjlmNjEzMWYwNjdhYzBiNTMwMDU5OWI1YTcxNWVjZDkwZWMxNzBhMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZjQ0NDBhNWI5YzVhN2FhMmVjZDQ4NTdjMGMzN2UyMGU1MjYyZjAzYzA3YTQzMDIwMTJhMWI3Mzc4NTMxOGIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

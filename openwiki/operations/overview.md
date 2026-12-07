@@ -1,0 +1,294 @@
+---
+type: operations-map
+title: "Operations: Deployment, Runbooks, and Maintenance"
+description: "Operational map for deploying and running the AI Studio platform: deployment and safety checklists, database migration gates, the agent-platform image build gate, OAuth signing keys, shared secrets, agent runbooks, and the OpenWiki update workflow. Routes each task to its runbook."
+tags: [operations, deployment, runbook, cdk, migrations, secrets, oauth, agent-platform, openwiki]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
+    resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-cb8dbb28d49f672186ae4f68
+    resource: repo://app/api/health/route.ts
+  - id: openwiki-source-1f2994ce2c818471371d726c
+    resource: repo://docs/DEPLOYMENT.md
+  - id: openwiki-source-c3d7720e0891d0227dd9cf88
+    resource: repo://docs/operations/agent-image-build-gate.md
+  - id: openwiki-source-21bb25bbfaf68e158b208164
+    resource: repo://docs/operations/agent-platform-setup.md
+  - id: openwiki-source-09fe40d15733b2ae20511737
+    resource: repo://docs/operations/agent-schedule-legacy-backfill.md
+  - id: openwiki-source-5bf659b1d956073e0b4d5f37
+    resource: repo://docs/operations/email-triage.md
+  - id: openwiki-source-df7f97825fa3ff529a74a532
+    resource: repo://docs/operations/oauth-signing-keys.md
+  - id: openwiki-source-a4f812e2c41aef86bdee8131
+    resource: repo://docs/operations/OPERATIONS.md
+  - id: openwiki-source-fa59a30c3c400fece36deed2
+    resource: repo://docs/operations/production-migration-checklist.md
+  - id: openwiki-source-694665ef143d7395d38ed5f0
+    resource: repo://docs/operations/repository-reliability-recovery.md
+  - id: openwiki-source-cac3c3a3892797ab0c5da02e
+    resource: repo://docs/operations/shared-secret-provisioning.md
+  - id: openwiki-source-196170e31ff8ec60a116165b
+    resource: repo://docs/README.md
+  - id: openwiki-source-fc9636339da0435aab3a0f31
+    resource: repo://infra/agent-image/build-and-push.sh
+  - id: openwiki-source-645a4d7913fd03cc4404c954
+    resource: repo://infra/database/lambda/db-init-handler.ts
+  - id: openwiki-source-6e0cd6d7636d3fcbc905fe06
+    resource: repo://infra/database/migrations.json
+  - id: openwiki-source-60b77937cf0a84cce789c9ab
+    resource: repo://infra/database/PRE-DEPLOYMENT-CHECKLIST.md
+  - id: openwiki-source-f01e37141874b40d4b54b417
+    resource: repo://infra/DEPLOYMENT_COMMANDS.md
+  - id: openwiki-source-82d2cf959c0dea4db0b4a847
+    resource: repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md
+  - id: openwiki-source-003c8a4d691b8a090a528df1
+    resource: repo://infra/lib/agent-platform-stack.ts
+  - id: openwiki-source-a8a90baf626ce349e826ab89
+    resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-ca01366fdba9944a1d613e1f
+    resource: repo://infra/lib/frontend-stack-ecs.ts
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+---
+
+# Operations: Deployment, Runbooks, and Maintenance
+
+This page is the entry point for operating AI Studio. It states the rules that
+apply across every deployment and names the runbook that owns each task. It
+does not repeat runbook steps; follow the linked file for the procedure.
+
+## Start here: which runbook to use
+
+| Task | Owning document |
+|------|-----------------|
+| First-time environment setup, stack order, DNS, post-deploy checks | [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) |
+| Exact single-stack deploy commands and required parameters | [infra/DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md) |
+| Pre-deploy safety checks and the dev OAuth/SSM rollout | [infra/DEPLOYMENT_SAFETY_CHECKLIST.md](../../infra/DEPLOYMENT_SAFETY_CHECKLIST.md) |
+| Any production database migration | [docs/operations/production-migration-checklist.md](../../docs/operations/production-migration-checklist.md) |
+| Database migration pre-checks (HTTP endpoint, SQL review) | [infra/database/PRE-DEPLOYMENT-CHECKLIST.md](../../infra/database/PRE-DEPLOYMENT-CHECKLIST.md) |
+| Agent platform (Google Chat, Pub/Sub, AWS wiring) setup | [docs/operations/agent-platform-setup.md](../../docs/operations/agent-platform-setup.md) |
+| Agent image build, boot probe, canary, and eval gate | [docs/operations/agent-image-build-gate.md](../../docs/operations/agent-image-build-gate.md) |
+| Agent schedule record and EventBridge target backfill | [docs/operations/agent-schedule-legacy-backfill.md](../../docs/operations/agent-schedule-legacy-backfill.md) |
+| Email triage runtime and operations | [docs/operations/email-triage.md](../../docs/operations/email-triage.md) |
+| OIDC RSA signing keys, cookie secret, rotation, incidents | [docs/operations/oauth-signing-keys.md](../../docs/operations/oauth-signing-keys.md) |
+| District-wide shared agent secrets | [docs/operations/shared-secret-provisioning.md](../../docs/operations/shared-secret-provisioning.md) |
+| Repository and content-platform recovery and promotion | [docs/operations/repository-reliability-recovery.md](../../docs/operations/repository-reliability-recovery.md) |
+| ECS streaming, load balancer, and streaming troubleshooting | [docs/operations/streaming-infrastructure.md](../../docs/operations/streaming-infrastructure.md) |
+| Monitoring, backups, user management, cost tags | [docs/operations/OPERATIONS.md](../../docs/operations/OPERATIONS.md) |
+| Refreshing the OpenWiki pages | [.github/workflows/openwiki-update.yml](../../.github/workflows/openwiki-update.yml) |
+
+Other operational runbooks in `docs/operations/` (for example tool management,
+guardrail tuning, and performance testing) are not covered by this map; find
+them through [docs/README.md](../../docs/README.md).
+
+## Non-negotiable deployment rules
+
+These rules apply to every change, regardless of which runbook is in use.
+
+- **Run `cdk synth` before any deploy.** The documented flow validates the
+  CloudFormation templates first (see [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)
+  and the synth step in the agent-schedule backfill runbook). CI also runs
+  `cdk synth --all --no-lookups` with dummy account context on every pipeline
+  run, in [.github/workflows/ci.yml](../../.github/workflows/ci.yml). CI synth
+  is a compile-time gate only; it does not deploy anything.
+- **Deploy single stacks with the documented commands.** Incremental changes use
+  `cdk deploy <stack> --exclusively` with the parameters listed in
+  [infra/DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md). Use
+  `--exclusively` so a focused deploy does not pull in dependent stacks. Avoid
+  `cdk deploy --all` except for a full rebuild, because it rolls every stack.
+- **Apply the production migration checklist before a production database
+  migration.** The checklist in
+  [production-migration-checklist.md](../../docs/operations/production-migration-checklist.md)
+  is the gate; do not start a production migration without completing it.
+- **Stack removal is not a deploy.** Removing a stack from `infra/bin/infra.ts`
+  does not delete it from AWS. Tear it down by name with
+  `aws cloudformation delete-stack` (or `cdk destroy` from the pre-removal
+  commit), following the ordered runbook for the retired stack. The example is
+  [decommission-scheduled-executions.md](../../docs/operations/decommission-scheduled-executions.md),
+  referenced from [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+
+```mermaid
+flowchart TD
+  A["Change ready on dev branch"] --> B["Run cdk synth for target stacks"]
+  B --> C{"Includes a database migration?"}
+  C -->|Yes| D["Complete production migration checklist"]
+  C -->|No| E["Deploy single stack with --exclusively"]
+  D --> E
+  E --> F["Run post-deploy checks in the owning runbook"]
+```
+
+The flow above is the operator's gate sequence. It is a summary of the rules
+above, not a replacement for the commands in the linked runbooks.
+
+## Deployment model
+
+The platform is split into CDK stacks per environment (dev and prod). The
+stack names, dependencies, and deploy order are documented in
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) and
+[infra/DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md). Two
+dependencies matter for operations:
+
+- The `ProcessingStack` depends on the `AuthStack` content OAuth secret, so
+  `AuthStack` must exist before `ProcessingStack` is deployed on its own.
+- Group-sync alarms publish to the shared `aistudio-<environment>-monitoring-alarms`
+  topic, which `MonitoringStack` owns exclusively. A focused `ProcessingStack`
+  deploy never creates or removes its subscriptions, so verify `MonitoringStack`
+  and a confirmed subscription before enabling group sync in a new environment.
+
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) also covers Atrium artifact
+sandbox CSP changes: `atriumAllowedArtifactCdns` is consumed by both
+`AtriumSandboxStack` and the frontend stack, so the two stacks are deployed
+together.
+
+## Database migrations
+
+Migrations are applied by the database initialization Lambda, not by hand.
+[infra/database/lambda/db-init-handler.ts](../../infra/database/lambda/db-init-handler.ts)
+runs the initial setup files only when the database is empty, runs every entry
+of the migration list that is not yet recorded, and records each result. The
+list comes from the single source of truth
+[infra/database/migrations.json](../../infra/database/migrations.json).
+
+Operational consequences:
+
+- A new migration is added to `migrations.json`; it runs once and is tracked.
+- A failed migration is recorded as failed and fails the deployment; the
+  runbook for recovery is the production checklist and
+  [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md), not manual reruns in production.
+- A migration that renames or drops a column the app queries must land before,
+  or atomically with, the code deploy. Old tasks otherwise read an un-migrated
+  schema. The rule and its verification query are in
+  [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+- Production is never patched by hand. The recovery runbook forbids running a
+  migration file, editing repository rows, or redriving queues in production
+  outside the normal pipeline; see
+  [repository-reliability-recovery.md](../../docs/operations/repository-reliability-recovery.md).
+
+## Agent platform
+
+The agent platform has two operator-facing gates that are easy to bypass by
+accident.
+
+**Build gate.** `infra/agent-image/build-and-push.sh` refuses to push an agent
+image until it passes eight checks: static instruction-budget and config checks
+before the build, plugin-aware validation inside the image, a read-only
+dev-and-prod workspace inventory, a restored host-state contract, a boot probe,
+and a canary turn. The full list and the reasoning are in
+[agent-image-build-gate.md](../../docs/operations/agent-image-build-gate.md). The
+flags that skip parts of this gate are deliberately separate:
+
+- `SKIP_STATIC_GATE=1` skips only the file checks; the dev and prod inventory
+  audit still runs.
+- `ALLOW_UNVERIFIED_IMAGE=1` turns a skipped runtime probe into a warning, and
+  the build prints a "WAIVED" banner rather than "PASSED".
+- `REQUIRE_PROBE_GATE=1`, intended for CI, outranks `ALLOW_UNVERIFIED_IMAGE`.
+
+**Signing material.** The runtime probe and production containers use a signed
+invocation context. The signing key `psd-agent/<env>/invocation-signing-key`
+is denied to the AgentCore execution role by a `DenyInvocationSigningSecret`
+statement in `infra/lib/agent-platform-stack.ts`, so code running inside the
+container cannot mint identities for other owners. Developers with AWS
+credentials can read it, which is how a local probe works; see the
+troubleshooting section of the build-gate runbook.
+
+Setup of the Google Chat app, Pub/Sub topic, and Workspace policies is
+console-managed and recorded in [agent-platform-setup.md](../../docs/operations/agent-platform-setup.md).
+Google Chat API configuration and Workspace app policy have no CLI or Terraform
+resource, so do not attempt to apply them with `terraform apply`.
+
+For the runtime architecture these gates protect, see
+[Agent Platform](../agent-platform/overview.md).
+
+## Secrets and signing keys
+
+| Secret or key | Where it lives | Runbook |
+|---------------|----------------|---------|
+| Google OAuth client ID | CloudFormation parameter at deploy time; never in Secrets Manager | [DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md) |
+| Google content OAuth secret and Picker key | Created and retained by `AuthStack` as `aistudio/{env}/google-content-oauth` | [DEPLOYMENT_SAFETY_CHECKLIST.md](../../infra/DEPLOYMENT_SAFETY_CHECKLIST.md) |
+| OIDC RSA signing key set | Secrets Manager `aistudio/{env}/oauth/oidc-signing-jwks`, bootstrapped by `FrontendStack` | [oauth-signing-keys.md](../../docs/operations/oauth-signing-keys.md) |
+| OIDC cookie secret | `aistudio/{env}/oauth/oidc-cookie-secret`; separate from `AUTH_SECRET` | [oauth-signing-keys.md](../../docs/operations/oauth-signing-keys.md) |
+| Shared agent credentials | `psd-agent-creds/{env}/shared/{name}`, written only through the admin UI | [shared-secret-provisioning.md](../../docs/operations/shared-secret-provisioning.md) |
+| Agent invocation signing key | `psd-agent/<env>/invocation-signing-key`, denied to the agent runtime | [agent-image-build-gate.md](../../docs/operations/agent-image-build-gate.md) |
+
+Rules that cut across these:
+
+- Do not print or log private JWK fields, client secrets, or Picker keys when
+  verifying them. The runbooks verify by metadata only.
+- Client IDs are public configuration and are passed as parameters; do not
+  store them as secrets.
+- Shared agent credentials should be created or rotated through the admin
+  **Provision** flow, which writes the audit row to `psd_agent_credentials_audit`.
+  The older `aws secretsmanager put-secret-value` path is deprecated.
+
+### OIDC signing keys
+
+`AIStudio-FrontendStack-ECS-{environment}` creates the OIDC signing-key set, the
+cookie secret, and a bootstrap custom resource that generates the first RSA key
+only when the secret is uninitialized. The ECS service depends on that bootstrap,
+so a first deployment cannot start on a placeholder. Rotation publishes the new
+key as `standby` for six minutes before making it active, and keeps the retired
+key for an overlap of two hours by default. Dry-run and apply use
+`bun run oauth:rotate-signing-keys` (see the script entry in `package.json`).
+
+Deployment verification checks `/api/health`: `checks.oauthSigning.status` must
+be `healthy`. The health route treats a non-healthy signing check as a failing
+health result. The full deploy-verify sequence, rotation steps, and incident
+responses (missing configuration, suspected key compromise, refresh-token replay)
+are in [oauth-signing-keys.md](../../docs/operations/oauth-signing-keys.md).
+
+## Recovery and reliability
+
+- **Backups.** Aurora automated backups run for 7 days in prod and 1 day in dev,
+  and S3 document buckets are versioned. Restores from snapshot are described in
+  [OPERATIONS.md](../../docs/operations/OPERATIONS.md) and the production checklist.
+- **Emergency drift.** The repository reliability runbook documents an earlier
+  emergency intervention in production (a directly applied migration, directly
+  updated processor Lambdas, redriven jobs, and a DLQ purge). The safe
+  reconciliation is a forward deployment from the repository, not a rollback of
+  the working Lambda package. Read the runbook before touching those components.
+- **Promotion gate.** Production promotion happens only after development sign-off
+  and uses read-only checks afterward. If a gate fails, roll back to the previous
+  tested application artifact through the pipeline; do not reverse migrations by
+  hand.
+- **Schedule backfill.** The agent schedule backfill migrates schedule rows and
+  EventBridge targets. Deploy the Agent Platform stack before the Frontend stack,
+  verify dev before prod, and never redrive the stale pre-fix invocations in the
+  DLQ. Rollback is a code redeploy, not removal of the migrated fields; see
+  [agent-schedule-legacy-backfill.md](../../docs/operations/agent-schedule-legacy-backfill.md).
+
+## Scheduled and asynchronous agent work
+
+Operators encounter two asynchronous agent paths. Their runbooks hold the
+details; this page only states their shape.
+
+- **Email triage.** A 5-minute EventBridge rule invokes a dispatcher that
+  enqueues one message per enabled user on an SQS FIFO queue; a worker performs
+  the per-user Gmail classification. A separate daily digest Lambda sends
+  per-user digests. See [email-triage.md](../../docs/operations/email-triage.md).
+- **Agent schedules.** Schedule rows and Scheduler targets are owned by the agent
+  platform; the backfill runbook above governs their repair.
+
+## OpenWiki update process
+
+The wiki pages under `openwiki/` are refreshed by the
+[OpenWiki Update workflow](../../.github/workflows/openwiki-update.yml). It runs
+on a weekly schedule (Monday 08:00 UTC), on manual dispatch, and on pushes to
+the `dev` branch that do not touch `openwiki/**`. It calls a reusable workflow
+pinned to a specific release and targets `dev` as the base branch. It needs the
+`BEDROCK_API_KEY` and `PSD_AUTOMATION_APP_PRIVATE_KEY` repository secrets. Pages
+are updated in place; do not hand-edit the generated control metadata in the
+wiki directory.
+
+## Related pages
+
+- [Quickstart](../quickstart.md) for local development setup.
+- [Infrastructure](../infrastructure/overview.md) for the stacks these runbooks deploy.
+- [Agent Platform](../agent-platform/overview.md) for the runtime behind the agent gates.
+- [Data Models](../data-models/overview.md) for the tables touched by migrations.

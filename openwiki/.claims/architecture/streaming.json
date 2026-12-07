@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ae47687a97872e9b381f2e0752209017b35fcb44ca11c5d05e2afda5193ef412",
+  "claims": [
+    {
+      "id": "claim_942a8b5714db4832a3dc249d69793fa0",
+      "statement": "withSseKeepAlive writes the SSE comment frame ': keep-alive\\n\\n' after roughly 15 seconds (SSE_KEEP_ALIVE_INTERVAL_MS) of silence, and skips the frame whenever real bytes went out within the interval, so an actively streaming response is byte-identical to the unwrapped stream.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts",
+          "version": "repo-file-v1:sha256:af05aaf4785ec52f4afa38b37eb56efb2c1874822afe163056d9e60c73eed7f8"
+        }
+      ]
+    },
+    {
+      "id": "claim_5be8170a74704a3abb003b1721cc91e7",
+      "statement": "The keep-alive interval (15s) is well under the 300s ALB idle timeout configured in the ECS service construct and under the 60s idle timeout common to intermediary proxies, so a single dropped frame still leaves several more before any idle timeout fires.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts",
+          "version": "repo-file-v1:sha256:1aaded8decc79da70df74fb14f288423d215ac5e13f9586f9b964b81e7ad554b"
+        },
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts",
+          "version": "repo-file-v1:sha256:af05aaf4785ec52f4afa38b37eb56efb2c1874822afe163056d9e60c73eed7f8"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4d8eef32c13440eb7f177ab95541891",
+      "statement": "Keep-alive must be an SSE comment frame, not a data-* UI-message chunk: classifyChunkVisibility buckets data-* chunks as rendered output, which would suppress the empty-turn notice, while the parser discards ':'-prefixed comment lines before processUIMessageStream.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/empty-turn-notice.ts",
+          "version": "repo-file-v1:sha256:3d97c3a469da96bdfaf85f9dc5ac97bfce543d3acdb346ffb6a2f1f40ba6ee50"
+        },
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts",
+          "version": "repo-file-v1:sha256:af05aaf4785ec52f4afa38b37eb56efb2c1874822afe163056d9e60c73eed7f8"
+        }
+      ]
+    },
+    {
+      "id": "claim_85d1eb9422e846988c223002eaefd573",
+      "statement": "A wrapped SSE stream is errored, not cleanly closed, once it has been open for SSE_MAX_LIFETIME_MS (40 minutes), and the source is cancelled; this lifetime backstop sits above the 1800s nexus chat route maxDuration.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts",
+          "version": "repo-file-v1:sha256:af05aaf4785ec52f4afa38b37eb56efb2c1874822afe163056d9e60c73eed7f8"
+        }
+      ]
+    },
+    {
+      "id": "claim_64c9a2d19ca7456f99c10318bc056957",
+      "statement": "withSseKeepAlive preserves backpressure by reading the source only while the consumer has room, and releases its interval and lifetime timers on end-of-stream, error, and consumer cancel.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts",
+          "version": "repo-file-v1:sha256:af05aaf4785ec52f4afa38b37eb56efb2c1874822afe163056d9e60c73eed7f8"
+        }
+      ]
+    },
+    {
+      "id": "claim_87c1d691c69049d5becc1eaf8a9f4d72",
+      "statement": "Base-adapter and OpenAI Responses-API UI-message responses are wrapped with keep-alive, while the plain-text fallback for providers without toUIMessageStream returns its response without keep-alive or an error chunk.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        },
+        {
+          "resource": "repo://lib/streaming/provider-adapters/openai-adapter.ts",
+          "version": "repo-file-v1:sha256:7a3cab6080e8c3fcfed0c28051d361cda500cda537bef1b338bff2bb61a3a0bd"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca9b806aa4a043fb844516125b479675",
+      "statement": "A cleanly finished Nexus turn (source 'nexus') that produced no text part, with no direct-render tool call, gets a terminal error chunk naming its shape: step_budget_exhausted, tool_only, reasoning_only, file_only, or nothing. Any non-blank text suppresses the notice.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/empty-turn-notice.ts",
+          "version": "repo-file-v1:sha256:3d97c3a469da96bdfaf85f9dc5ac97bfce543d3acdb346ffb6a2f1f40ba6ee50"
+        },
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        }
+      ]
+    },
+    {
+      "id": "claim_acfec74d6752428d897cb25ee2fcfdc1",
+      "statement": "Direct-render tools (show_chart, search_graph_nodes, propose_decision, commit_decision, generate_document) count as answers, so a turn that calls one never receives an answer-less notice in the stream or in persistence.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/chat-helpers.ts",
+          "version": "repo-file-v1:sha256:51cfd973fcf59ee67c0d22e8a210b0dc5d2cb51003b7460b9ea408a061bb9602"
+        },
+        {
+          "resource": "repo://lib/streaming/empty-turn-notice.ts",
+          "version": "repo-file-v1:sha256:3d97c3a469da96bdfaf85f9dc5ac97bfce543d3acdb346ffb6a2f1f40ba6ee50"
+        },
+        {
+          "resource": "repo://lib/tools/direct-render-tools.ts",
+          "version": "repo-file-v1:sha256:4a3f4bd8b50b078129ae157fbb6c6c81fe7785d8113275ae0e0989a962cbca73"
+        }
+      ]
+    },
+    {
+      "id": "claim_6ff5d93ee10a4f28ab010dc0bf8a4125",
+      "statement": "The text-part requirement applies only when source is 'nexus'; for other callers (Assistant Architect execution and the programmatic assistants API) only a run that emitted nothing at all is classified as empty, so an injected error chunk does not break AI SDK clients on structured tool calls.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/empty-turn-notice.ts",
+          "version": "repo-file-v1:sha256:3d97c3a469da96bdfaf85f9dc5ac97bfce543d3acdb346ffb6a2f1f40ba6ee50"
+        },
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        }
+      ]
+    },
+    {
+      "id": "claim_756cf0c76ccc42a9b906db5b1b673b7a",
+      "statement": "An answer-less Nexus turn is persisted as a plain-text EMPTY_TURN_PERSIST_NOTICE row rather than dropped; a text-free turn with tool history gets that notice row after its tool rows unless a direct-render tool ran. Persisted notice rows carry no tool calls, so they cannot leave an unmatched tool_use block on reload.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/chat-helpers.ts",
+          "version": "repo-file-v1:sha256:51cfd973fcf59ee67c0d22e8a210b0dc5d2cb51003b7460b9ea408a061bb9602"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://lib/streaming/empty-turn-notice.ts",
+          "version": "repo-file-v1:sha256:3d97c3a469da96bdfaf85f9dc5ac97bfce543d3acdb346ffb6a2f1f40ba6ee50"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3b0917f331d456690c6aec4db09db8c",
+      "statement": "An aborted Nexus turn writes no assistant row (stream_aborted), because an aborted run may contain a tool call without its result; if persisting the real reply throws, persistAssistantTurn writes a fixed ASSISTANT_SAVE_FAILED_NOTICE row instead so the prompt is not left unanswered.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/chat-helpers.ts",
+          "version": "repo-file-v1:sha256:51cfd973fcf59ee67c0d22e8a210b0dc5d2cb51003b7460b9ea408a061bb9602"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        }
+      ]
+    },
+    {
+      "id": "claim_b99e1369247b408c91dc8d1974df8cc4",
+      "statement": "Mid-stream errors are sanitized through sanitizeStreamErrorMessage as onError for toUIMessageStream: the raw provider message is never returned, only one of seven fixed STREAM_ERROR_MESSAGES strings (six explanations plus unknown), chosen by an ordered classification table.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        },
+        {
+          "resource": "repo://lib/streaming/stream-error-message.ts",
+          "version": "repo-file-v1:sha256:2e5db79812327f56c0b8bd08ad5e37cfbd4c195cb0fb629e256d319acf897d6b"
+        }
+      ]
+    },
+    {
+      "id": "claim_b2d9eaff9ba349dcbab588d0751035c1",
+      "statement": "Browser transport failures (for example Firefox 'Error in input stream') are replaced with STREAM_INTERRUPTED_MESSAGE only when the text matches a transport signature at the start of the message, so app-authored messages that merely contain such phrases pass through unchanged; MessageError in the thread is the only caller.",
+      "evidence": [
+        {
+          "resource": "repo://components/assistant-ui/thread.tsx",
+          "version": "repo-file-v1:sha256:14cf4e7e82ceb25138cbbb6fd12a15f131098cb71ca8aacbbc2dfc8980b0ff75"
+        },
+        {
+          "resource": "repo://lib/streaming/client-stream-error.ts",
+          "version": "repo-file-v1:sha256:677c0db2a3e1709fb6bee3305fc71903fb5b45707f11910c1156fdd014548253"
+        }
+      ]
+    },
+    {
+      "id": "claim_5fe9a3f39b904f9ea7a129c567076977",
+      "statement": "Every Nexus chat stream response builds its headers through buildNexusStreamHeaders, which drops an oversized X-Nexus-Routing value (URL-encoded length above MAX_NEXUS_ROUTING_HEADER_LENGTH of 4096) on its own while keeping the other headers.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/image-generation-handler.ts",
+          "version": "repo-file-v1:sha256:b9f4899783c53528948cc145fec82d903cc535b90be2cecc19dcf29ee8ea4d23"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/stream-headers.ts",
+          "version": "repo-file-v1:sha256:683b5c47445c7f1957ac8074fddd9233adaa0f37cbe7bc129767368ec983c117"
+        }
+      ]
+    },
+    {
+      "id": "claim_3de02764163a4c819bdb617848a5cad7",
+      "statement": "GeminiAdapter.getCapabilities checks gemini-3 and gemini-4 IDs first; IDs containing pro or argon get reasoning and a 180000 ms per-step budget, and other 3.x/4.x IDs get 120000 ms, so a new Gemini generation must be matched explicitly to avoid the 30s default.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/__tests__/model-capability-coverage.test.ts",
+          "version": "repo-file-v1:sha256:c1d076175c7277e112aa7c98d193e4107ded3b78ca1f9909f09fd184aeb64cfc"
+        },
+        {
+          "resource": "repo://lib/streaming/provider-adapters/gemini-adapter.ts",
+          "version": "repo-file-v1:sha256:5c79b8430972d61b256dcf2b32d53a2efb79d1e6478820d1ee7f9645c139b8eb"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e773ad65f10410ea4a58eea2a00ce08",
+      "statement": "Stream wall-clock budgets are per-step idle timeouts: onChunk calls deadline.touch() (throttled to once per second), each step boundary calls extend(), and the absolute hard ceiling is 10 minutes (ABSOLUTE_STREAM_CEILING_MS).",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        }
+      ]
+    },
+    {
+      "id": "claim_9785e97ef8734fda9eb0d98a02f71b07",
+      "statement": "deferUIMessageStreamResponse commits a 200 SSE response after a grace period (default 15s) when the real Response is not ready, keeps it alive with comment frames, and reports a late failure as a single UI-message error chunk.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/assistant-architect/execute/route.ts",
+          "version": "repo-file-v1:sha256:d4d918156b2c5a949213ca351edb00f20ce015773f351d805a67c0421c1ed741"
+        },
+        {
+          "resource": "repo://lib/streaming/deferred-ui-message-stream.ts",
+          "version": "repo-file-v1:sha256:fe05a9b04649b28c8a1e5a9d4aa7783321e60a4657ec9d3ca9a54706081b8ef7"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

@@ -35,6 +35,37 @@ openwiki:
   validation_commands:
     - bunx jest --silent tests/unit/lib/tools/document-create-tool.test.ts tests/unit/nexus-document-download-route.test.ts
     - bun run test:smoke:nexus-document-markdown
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-0e6367d9b1e0f39c3304c8c8
+    resource: repo://app/(protected)/nexus/_components/tools/document-download-ui.tsx
+  - id: openwiki-source-e017e53169c5742370d71cad
+    resource: repo://app/(protected)/nexus/_components/tools/tool-group.tsx
+  - id: openwiki-source-0368f31087d0a0318a6cceef
+    resource: repo://app/api/nexus/chat/route.ts
+  - id: openwiki-source-748c8426c93b11bd8a126f4b
+    resource: repo://infra/lambdas/nexus-conversation-retention/retention-policy.test.ts
+  - id: openwiki-source-a80ae368a3926ed341e1de26
+    resource: repo://infra/lambdas/nexus-conversation-retention/sweep.ts
+  - id: openwiki-source-6426452fc29b81132b5831fd
+    resource: repo://lib/ai/document-generation-service.ts
+  - id: openwiki-source-76f19f2a445558dccad973fe
+    resource: repo://lib/streaming/provider-adapters/base-adapter.ts
+  - id: openwiki-source-ec3d6911f99831bdfd00fda7
+    resource: repo://lib/tools/direct-render-tools.ts
+  - id: openwiki-source-8d51a91aa29d1fd8c9da2f98
+    resource: repo://lib/tools/document-create-contract.ts
+  - id: openwiki-source-3a144b3269790f9957070b7a
+    resource: repo://lib/tools/document-create-tool.ts
+  - id: openwiki-source-01ca827b0f4fd01e159a1856
+    resource: repo://tests/unit/lib/tools/document-create-tool.test.ts
+  - id: openwiki-source-5fdfc5939a2db00c0010a39d
+    resource: repo://tests/unit/nexus-document-download-card.test.tsx
+  - id: openwiki-source-f69f7cae94af9003caa76ce5
+    resource: repo://tests/unit/nexus-document-download-route.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Nexus Generated Documents
@@ -87,6 +118,21 @@ Caption: a `generate_document` call, from model request to the card's download.
 | `DIRECT_RENDER_TOOL_NAMES` in `lib/tools/direct-render-tools.ts` | Lists `generate_document` with the chart and decision tools. The download card is therefore not wrapped in the collapsed "Tool Actions" group, and the stream does not add an answer-less notice after it. |
 
 Supported formats are the `DOCUMENT_FORMATS` list in `lib/agents/agent-tools/descriptors.ts`: `pdf`, `docx`, `xlsx`, `pptx`, `md`, `html`, `txt`, and `csv`. Markdown is rendered into Word and PowerPoint (`lib/ai/markdown-blocks.ts`, `lib/ai/document-docx-builder.ts`). Spreadsheets and CSV take CSV rows. PDF takes plain text.
+
+Format-specific handling that a change must preserve:
+
+- **PDF** uses the Helvetica standard font, which can encode only WinAnsi (CP1252). `sanitizeForWinAnsi()` first transliterates known characters (arrows, check marks, exotic spaces) to readable ASCII-style equivalents and then replaces any remaining unencodable character with `?`, so one such character does not fail the whole PDF.
+- **XLSX** sheet names are sanitized independently of the title by `safeWorksheetName()`: Excel forbids `* ? : \ / [ ]` and caps names at 31 characters, and an unsanitized title would make `addWorksheet` throw. The title is still shown verbatim elsewhere.
+- **PPTX** splits slides at each `##` heading or `---` line and passes each bullet as its own text object.
+- **Size and content limits**: `generateDocument()` rejects empty content and content over 1,000,000 characters before rendering.
+
+### Download Card States
+
+`DocumentDownloadUI` derives one of three states with `resolveDocumentCardState()`:
+
+- **pending** while the part status is `running` or `requires-action`, shown as "Creating your ...".
+- **failed** when the status is an error, the result has `ok: false`, or a successful result has no usable href or filename. The failure text is the tool's `error`, or "The download link for this file is no longer valid." A dead link is reported as a failure rather than rendered.
+- **ready** otherwise, rendered as a link with the `download` attribute set to the filename, the format label and a size.
 
 ## Attachment and Permissions
 

@@ -1,0 +1,444 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0be1c217f660405af871bbbb68d04ff414b3dde0b6cb8f09adf17e1f957483eb",
+  "claims": [
+    {
+      "id": "claim_f7cb53caa4cf4aa68745c8c25fa5a424",
+      "statement": "voice-server.js is the production container entry point: the Dockerfile and Dockerfile.graviton runner stages copy it to /app and set it as CMD, and it wraps the Next.js standalone server.js rather than replacing it.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L149-L176",
+          "version": "repo-lines-v1:sha256:6ba824322f4bb17ff175cb1fcc11574e7ca7e8064e715cb7ce1833affb4d8d99:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWY3Yjg2ZjUwNGNlM2UwZDcyMWMwZWI1MmVkYmRkMDViMmMxMzViN2ZlYjY5ODA5ODE2ZDA1ZjVlMDJiYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YzcxNmQwZjIyNGJmZWI0N2MxOWVjZGJiZWY5ZWU5NjEzMjk4NTQzMTk0MDE4YzcxNjFkYzJkNzQ5YTY5MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTQ2YWFiZGNmYzY3ZDZiZjIzY2M4YmU3NWZkM2E2ZGU0YmJiNWY2NmM3MGZlNTVlNGZiM2IxZmVkMWYzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://Dockerfile.graviton#L186-L214",
+          "version": "repo-lines-v1:sha256:f177a7ff502ae96cc050b5b678b414563d81d176e3e458c19c3fa4d04cf4f769:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWY3Yjg2ZjUwNGNlM2UwZDcyMWMwZWI1MmVkYmRkMDViMmMxMzViN2ZlYjY5ODA5ODE2ZDA1ZjVlMDJiYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YzcxNmQwZjIyNGJmZWI0N2MxOWVjZGJiZWY5ZWU5NjEzMjk4NTQzMTk0MDE4YzcxNjFkYzJkNzQ5YTY5MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTQ2YWFiZGNmYzY3ZDZiZjIzY2M4YmU3NWZkM2E2ZGU0YmJiNWY2NmM3MGZlNTVlNGZiM2IxZmVkMWYzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a17700570314480a8a0678eb0847702",
+      "statement": "voice-server.js attaches voice WebSocket support by monkey-patching http.createServer before requiring ./server.js, adding an upgrade listener to the server, so /api/nexus/voice is served as a WebSocket upgrade on the same HTTP port rather than by a Next.js route handler.",
+      "evidence": [
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1173bdd495464b658502e20428ccf700",
+      "statement": "There is no Next.js route handler for /api/nexus/voice; the only route under app/api/nexus/voice is the availability GET endpoint, so the WebSocket endpoint exists only in the custom server upgrade handlers in voice-server.js and server.ts.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/voice/availability/route.ts",
+          "version": "repo-file-v1:sha256:6aa3788041ab4912bf4590bf57ddbdbdcb28a5fc0d412e08294ee1cc11c99250"
+        },
+        {
+          "resource": "repo://server.ts",
+          "version": "repo-file-v1:sha256:30fa7649d28fb26a1ebaa70d7c1f3a7595390669cf23a24bfdec133f083968ea"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6fe8c5ac246b44f48cac9afe66ea1730",
+      "statement": "The voice WebSocket server runs in ws noServer mode with a 64 KB maxPayload, and the same limit is duplicated in voice-server.js, server.ts, and lib/voice/constants.ts because the CJS wrapper cannot import the shared constants module.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/constants.ts",
+          "version": "repo-file-v1:sha256:049d5144aef3a61348ae743277a835905b4966ea3db298d1748f1dcf4e2a3f61"
+        },
+        {
+          "resource": "repo://server.ts",
+          "version": "repo-file-v1:sha256:30fa7649d28fb26a1ebaa70d7c1f3a7595390669cf23a24bfdec133f083968ea"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b844b5c24ef4085b705119e6aa608ba",
+      "statement": "voice-server.js runs the voice handler from a pre-bundled CJS file, ws-handler-bundle.cjs, produced by scripts/build-voice-ws-handler.mjs with esbuild from lib/voice/ws-handler.ts; the build fails if the bundle has runtime external imports other than Node built-ins, bufferutil, and utf-8-validate, and the Dockerfile asserts the bundle file exists.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L80-L98",
+          "version": "repo-lines-v1:sha256:b05c81875546c546d997ebbe1e634aba381c4fbd6aceadd043611580d3e63f57:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMzM5ZWMwNWM3ZjhhNWRjMDcyOGI2NDdkM2M1ZGNlNDMxMzk3NGIwOTM3MGNhMjJhMTc3YmNhNzMyMDUwYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViNDkyM2Y3ZWQxMDM2MjAzMzUzYWRjNWQxODI3YWNkNTkwOGI0NWE1MTY2Mjc3MmUzMDdiYjc4NTcyYjA0MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3MDQ2ZDFlYjRmMWZmMjM3MWE2MDFmNmU4NzFlMDUzOTMwNDUwZWNiOTg4OGFmNGRhMDc0YTE3YjFjN2JmODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNzVjNjVkNDU5MWJiNjg3NmIwMzQwZWViYTg2NmU3NzZkYmMxMThjNTk0YjNjNzQ5YjIxMjhjM2RlZGM2MTYifQ"
+        },
+        {
+          "resource": "repo://scripts/build-voice-ws-handler.mjs",
+          "version": "repo-file-v1:sha256:9d229e467cc487dd1efc29187081eea1cad663c212cfb9a50370bbeb3c693351"
+        }
+      ]
+    },
+    {
+      "id": "claim_41fc34a71f0b4fd286943f493162171e",
+      "statement": "If the voice handler bundle cannot be loaded or does not export handleVoiceConnection, voice-server.js logs an ERROR at startup and answers any /api/nexus/voice upgrade with 503 Service Unavailable, while the HTTP application keeps serving.",
+      "evidence": [
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ede61adac5ea41c5a3996edb1323bdd5",
+      "statement": "voice-server.js enforces a cross-site WebSocket hijacking origin check on the voice path: requests without an Origin header are accepted only from loopback addresses, other origins must match ALLOWED_ORIGINS, NEXTAUTH_URL or APP_URL, or the same-origin host fallback, and rejected origins receive 403 and the socket is destroyed; unlike the development server, the production check has no bypass.",
+      "evidence": [
+        {
+          "resource": "repo://server.ts",
+          "version": "repo-file-v1:sha256:30fa7649d28fb26a1ebaa70d7c1f3a7595390669cf23a24bfdec133f083968ea"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e372cedc1da84f5194794b3b119d4bd9",
+      "statement": "In development, Dockerfile.dev and the dev:voice script run server.ts instead of voice-server.js; server.ts serves the same /api/nexus/voice path and returns true for every origin when NODE_ENV is not production.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile.dev#L66-L67",
+          "version": "repo-lines-v1:sha256:cbe85010edd64b5ecdf2d431aa66d7cc8479aa3c14b13f502c6005ba117bef6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2JkZGU4NzVmMzcwZjY0NDI4NTI2NjYyZTAyM2JlYWRhODhjMzNhYjA1MGQxMzExNmNhNzI4M2Y2ODlkNzdjNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNkMTIzOGZlNjI2NGJhMmUzZTg3MzI2Y2QzY2YyOTYxMDU5NmFhNWExY2RiM2YzYzA3MGNiZmM0M2ZjMWJmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjE1ZmU1YzE3ZGJlMjdlMjcyODJhMzE5ZGE0ZmFlZmI2YWJjNmIxYTkyMTQzMTNkMjAyNjYxNGYxYmQ0NzBiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        },
+        {
+          "resource": "repo://server.ts",
+          "version": "repo-file-v1:sha256:30fa7649d28fb26a1ebaa70d7c1f3a7595390669cf23a24bfdec133f083968ea"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d8b5a8d0f4e45d983bbcfde603f65fb",
+      "statement": "After the HTTP server starts listening, voice-server.js connects to 127.0.0.1 on the same port and logs whether loopback is reachable, because the Atrium agent bridge dials the same process over loopback; a failure logs an ERROR but does not stop the process.",
+      "evidence": [
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7655da71c06d4da2b53ae61bec7d91e3",
+      "statement": "voice-server.js does not register its own SIGTERM or SIGINT handler; process shutdown and the collaboration flush are owned by the Next.js instrumentation shutdown handler, which awaits the registered collab flush hook before closing the database pool.",
+      "evidence": [
+        {
+          "resource": "repo://instrumentation.ts",
+          "version": "repo-file-v1:sha256:0f341149c4b935cf5a73b658c966a195f44dcd8814cc3fae523ed3392f0ba378"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8715a38858df4b5d8cf097890da16e22",
+      "statement": "Authentication for the voice WebSocket does not verify a signature: it reads the Auth.js session cookie (including chunked cookies), decrypts it with decode from @auth/core/jwt using AUTH_SECRET or NEXTAUTH_SECRET, and uses the sub claim as the user identity; a missing or undecodable session closes the socket with 4001 Unauthorized.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_738dc832e8f94f248f06f42a8ac9593a",
+      "statement": "getVoiceAvailability is the single voice authorization decision: it checks, in order, the global voice enabled setting, the voice-mode capability for the user, a configured and supported provider and model, and that Google credentials are configured, and returns the validated config on success; the HTTP availability route and the WebSocket handler both use it.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/voice/availability/route.ts",
+          "version": "repo-file-v1:sha256:6aa3788041ab4912bf4590bf57ddbdbdcb28a5fc0d412e08294ee1cc11c99250"
+        },
+        {
+          "resource": "repo://lib/voice/availability.ts",
+          "version": "repo-file-v1:sha256:44b463fa23e83ea160d3492856c255201c58df87350998ecdc31c4ac66e8bd71"
+        }
+      ]
+    },
+    {
+      "id": "claim_f2050b6e630f4760937ce4b74881e5b3",
+      "statement": "Voice availability fails closed: an exception during the availability check closes the WebSocket with 4500, the client availability hook reports unavailable for any non-OK response or error, and the server returns only client-safe reasons while logging internal reasons.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/use-voice-availability.ts",
+          "version": "repo-file-v1:sha256:8445ef974fcb11d04f887c49ce7a8d9386dfeaf8b7117e9cf6c67276b97c5746"
+        },
+        {
+          "resource": "repo://app/api/nexus/voice/availability/route.ts",
+          "version": "repo-file-v1:sha256:6aa3788041ab4912bf4590bf57ddbdbdcb28a5fc0d412e08294ee1cc11c99250"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_26d064e321df42efa4dbcbb8ab9a67d7",
+      "statement": "The voice WebSocket close codes are 4001 for unauthorized, 4003 for permission denials (administrator disabled voice or role lacks voice-mode), and 4500 for configuration, transient availability, or internal session errors; the client maps 4001 and 4003 to non-retryable messages and retries other closes during an active session.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/gemini-live-voice-adapter.ts",
+          "version": "repo-file-v1:sha256:f86e35be436e475f19253ae66a6e950f66d18f76c91a982da10e9a2681961afa"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c53d9355ddb449b8b9d5b6489953ec4",
+      "statement": "The voice session uses a two-phase handshake: the server sends ready after authentication, waits up to 5 seconds for the client session_config (proceeding with default settings on timeout), connects the provider, registers the message handler, and only then sends a second ready that allows audio to flow.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/gemini-live-voice-adapter.ts",
+          "version": "repo-file-v1:sha256:f86e35be436e475f19253ae66a6e950f66d18f76c91a982da10e9a2681961afa"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_72ce68f748504205a26a486ba313e6c6",
+      "statement": "The browser sends only a conversationId in session_config and never a system prompt; the server builds the system instruction from that conversation's recent messages only when the authenticated user owns it, capped at 20 messages and 10,000 characters, and falls back to no instruction without failing the session.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/use-voice-session.ts",
+          "version": "repo-file-v1:sha256:60603b680bd56d04eb02101272b999347c405e0f8ce1f318779d9710fa843f12"
+        },
+        {
+          "resource": "repo://lib/voice/constants.ts",
+          "version": "repo-file-v1:sha256:049d5144aef3a61348ae743277a835905b4966ea3db298d1748f1dcf4e2a3f61"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_32430475c7744284ab3a21d1ed585b89",
+      "statement": "GeminiLiveProvider wraps the @google/genai Live API, builds its client from getGoogleGenAIOptions with the Live-specific Vertex location, and is the only voice provider; provider errors are logged internally and surfaced to the browser only as fixed messages such as Voice provider error and Failed to establish voice session.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/gemini-live-provider.ts",
+          "version": "repo-file-v1:sha256:8c2bcf5466015b8e23960d515076553ad762c785cf39e114afade911712673cb"
+        },
+        {
+          "resource": "repo://lib/voice/provider-factory.ts",
+          "version": "repo-file-v1:sha256:805bca6df6cc02f183b34a2bc48ea39ea9d007d4ce29d0c71667a59f8e35c8c6"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_516ac7fbb12e40328b8f517a531230e2",
+      "statement": "The Live session is configured server-side with audio response modality, input and output transcription, sliding-window context compression, and SDK session resumption, with the system instruction truncated to 10,000 characters, voice name truncated to 100 characters, and language codes validated before use.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/gemini-live-provider.ts",
+          "version": "repo-file-v1:sha256:8c2bcf5466015b8e23960d515076553ad762c785cf39e114afade911712673cb"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5851907ceb0468c86e553b9adb69acd",
+      "statement": "Voice audio is bidirectional: the browser sends base64 PCM16 16 kHz mono frames that the server rate-limits to one frame per 20 ms and size-limits to about 64 KB decoded, and the server returns base64 model audio that the browser plays back as 24 kHz PCM through a scheduled queue.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/gemini-live-voice-adapter.ts",
+          "version": "repo-file-v1:sha256:f86e35be436e475f19253ae66a6e950f66d18f76c91a982da10e9a2681961afa"
+        },
+        {
+          "resource": "repo://lib/voice/constants.ts",
+          "version": "repo-file-v1:sha256:049d5144aef3a61348ae743277a835905b4966ea3db298d1748f1dcf4e2a3f61"
+        },
+        {
+          "resource": "repo://lib/voice/gemini-live-provider.ts",
+          "version": "repo-file-v1:sha256:8c2bcf5466015b8e23960d515076553ad762c785cf39e114afade911712673cb"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1ff792c5d07488281d389259e9ee09e",
+      "statement": "The browser client applies back-pressure on microphone frames: it skips a frame when the WebSocket bufferedAmount exceeds 64 KB, and reconnects an interrupted session up to three times with a linearly growing delay, reusing the existing microphone stream, which is a documented limitation when the device was disconnected or revoked.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/gemini-live-voice-adapter.ts",
+          "version": "repo-file-v1:sha256:f86e35be436e475f19253ae66a6e950f66d18f76c91a982da10e9a2681961afa"
+        }
+      ]
+    },
+    {
+      "id": "claim_337adb685dce4b05a75fd77f0834e474",
+      "statement": "Voice transcripts are captured from the provider on session cleanup and persisted as conversation messages only when a conversation context was resolved; an early disconnect awaits the in-flight context lookup before saving, and persistence failures are logged without affecting the closed session.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_a7b5dfb6fc324508903ad74a19841e32",
+      "statement": "saveVoiceTranscript verifies conversation ownership, keeps only final transcript entries merged by speaker, runs content safety checks under a 30-second budget that falls back to an unfiltered save on timeout or error, writes all messages and metadata in one transaction tagged with source voice, and generates a title for conversations that still have the default title.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/transcript-service.ts",
+          "version": "repo-file-v1:sha256:94c475e8ee936c786d02b3f61af549ae442665fd5e34107ec73c41cd0491bdbe"
+        }
+      ]
+    },
+    {
+      "id": "claim_17c641f519444e8fb959648b0381efc4",
+      "statement": "The voice button is shown only when the server reports voice available; when unavailable with a reason, a disabled microphone button displays that reason as its tooltip, and each session starts with a fresh adapter that captures the current conversationId, using flushSync so the adapter is in place before connect runs.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/use-voice-session.ts",
+          "version": "repo-file-v1:sha256:60603b680bd56d04eb02101272b999347c405e0f8ce1f318779d9710fa843f12"
+        },
+        {
+          "resource": "repo://app/(protected)/nexus/_components/voice-mode/voice-button.tsx",
+          "version": "repo-file-v1:sha256:1924b1dfcb3c10731bc70f404a61a125e25b99fb9266d86b8501e40da774cbe3"
+        },
+        {
+          "resource": "repo://app/(protected)/nexus/page.tsx",
+          "version": "repo-file-v1:sha256:db4494b08f73c1738317ca188b197eb2c157b23bc41a70619102b59a625a36f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b927637ce904db79eb5ea012b255ac8",
+      "statement": "AGENTS.md prohibits console logging in application code in favor of @/lib/logger, with one exception for voice-server.js and other CommonJS standalone scripts that run outside the Next.js runtime, which may use console.* with an eslint-disable-line no-console comment; voice-server.js is configured as a CommonJS file in the ESLint config.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L43-L43",
+          "version": "repo-lines-v1:sha256:585afef1ac7a07a47a1a119f477f1f4cf8da34bcc1fa2d95619f6d59fae94de6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTg1YWZlZjFhYzdhMDdhNDdhMWExMTlmNDc3ZjFmNGNmOGRhMzRiY2MxZmEyZDk1NjE5ZjZkNTlmYWU5NGRlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTg1YWZlZjFhYzdhMDdhNDdhMWExMTlmNDc3ZjFmNGNmOGRhMzRiY2MxZmEyZDk1NjE5ZjZkNTlmYWU5NGRlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzEzNmI4MWU0OTc0YjRmMTVhZTJmZTBmNWRjMGJhYjU4NzhhMjlkMGVlMGE2NmM4YjljYmViNjU5MDc3MGYwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVlNjlhOWI1MTc4ODRlY2Y4NWFlMTI1MzE2NmU5ZTRiOWFhMWUyMTRiNTgyNjdhMTRjYTkzYTcyNDM2ZmRhYyJ9"
+        },
+        {
+          "resource": "repo://eslint.config.mjs#L109-L143",
+          "version": "repo-lines-v1:sha256:8434596ba9d3300df0b887d1aa95cd1785d5fc3c83d5df37361bc43c1990e598:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNWQzMDBjNGNmZjFkZGZkNDdmYTU0NmU0MmI1ZDIzOTliNDA4ODcyMjgwZDdiYTQzM2RlNjU2ZDE5NzNiMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiOTc0Y2UxN2UxOGRmODcwMjliYjYwM2FiZjA1ODYyZWU4YTdmZmM1OWYxMGI1YmRkYmM3NWUzMDA1ZmU4ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkNjgxZjJmYTM1YTQwNTAzZDYwZTBhNDU0ODUxZDJhMGIzMzY3YmUzODZjMTk2OGZmYmJlYmRlMDNmOWY1NTcifQ"
+        },
+        {
+          "resource": "repo://voice-server.js",
+          "version": "repo-file-v1:sha256:1c47b55e1d4a5ac6db84d1c9a1e649e1f7844e2a2145ef9065d7be5b23308ce9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3cf74fcda964d29b94ba6dcbb1f1177",
+      "statement": "The voice connection handler in lib/voice uses the application logger from @/lib/logger, and because ws-handler.ts is bundled into the CJS voice bundle, those logger calls run inside ws-handler-bundle.cjs rather than through raw console calls.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        },
+        {
+          "resource": "repo://scripts/build-voice-ws-handler.mjs",
+          "version": "repo-file-v1:sha256:9d229e467cc487dd1efc29187081eea1cad663c212cfb9a50370bbeb3c693351"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f759f3842de49b380841f4585d32638",
+      "statement": "Administrators control voice through the voice settings category (VOICE_ENABLED as a global kill switch, plus VOICE_PROVIDER, VOICE_MODEL, VOICE_LANGUAGE, and VOICE_NAME), and the voice-mode capability is a separate role-level gate that the availability check also requires.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/admin/settings/_components/settings-form.tsx#L122-L126",
+          "version": "repo-lines-v1:sha256:060ff71f7c6a35901a3357ac8e9b2ff16925318822f64059fed64a09fa7d25ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU5OGYwOWZmN2IwOTVkYjJjN2Q2YWE2MTUzNGI3YjM0YWE0ZWQyMjZlZmE0OTY0NTJhMGUzOTliNTQ5YmU5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU2NjI5YWRmZjRlZDNmYTM5ODVmODA4NzU5NDJiYmQ0Y2U5NTQ3YmY2YjU5MmFiNDJmZDQwNjY3NDk5MjVmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTg1OWNlZjg4NjFkODk3NDM1NWFmOTY4MGZmNzgzZjM0NjQxYTU1ZjYwMmI3ODRiMWMwNGFmNGNkNWQwOTQxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzYzYzEwYWUzYjdhYTVhZDcxZTdlNjRmMjVmMjc0NzhjOTAyODY0ODMyM2QzMzRkNWFhYTlkYTRhNWQzOGE3YSJ9"
+        },
+        {
+          "resource": "repo://lib/capabilities/manifest.ts",
+          "version": "repo-file-v1:sha256:4deb5da73537d2792a3fc634f45e690f00ba2c4a8166e1c8658fe87e922878b7"
+        },
+        {
+          "resource": "repo://lib/voice/availability.ts",
+          "version": "repo-file-v1:sha256:44b463fa23e83ea160d3492856c255201c58df87350998ecdc31c4ac66e8bd71"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c474004061d471ba48bfc5ea5608e2f",
+      "statement": "The production voice path is protected by origin validation and per-connection rate and size limits, while the Permissions-Policy header grants microphone access to the same origin (microphone=(self)) so the browser can capture audio.",
+      "evidence": [
+        {
+          "resource": "repo://next.config.mjs#L108-L114",
+          "version": "repo-lines-v1:sha256:324ae4b3f7709022789b5e97012bffad90bf860cbef694db8718b81f9f4b9d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzExZTFlZDgwZDJhMjU0NmQwODlhNjZiMjY0MTVkMGEyYzVlOWNiYjkwODY2ZmVlZmEzMmQ1Y2ZlOWM2NTc5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWY3N2QxMTlhZGZhYjg5MzljY2NkZWQzNmI5NTkzOTA4MzlmYTYwYjg1ZmYyNTBkMjA1NjI4M2M1M2I2NzdiMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzQ0YTJhMzNlMTdiNDkxMGJhYTFhZWQ0M2Q1MmQxNTE5YTQ4N2YwNjAzYWEyZDJiNjRjMmM3MzM0MTVlZmVjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmYjU5NjM2MTMxMGVlZWI3YWJlZjcwYzM3NjlmNGNhZGIyZTg5NWQ2OWJkMzhjZjdlMWMyZGE5MTYzY2I4MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_92a383cc59d64424b1bdcc7113c8a3fd",
+      "statement": "Voice keepalive pings are sent every 240 seconds on an open session, below the 300-second ALB idle timeout cited in the shared constants.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/constants.ts",
+          "version": "repo-file-v1:sha256:049d5144aef3a61348ae743277a835905b4966ea3db298d1748f1dcf4e2a3f61"
+        },
+        {
+          "resource": "repo://lib/voice/ws-handler.ts",
+          "version": "repo-file-v1:sha256:81f24286b8a5e8598a80e5acf835fcc247476e4e538e64c3387f61408e3c177f"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb7c8ea4abc54a4f884bb74ff1630f58",
+      "statement": "Focused automated coverage for voice exists in lib/voice/__tests__ for the WebSocket handler, the Gemini Live provider, availability, and transcript persistence, plus end-to-end specs that mock the availability endpoint and check the availability response shape.",
+      "evidence": [
+        {
+          "resource": "repo://lib/voice/__tests__/availability.test.ts",
+          "version": "repo-file-v1:sha256:bb913b539a4c8679c668fddd8761bf59c0d264eba297eb51488b378823e35971"
+        },
+        {
+          "resource": "repo://lib/voice/__tests__/gemini-live-provider.test.ts",
+          "version": "repo-file-v1:sha256:216fbc4f1e410cd9d9b8b991eeb91853adc051e4c9aee610be680f26ce2e572c"
+        },
+        {
+          "resource": "repo://lib/voice/__tests__/transcript-service.test.ts",
+          "version": "repo-file-v1:sha256:abc586a5dd264b5ddc0aca9655dbc87d18eb49d5dc4eeccfd54e84033568fbd1"
+        },
+        {
+          "resource": "repo://lib/voice/__tests__/ws-handler.test.ts",
+          "version": "repo-file-v1:sha256:7a8cc429fc2fb61624d269ef132dc543d19b99391b39ed7dedbd5b571f2cc916"
+        },
+        {
+          "resource": "repo://tests/e2e/nexus-voice-config.spec.ts",
+          "version": "repo-file-v1:sha256:d85c8dc94441c7795367ed23cca2daa662c6a394191caa9953dbc02c2b17217d"
+        },
+        {
+          "resource": "repo://tests/e2e/voice-mode.spec.ts",
+          "version": "repo-file-v1:sha256:4f5f53ade2795518613f5ffb7e06a13730ebbb8180f6352f3d2f339371e0a9ec"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

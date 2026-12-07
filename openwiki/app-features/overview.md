@@ -137,7 +137,7 @@ openwiki:
     - Making content live does not change audience — it only pins a version and adds to retrieval
     - WorkspacePanel and ArtifactCanvas are pure layout siblings of the Nexus conversation tree — DOM events (atrium:workspace-changed) are the ONLY communication path, never shared state or runtime imports (#1749)
     - One refresh owner — WorkspacePanel alone subscribes to the change event; it refetches then bumps ArtifactCanvas.refreshSignal; two independent subscribers would race and render mixed state
-    - Step budget varies by tool presence — 20 steps when workspace tools bound (explore-then-build), 10 otherwise (#1749)
+    - Step budget varies by tool presence — 20 steps when workspace tools bound (explore-then-build), 10 when other multi-step tools are active, 3 (WEB_FETCH_MAX_STEPS) when none are (#1749)
     - Shared data contract — DATA_ACCESS_DESC and ATRIUM_DATA_AUTHORING_GUIDANCE are imported by both MCP content tools (create_artifact/create_version) and workspace chat tools so artifact-authoring surfaces cannot drift (#1792)
     - psd-atrium skill's "Live PSD data inside an artifact" section is hand-maintained Markdown — editing lib/content/atrium-data-contract.ts does NOT update the skill automatically
     - read_workspace_content is paged, never truncated — one call returns at most 96 KiB with byteOffset/totalBytes/hasMore/nextOffset; model pages with offset until hasMore is absent (#1770)
@@ -308,11 +308,68 @@ openwiki:
     - tests/e2e/atrium-share-live-follows-save.functional.spec.ts
     - lib/nexus/model-router/__tests__/router.test.ts
     - tests/e2e/nexus-workspace-artifact-tier-floor.spec.ts
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-565ddd45ff45cb7f4360e2e3
+    resource: repo://components/atrium/ArtifactSandbox.tsx
+  - id: openwiki-source-876e66cd058ba83b16f78f48
+    resource: repo://docs/architecture/capabilities-and-scopes.md
+  - id: openwiki-source-465dbed6026cf292bc4b2eff
+    resource: repo://lib/assistant-architect/execution-coordinator.ts
+  - id: openwiki-source-d81b43dd438776caa0abe5a4
+    resource: repo://lib/assistant-architect/import-service.ts
+  - id: openwiki-source-d5766af99947b47d412bfc33
+    resource: repo://lib/atrium/workspace-panel-width.ts
+  - id: openwiki-source-8b8273dc1fe159f4cb6f2550
+    resource: repo://lib/capabilities/manifest.ts
+  - id: openwiki-source-9a74f90837a9610171ca8e8f
+    resource: repo://lib/content/artifact-query-limits.ts
+  - id: openwiki-source-34bd571d17b5827ab31cc3c1
+    resource: repo://lib/content/content-service.ts
+  - id: openwiki-source-9dc2e62fcbb09a639218d86d
+    resource: repo://lib/content/grant-targets.ts
+  - id: openwiki-source-464ff1b62e21a21982ce3e28
+    resource: repo://lib/content/types.ts
+  - id: openwiki-source-da23a054d83110eec3b15c67
+    resource: repo://lib/mcp/repository-tool-handlers.ts
+  - id: openwiki-source-8634eb114e550822094116b9
+    resource: repo://lib/nexus/chat-step-budget.ts
+  - id: openwiki-source-bd5bf21792a440ed0fbb1e91
+    resource: repo://lib/nexus/model-router/config.ts
+  - id: openwiki-source-6e73de68f6586a18bedb6ba9
+    resource: repo://lib/nexus/model-router/router.ts
+  - id: openwiki-source-1f501e80ddc2a641ed34575f
+    resource: repo://lib/nexus/projects/project-service.ts
+  - id: openwiki-source-d92406d2ff63c2e46da02a4a
+    resource: repo://lib/repositories/content-platform/config.ts
+  - id: openwiki-source-b057d1bebf9a681781d042cd
+    resource: repo://lib/repositories/content-platform/dispatch-service.ts
+  - id: openwiki-source-945b5be9b33d5d895c79ce43
+    resource: repo://lib/repositories/content-platform/ingestion-service.ts
+  - id: openwiki-source-1654f31e98315b6bc4fcb466
+    resource: repo://lib/repositories/content-platform/upload-service.ts
+  - id: openwiki-source-546c1691ff163d2c7b3fff73
+    resource: repo://lib/repositories/readiness-service.ts
+  - id: openwiki-source-4d4e1e83afa581e25f836874
+    resource: repo://lib/tools/catalog/manifest.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Core Application Features
 
 AI Studio provides five major feature areas for K-12 educators and students, all accessible through the authenticated application at `/app/(protected)`.
+
+## Authorization Model
+
+Feature access is decided by separate systems. Keep them separate when you add a check:
+
+- **Capabilities gate UI features for a signed-in person.** A route, layout, server action, or internal API calls `hasCapabilityAccess(identifier)`. Identifiers are code-managed in `lib/capabilities/manifest.ts`; the sections below name the capability that gates each feature (`assistant-architect`, `model-compare`, `knowledge-repositories`, `atrium-content`).
+- **Scopes gate programmatic calls made with an API key or OAuth token.** `requireScope(auth, scope)` in `lib/api/auth-middleware.ts` checks them for `/api/v1/` and MCP calls. Session callers pass every scope check.
+- **Resource grants restrict individual instances** such as a model, an Assistant Architect assistant, or an agent skill. Atrium content visibility grants are a separate per-object list (see [Visibility & Grant Management](#visibility--grant-management-1763)).
+
+A scope never replaces a capability. The Knowledge Repository MCP write tools need `repositories:create` or `repositories:write` in the token and also re-check the live `knowledge-repositories` capability, because token scopes come from the OAuth grant rather than the holder's roles. The full split and its anti-patterns are in `docs/architecture/capabilities-and-scopes.md`.
 
 ## Nexus Chat
 
@@ -1227,7 +1284,7 @@ In both cases, the block renders with `readToolAvailable: false` and/or `updateT
 | `/lib/attachments/chat-attachment-adapters.ts` | File attachment handling (documents, images) |
 | `/lib/attachments/use-chat-attachments.ts` | Shared attachment wiring hook for Nexus, decision capture, and Assistant Architect (#1735) |
 | `/lib/nexus/workspace-chat-tools.ts` | Workspace panel editing tools |
-| `/lib/nexus/chat-step-budget.ts` | Multi-step budget (10 vs 20 steps) |
+| `/lib/nexus/chat-step-budget.ts` | Per-turn step budget: 3 (web fetch floor), 10 (other multi-step tools), or 20 (workspace tools) |
 | `/lib/nexus/system-prompt.ts` | System prompt assembly for Nexus chat (#1839); the district data-handling block comes first (#2034, see [Nexus Data-Handling Rules and User-Only Memory Scope](nexus-data-handling-and-memory-scope.md)) |
 | `/lib/nexus/preview-diagnostics-header.ts` | Unconsumed diagnostics header contract (#1839) |
 | `/lib/atrium/workspace-change-event.ts` | DOM event for panel refresh |
@@ -1241,7 +1298,7 @@ In both cases, the block renders with `readToolAvailable: false` and/or `updateT
 
 ## Assistant Architect
 
-**Location**: `/app/(protected)/prompt-library/`
+**Location**: `/app/(protected)/utilities/assistant-architect/` (builder), `/app/(protected)/prompt-library/` (library). Capability: `assistant-architect`.
 
 No-code custom AI assistant builder with visual prompt chain designer.
 
@@ -1263,7 +1320,21 @@ User Input → Variable Substitution → Prompt Chain Execution → Tool Calls �
 2. System substitutes variables into prompt templates
 3. Each prompt in the chain executes sequentially
 4. Tool executions happen as defined in the assistant
-5. Results are stored in `execution_results` table
+5. Results are stored as `toolExecutions` rows; per-event progress goes to `assistant_architect_events` (`lib/assistant-architect/event-storage.ts`)
+
+**Execution coordinator.** Every execution starts in `createCoordinatedAssistantExecution()` (`lib/assistant-architect/execution-coordinator.ts`). Inside one transaction it locks the assistant row, revalidates visibility and pinned model grants, and rejects a graph with zero prompts or more than `ASSISTANT_EXECUTION_MAX_PROMPTS` (20). It then applies the optional hourly agent rate cap and inserts a `running` execution row with a `deadlineAt`. The deadline is the agent timeout for agentic assistants and the assistant timeout for prompt chains, clamped to the platform ceiling. An automatically routed mode authorizes the model the router selects, not the stored fallback.
+
+Settlement is guarded: `settleCoordinatedAssistantExecution()` moves a row to `completed` or `failed` only while it is still `pending` or `running`. When an assistant is imported or updated, rows whose deadline passed by the 60-second grace period are marked `failed` with "Execution expired before assistant update". Import and update take the same assistant lock before they read the graph, so a graph is never loaded before its execution row protects it.
+
+```mermaid
+stateDiagram-v2
+    [*] --> running: coordinator inserts row with deadlineAt
+    running --> completed: settle with completed
+    running --> failed: settle with failed
+    running --> failed: import or update after deadline plus grace
+```
+
+*Caption: lifecycle of an Assistant Architect execution row. The settle guard only transitions active rows.*
 
 ### Prompt Chain Streaming
 
@@ -1323,7 +1394,9 @@ The assistant creation flow at `/utilities/assistant-architect/create` requires 
 | `/lib/assistant-architect/` | Core assistant execution logic |
 | `/app/(protected)/prompt-library/` | UI for managing assistants |
 | `/app/(protected)/utilities/assistant-architect/create/` | Create flow UI |
-| `/app/api/assistant-architect/execute/` | Execution endpoint |
+| `/app/api/assistant-architect/execute/` | Execution endpoint (streams through `deferUIMessageStreamResponse`) |
+| `/lib/assistant-architect/execution-coordinator.ts` | Execution admission, deadline, and settlement |
+| `/lib/assistant-architect/event-storage.ts` | Persisted execution events |
 
 ---
 
@@ -1412,8 +1485,11 @@ The `contentSurfaceLink()` function handles this routing automatically. This fix
 **Publication is a single Live/Draft state** — not a destination choice. The Level alone decides who can read the content:
 
 - **Private** — Only author and administrators (plus any preserved user grants)
+- **Group** — Staff matching any grant entry (union of all grants)
 - **Internal** — Staff with visibility grants (specific users, groups, roles, buildings, departments, grades)
 - **Public** — Anyone with the link, including anonymous visitors
+
+The four levels are the `VisibilityLevel` type in `lib/content/types.ts`.
 
 **Reader URLs are derived from Level + Live**:
 - **Draft** → `/c/{slug}` (authoring surface, requires authentication)
@@ -2255,24 +2331,27 @@ Document upload, processing, and semantic search for context-aware AI responses.
 
 ### Supported Formats
 
-PDF, DOCX, XLSX, PPTX, TXT, MD, CSV, JSON, XML, YAML
+The canonical processor accepts PDF, Office documents, canonical text types, images, and audio or video media. `validateRepositoryUploadFile()` and `isCanonicalUploadContentType()` in `lib/repositories/content-platform/upload-service.ts` define the accepted set. Anything else is refused before a session is reserved.
 
 ### Processing Pipeline
 
 ```
-Upload → S3 → Lambda (Textract) → Chunk → Embed → pgvector
+Presigned S3 upload → complete → register version and DB job → SQS dispatch → worker processing → embeddings → active generation
 ```
 
-1. Document uploaded to S3 via presigned URLs
-2. Lambda function processes with Amazon Textract (OCR)
-3. Content chunked for semantic search
-4. Vector embeddings stored in `document_chunks` table
-5. Retrieved as context for AI responses
+1. The browser uploads bytes to S3 with a presigned single PUT (up to 10 MiB) or a presigned multipart upload. Multipart parts are at least 5 MiB and a session is capped at 100 parts. Each presigned URL expires after one hour (`upload-service.ts`).
+2. Completion calls `registerCanonicalUpload()` (`lib/repositories/content-platform/ingestion-service.ts`). That writes the item version and a pending processing job in the database, so the job is durable before any queue message exists.
+3. `dispatchContentProcessingJob()` (`dispatch-service.ts`) sends the job to the `CONTENT_PROCESSING_QUEUE_URL` SQS queue. If the send fails, the job stays `pending` and the scheduled dispatcher re-sends it. The accepted upload is not lost.
+4. The worker runs the processor for the media type (PDF, Office, text, image, or media). OCR follows `CONTENT_OCR_STRATEGY` (`auto`, `textract`, or `disabled`). Image captions use `CONTENT_IMAGE_CAPTION_MODEL_ID`.
+5. Embeddings are generated, with `embedding-recovery.ts` completing any that stalled. Readiness is derived from the repository's active index generation, and the chat gate fails closed on a missing or incomplete one (see [Repository Readiness Gate](#repository-readiness-gate)).
 
 ### Storage Limits
 
-- **Nexus attachments**: 500MB per file
-- **Document processing**: 25MB per file (configurable)
+- **Overall cap**: `CONTENT_MAX_FILE_SIZE_GB`, default 10 GiB.
+- **Per processor**: PDF 500 MB (`CONTENT_MAX_PDF_SIZE_MB`), Office 100 MB (`CONTENT_MAX_OFFICE_SIZE_MB`), image 50 MB (`CONTENT_MAX_IMAGE_SIZE_MB`), and audio or video capped by `CONTENT_MAX_MEDIA_HOURS` (default 4 hours). The effective limit is the smaller of the overall cap and the processor limit, and an oversized file is refused at initiation.
+- **Nexus attachments**: the document attachment adapter in `lib/attachments/chat-attachment-adapters.ts` refuses files over 500 MB. The image adapter refuses images over 20 MB at attach time. Each chat message accepts at most 20 attachments (`MAX_ATTACHMENTS_PER_TURN` in `lib/nexus/request-attachment-preflight.ts`).
+
+All defaults are in `DEFAULT_CONTENT_PLATFORM_CONFIG` (`lib/repositories/content-platform/config.ts`).
 
 ### Upload Quotas
 
@@ -2351,6 +2430,7 @@ When canonical registration throws, `shadowWriteCanonical` marks the item `faile
 - `tests/unit/lib/repositories/readiness-legacy-exemption.test.ts` — `legacy keyword-searchable readiness exemption`: the gate blocks a legacy-only repository without the exemption and passes it with one; a processing repository is never exempted even if listed; a non-exempted failed repository still blocks; the selector SQL carries the narrowing predicates; empty or invalid id lists issue no query.
 - `tests/unit/lib/repositories/repository-catalog-service.test.ts` — a targeted search computes the exemption from accessible ids only and passes it to the gate.
 - `infra/agent-image/skills/psd-aistudio/run.test.js` — skill command mapping for `repositories-create` and `repositories-add-item`, plus `--file` handling.
+<!-- openwiki: broken internal link [../quickstart.md#backlog] heading anchor "backlog" does not exist in "../quickstart.md". Fix the href or restore the target, then delete this comment. -->
 - Agent behavior evals: `repository-create`, `repository-add-item`, and `repository-add-item-existing` are registered in `infra/agent-image/eval/suites/regression.yaml`. `infra/agent-image/test_eval_runner.py` requires the existing-repository case to be a negative check, so the agent must not call `repositories_create` when it should file into an existing repository. Rationale: `docs/learnings/testing/2026-10-15-negative-eval-must-assert-tool-call-not-prose.md`. The eval harness itself is in the [backlog](../quickstart.md#backlog).
 
 **Validation** (quiet by default, failures keep full diagnostics):
@@ -2363,9 +2443,12 @@ When canonical registration throws, `shadowWriteCanonical` marks the item `faile
 
 | File | Purpose |
 |------|---------|
-| `/lib/document-processing.ts` | Document parsing and chunking |
-| `/infra/lambdas/textract/` | OCR processing Lambda |
-| `/lib/db/schema/tables/documents.ts` | Document storage schema |
+| `/lib/repositories/content-platform/upload-service.ts` | Upload reservation, quota checks, presigned single and multipart uploads |
+| `/lib/repositories/content-platform/ingestion-service.ts` | Canonical upload registration and processing job creation |
+| `/lib/repositories/content-platform/dispatch-service.ts` | SQS dispatch of processing jobs |
+| `/lib/repositories/content-platform/config.ts` | Size limits, OCR strategy, and retrieval settings |
+| `/lib/repositories/readiness-service.ts` | Readiness derivation and the search gate |
+| `/lib/mcp/repository-tool-handlers.ts` | Repository MCP read and write tools |
 
 ---
 

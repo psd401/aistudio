@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3909880807afa7f64dc92c66ac6884c584a654700e1eac238d7970d2539e8cd6",
+  "claims": [
+    {
+      "id": "claim_60607a0da1964fbc8e4ecb707ae28d1d",
+      "statement": "createGoogleChatWifAuth() builds a google-auth-library AwsClient from GOOGLE_CHAT_WIF_AUDIENCE, GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL, and the AWS region, requests only the chat.bot scope, and impersonates the configured Chat app service account through the IAM Credentials generateAccessToken endpoint; it throws if the audience, service-account email, or region is missing.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/shared/google-chat-wif.ts#L1-L89",
+          "version": "repo-lines-v1:sha256:09f1fdb34daa465a892f333632f047212919897072f29c27d6fe291dc5c585c2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b51316acf0324412ac6d4c97afc3a86a",
+      "statement": "The Chat auth helper is a single canonical file, infra/lambdas/shared/google-chat-wif.ts, copied byte-for-byte into the agent-router, agent-cron, agent-triage-poll, and agent-triage-digest Lambda directories because each Lambda build context is isolated; the mirror test fails on any drift and also requires each Lambda package.json to pin @googleapis/chat ^47.0.0 and declare @aws-sdk/credential-provider-node.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/google-chat-wif.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:7233e40373845e2267c2f453bec73327b7063d5af06ae8b745311dd8b6016c19:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0MTA0NGUwYjRiODYxYzQ5ZDBiYTk5ZjcyMTVjOTY2NjYzOTY0ZWJmY2Q2YWUwMmM3MGE0ZjQzODBjY2Y1MDYifQ"
+        },
+        {
+          "resource": "repo://tests/unit/google-chat-wif-mirrors.test.ts#L1-L37",
+          "version": "repo-lines-v1:sha256:a864d1fd4242ae11a62e170f9284d8bf94a3b88dff90f09e142e120f45ca2bc1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_43ad334b625e4892a9eabee218eeea9d",
+      "statement": "The Chat and Vertex helpers obtain AWS credentials from the AWS SDK default chain (defaultProvider or fromNodeProviderChain) rather than google-auth-library's built-in AWS source, because the built-in source does not read ECS Fargate task credentials; the directory helper instead uses google-auth-library's built-in environment_id aws1 credential source, which reads Lambda runtime credentials.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/group-sync/directory-auth.ts#L1-L57",
+          "version": "repo-lines-v1:sha256:10cef29381f4d6aebc981c701d40ff7cd562f83c0faa5c325ae34e59c8ff7145:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/shared/google-chat-wif.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:0356d57e521aa09ea6d70d816e437bc1504754950c6eec6151e949d17e0fc76c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTE0NmEzZDc4YzM3YWM1NWZmZmJlMDRlZmRjMjRmMGUzNWE2ODlhYzk2MDVlNzY1ZmUwNjViNWQyZjgxZjUifQ"
+        },
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:a66f51304cb4e3c16dad2e43b7577b78797901291f1d7b5fd1a3b86a3eb99c6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzBlMGZiZDk0NjY3MDhjOTlkMzlhOTQ0NWRkNTQwMjBjZWM2NzMzN2Y3MDNmNWViNWYxMzE5MzQ1YzZkNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f3fe9986dba6444b8d315e44f56d5003",
+      "statement": "agent-platform-stack.ts defines the Chat WIF audience for the chat-app provider in the aws-agent-broker pool and per-environment Chat service accounts for dev and prod; googleChatAuthEnvironment() throws during synthesis when no service account is defined, so staging synth fails closed because no staging Chat app exists.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L121-L170",
+          "version": "repo-lines-v1:sha256:9e7cab8f095d39ca297f7bceb626773b2fb8486e424ec0df1558b730003ee87b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZWRjN2ZmMzJjMGFhNWY2NmU4NjIyMTJlZGMzZTI4YmFlOTBlZDYzNmIzNTI3YTI0NGU4MTNhNjUzNzZlY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYTcwYWNlNzc4ZjhmODAyMGNkYzY1NjI3YTQ3MGM0NzdkYjAzY2ZhNTBjNGRkMDljNTU0MGJiMjYzZDA2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NGYzMzZhODEwNWU3Mzc2NjE0MTQ5NzEyYTY1NWZiYWIxMWFmOWU1NzgyNWVhZTkzMGEyY2I5NmY0NDhmZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3f2d3b08143489591b81c4d05708b36",
+      "statement": "The Google chat-app provider trusts the Chat-calling AWS roles by exact name (router, cron, triage worker, triage digest Lambda execution roles and the job-runner task role); renaming one of those roles in CDK, or adding a Chat caller, must first be matched in the psd401/psd-gcp-infra Terraform or Chat posts fail closed.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L121-L140",
+          "version": "repo-lines-v1:sha256:dc56244f672121c55704640d5149255c3d873f788da93091e1e7048feebff41d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZWRjN2ZmMzJjMGFhNWY2NmU4NjIyMTJlZGMzZTI4YmFlOTBlZDYzNmIzNTI3YTI0NGU4MTNhNjUzNzZlY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YjAwNDQ3ZGQxOGM3OTBkZWRiN2FhYWQ0YTZkNjNjMmIyN2U1NzU5NzUyMWM0MzU3NjFjZDdhMzM5NDUxN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYTcwYWNlNzc4ZjhmODAyMGNkYzY1NjI3YTQ3MGM0NzdkYjAzY2ZhNTBjNGRkMDljNTU0MGJiMjYzZDA2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YmQ4ODhmNzg3NDY1MGE2ZWUxZTk4ZTgzYWVlMmFmOTI5MmFmNTc0YzQxNWUxYzFiYzdiNzNmMzc4Y2FjMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_11cd7ef9505649b9b3e573a2e94ce277",
+      "statement": "The job-runner Fargate task receives the Chat audience and service-account variables and carries the trusted role name, but no source file in this repository imports createGoogleChatWifAuth() into the job runner; only the four Lambda directories import the helper.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts#L59-L59",
+          "version": "repo-lines-v1:sha256:a69a80c615c87959ae83544f54567c70515c4f8a741581f14811255e46d7c0e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI1ZDIzZDgzZmZhZjQwMjdhZDJmM2RjOWE5MmQ1NDU2NzU2MmM5YWU3YjM4NTMzMWI4Nzk2ZDU3ZTQ4MDZjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RjNGRlYTYwYzcxOWM5NDMyZWNjYmZlN2FmNmNlYzQwMGYwZGJlODQyMTY0ZmI3YzI5NzVmNTVlOWYzZjI5NCJ9"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L71-L71",
+          "version": "repo-lines-v1:sha256:a69a80c615c87959ae83544f54567c70515c4f8a741581f14811255e46d7c0e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZmYThmMTc0ZjdlZmNkZmY0YzZkMjI1ZjNiNmMxMjQ1YmU1MTc5NGI3NjU0YjEwNjg4NzUxN2I4ZDFhYzJjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIyMDk4ZDdiNDdlY2M3YjY5Y2ZlYzc3MTBmMTRhOGNhZGNiMTdlYjllNmUwMTQyNWVhZGUzN2QwMzJhZDA0MiJ9"
+        },
+        {
+          "resource": "repo://infra/test/agent-google-chat-wif.test.ts#L1-L120",
+          "version": "repo-lines-v1:sha256:b6d0089c4b902fde5b7d215d0069ca9e77811c058290cdd3f4e0ce8c99a435c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5NTYzYjBjZGIxMzlhYTg0OTkyOGU4M2ZjZjI5ZGFlMDcxY2Y1OGE4MTQxOGE4ZjFhNDkwOWI0ZWI2MGQ1ZmZhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyMzY5NzY5OGJhMjQ0MjE4ZTAwMDIzY2VlNzhiMDcxMzI5MGJhZDM0NWY4MzNlMDY2YWFmZjc1YzI1NzJhYzFjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_820bdec4e0f14bd78681b9522a324ca6",
+      "statement": "CDK assertions pin the keyless Chat contract: the psd-agent-google-sa-{env} Secrets Manager secret must not exist and GOOGLE_CREDENTIALS_SECRET_ARN must not appear anywhere in the synthesized template, so service-account key secrets and that variable must not be reintroduced.",
+      "evidence": [
+        {
+          "resource": "repo://infra/test/agent-google-chat-wif.test.ts#L80-L95",
+          "version": "repo-lines-v1:sha256:cb72c36b0e124f29156097387cd3ab6715ca8ada384d152515d5d50762fb56c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjNTc2ZjRlZDc3YTY0OGUxZDBkMDc5MzMxZGM5NzI2NjE2NjhlY2Q1ZTYyMWM0Mzg4MDdjOGRkODgyNjRlZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkOTcwOTRlOWQ5ODIxZDVhMWQ5NzM4OTQwMmEyZDZlM2RlNjY3MjA1NDBkYTllYWMzYjMyMjc3NjNlOWFmZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyZTE4MDY5ZGI0MWZlYWQ4ZWIyYTgzOTkxMzZkODk4OGQyMTFjMDg0YmRjODhiNWVhMTk3NjRmN2QxNzAzZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0ZWU4NDU4ZWY2YjllNzVmZDg2ZDY3ZGNhNmUyYmFlMjEwMTJmNTBjNGY5Mjc1NmY0ZTE3N2YwNDU5Mzc2NTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_797b5979f1c14718b2304f11dcf0b951",
+      "statement": "The group-sync Directory helper federates the group-sync Lambda's AWS role through the directory-reader provider to a shared directory-groups-reader service account, requests only the cloud-identity.groups.readonly scope, and uses no service-account key and no domain-wide delegation; its audience and service-account email are set as Lambda environment variables by processing-stack.ts.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/group-sync/directory-auth.ts#L1-L57",
+          "version": "repo-lines-v1:sha256:10cef29381f4d6aebc981c701d40ff7cd562f83c0faa5c325ae34e59c8ff7145:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://infra/lib/processing-stack.ts#L25-L32",
+          "version": "repo-lines-v1:sha256:ad470bca7a872e0ababa453d00bd0103dd199caed0b71fc7867a04509f72e8ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUxMjJmODMyZGU5YzljOWEyYWJiOWFlN2ZiNzBkNzFlZmNiNGU2ODYwZWRjMmVkNzc4NWM5NjJhM2M3M2I2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ3ZWFhN2U1NDQ0NTdiMDhlMzZiYmEwOTkyOTE1YjFmZjg3YWY3MGM1YWZkNGE3OGUxYzIzZjc1YmExNmQ1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRmMmYxZTJmY2MyMmMzYzg4OWIwMWVkZWU0NDBjZjBjNGMzZDk0YzhkZWRiNjlhN2EwNTIyODYwMTMyMDdmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRhOTNmZDdkZTdhZTc0OGQ3Yzc1ZTY4NTJkNDM5ZmQzOWQ3MWUyYTFhYjA4NWU3NGEyNzExZTk0NTU1NDY5OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0834b97209014f01a6f3ecbfd80f36d9",
+      "statement": "Group sync is gated by database settings: when GOOGLE_DIRECTORY_CUSTOMER_ID is empty the handler returns skipped with reason not-configured for every run, and only the exact string true for GROUP_SYNC_ENABLED enables scheduled runs while manual runs bypass the enabled flag.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/group-sync/config.ts#L1-L41",
+          "version": "repo-lines-v1:sha256:feb7760b39019699d95de0fbe960a9cff991d89d8c3a8877bce70476ffa3bb86:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/group-sync/index.ts#L50-L90",
+          "version": "repo-lines-v1:sha256:6147b02f65e43ce0aeda563d6b21ce6a17a2b710aa1a767bad59cf480a5c444d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYTcxNDA3NDc0ZGUxYmY2OTg1M2ZiNTU2N2MwYWQ3NjNjNjcxMDg4MTg0NzQzZTU3NDg2YjdiMTNiNGVmMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0YjljODYyODcyYWFlZjAzYzA5NTk0NGU0MmM2NGYxMzM2ZjkwYTE0ZjVhYjA4MDU4MGNkOTYyYzgxNjIyYzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmYzk4YjBhNmQ4MTk1YzFiOTc0ZjBiNDMxNmQwYTNlYzAyYzdkNDE4MWUzMTQ0NzNiYjE2MDQ3NTYxNmQxNjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_638e87be75c541aba5f225d1a8a2b8b6",
+      "statement": "readVertexWifConfig() returns null when none of GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL, or GOOGLE_VERTEX_PROJECT_ID is set; it throws 'Vertex AI auth is partly configured' naming the missing variables when only some are set, and it throws when no AWS region is available.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L24-L50",
+          "version": "repo-lines-v1:sha256:bdbd0f2650f079d28e8ab8c37b70c7441479ba029bac1ee6c39ca28d52aea30b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZTRhN2E1YmIxMTc3ZWVkOWM5MDIyZjgxMTY2NTgwYTE5MWIxZjNjNjNiY2IwZGRmNTU2MTNiYTk2ZmUwZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZTI3M2YzYWI1MmZkNmQ3NGViMTRmZGE1MjQyYTM0Zjk1MzcyMGNhYTNhZmNiYjJlOWJhYmJmMGI2NDZmYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkOTcyNTIyMDU4NGRiNzc4MjlmYzg5Y2UwOWExZWM5NjZiMDA4OWJkYmM4NGNiNzJjM2Y3MWYwZGFkYzU5YWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_25ba6208abcb41f891386a4ae2dda296",
+      "statement": "In lib/ai/google-provider.ts, createGoogleModelProvider() and getGoogleGenAIOptions() call readVertexWifConfig() before any API-key read: a complete Vertex config uses a federated auth client, and only the no-Vertex branch reads Settings.getGoogleAI() and the key. A partial Vertex config therefore throws before the key is read and never falls back to the API key.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/google-provider.ts#L1-L72",
+          "version": "repo-lines-v1:sha256:140cccf5cb10cb9c025b561dd95ada0f85917f9fcd15fe1fa65c3739f2f94ea9:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://tests/unit/lib/ai/google-provider.test.ts#L81-L84",
+          "version": "repo-lines-v1:sha256:8e52b94468320802c7d463f959072be3a92a75a9af1ed2bd4362ff675f7e6215:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5ZDgyOTBkMWQ5NDUwMTk1MzA5NTk5MGFmNzVjZTlmNTY2ZDE3ZDc2NDIxZjQzZmNkM2YxNGJmZmM2ZTI5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkwYTM4MTFiOWI3Mjg0OWQxNzQ4YzIwMmZhNzFlMWUyZjk0ZmMxMGNiOWI0NWNhNDY5NWM3ODU0OGEzZDliZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIwYzk0ZTdmNzFlNGI4N2E4NWE3MjQwMTkwOTYwMDcyMjhjMjU3NzQyOWEzZjdhZTNlZTBlMGE3NWU5NWIzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3OWQxMThkNmUzY2JmNDUwNTM5NzQ4ZGVlN2E0MzA3YWNiZTY0NDZjYmEyOTdmMjc2MGZhNWQwYmJhMWJjMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f58178b256424e198ef8aadb3c7ca25c",
+      "statement": "createGoogleClient() in the Deep Research service delegates to getGoogleGenAIOptions(VERTEX_INTERACTIONS_LOCATION), so Deep Research uses the same Vertex-or-key selection as the other Gemini callers and its partial-config failure surfaces before the API key is read; the gemini-deep-research-service test asserts this fail-closed behavior.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/gemini-deep-research-service.ts",
+          "version": "repo-file-v1:sha256:d454dccbe3b9bde74faff4a43d607221516529ab2b22c415ed137c92cdf4070c"
+        },
+        {
+          "resource": "repo://tests/unit/lib/ai/gemini-deep-research-service.test.ts#L100-L104",
+          "version": "repo-lines-v1:sha256:7274a0596d23f0ae0428544f8fbdf79b4abbeacab785c5aa6cf9c5afda300f65:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM1OTlkOGE2NDRjYmY2NTIyZmIyNDAzYjllMjY4YWMwZTgyZDFhMzdjMjExMGNlODZiMWU5NWYxNjE3MWQ5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFjOGQ4MWJmOWQ4NjM5ZGY5MDI2N2I0YTJhOWVhZmUzOTRhMDMzNTNiOGJlNDllYzgxMmIyMjg5N2RkYTZkZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU5YTk2ZTFhMDY3YTY3MTQ1MjExNjg3YjBjMzU5ZjU0OTljNDE2ZmFhZTYwOGJkODRlNGYzOTM2YTE0NTEyYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b0b8a13b88040d09490f2e05121b617",
+      "statement": "getVertexWifAuthClient() caches one AwsClient per process keyed by audience, service-account email, and region, impersonates the aistudio-vertex service account with the cloud-platform scope, and the cache is cleared only by the test-only __resetVertexWifCacheForTests().",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L52-L94",
+          "version": "repo-lines-v1:sha256:ccd4e4f337330ac52c5bc35f6432aa36e2e192990689c3be78c4b10e77272a96:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNDc5YTQ2MTFlY2QyZDI2ZDA1OTgwNzg0YzA3NTM1OWNhMTIyMjExZWIxZjBmYjRkY2ZjMzc4NWI5MzAzNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkY2I2NGQ4MzFmNGViNTEwNjk0ZDk2MDE3ZjcyZDc3NmMwMWYxYjg0YTE1OGEyOGE5YjhmYjg3YWI4NWI5N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_da6cca57aa1f4305a34ff96355da9b34",
+      "statement": "Vertex locations are chosen per model family: VERTEX_GEMINI_LOCATION is global for chat and image models, VERTEX_INTERACTIONS_LOCATION is global for Deep Research, and VERTEX_LIVE_LOCATION is us for Gemini Live.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/google-provider.ts#L1-L25",
+          "version": "repo-lines-v1:sha256:f1747b149e03d04ad57b692f0f59f459f90f849e20daf5325135ed44ac7137ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2OGE4N2UyNzBjNjQ0ZmYwMDM0YTk3NDM1NThjNGY3NzA3MGMzMzU4ZmY2NTBiNWE2MGYxMGI0Mjk3OWU0NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNjFiZmQ3M2EwYWQ3ZjY1MzQ5NTNmOGU0NmIzYzFmNzQ2NThlZmViMzY2NjI4NDY3MDczNzhmY2FlZTE4YjUifQ"
+        },
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:a66f51304cb4e3c16dad2e43b7577b78797901291f1d7b5fd1a3b86a3eb99c6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzBlMGZiZDk0NjY3MDhjOTlkMzlhOTQ0NWRkNTQwMjBjZWM2NzMzN2Y3MDNmNWViNWYxMzE5MzQ1YzZkNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_39535c7822c0440d8eaad4aeed4018ba",
+      "statement": "The ECS web-app container receives the GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL (aistudio-vertex in psd-aistudio-{env}), and GOOGLE_VERTEX_PROJECT_ID values as plain environment variables; the vertex-ai provider trusts the web-app task role by its CDK-generated name, so replacing that role fails every Gemini feature closed until the Google side is updated.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1051-L1070",
+          "version": "repo-lines-v1:sha256:a103b3e4f95b7d2cdd4b35b5fb40c2e2d6ad3c64de42c93d373f0a2f0ccec6c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjE1NzZmZTcyNWQ4ZmY4YzNlNjUyNWJiMjlmZTU0NzFjNGM4ZmI1YjRmMmMyYTBhNGFlMjQzYjAxNWJjNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZGQ5NjRmNjMxODQ5MDEyODUzYWUyMjE5ZTZlNzE5NDIxZGQ5ZGI0NTk0NWIzNTBlOWQ2ZTBjNWI5MTdiMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNThiMjY0NTZlZDhlMjkyNjA3M2ZkYjJhYzNjYWY1NmFjNzE2N2U5NTdmM2M3YTg5ZDRhY2I0MjRkOWFmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjYTViOGQ4NGIwZDRlZDk0MDQzNTYxZmE3ODMxOTAwNzFhNmRkMmYyMzAzMDFkZDFiMjNlY2RhODMzNTY3NWEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b9ec2f338d0103dbd61b9df96d342cf19f9d2194d1efb0277812516cf7e02fc6",
+  "claims": [
+    {
+      "id": "claim_ec229aaefded4d06a302816d86598d92",
+      "statement": "Every Nexus system prompt begins with the district data-handling block: NEXUS_BASE_SYSTEM_PROMPT embeds NEXUS_DATA_HANDLING_PROMPT, and buildNexusSystemPrompt only appends optional fragments after it in separate sections, with the preview-failure block always last.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://lib/nexus/system-prompt.ts",
+          "version": "repo-file-v1:sha256:eb056d8bf1da97f434ef4937965c5461b2f364f79e27b10b5b356500f9e58c15"
+        }
+      ]
+    },
+    {
+      "id": "claim_100f22bcf64b48918b855a29a3ebf87c",
+      "statement": "The five data-handling rules (affirmative approved use of student and staff data, no general-access sharing of Google files, asking for attachments when a file cannot be read, no consumer AI tools, and keeping each person's information separate) exist only as prompt text; no write-time filter enforces them.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/system-prompt.ts",
+          "version": "repo-file-v1:sha256:eb056d8bf1da97f434ef4937965c5461b2f364f79e27b10b5b356500f9e58c15"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd80a4bf0f8440f291f9d77f101b75b3",
+      "statement": "Every memory write, from extraction, chat tools, or import, passes through sanitizeMemoryContent before embedding or database access: it validates the owner and content length, then runs the guardrails processInput check and throws ContentSafetyBlockedError if that check blocks.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-service.ts",
+          "version": "repo-file-v1:sha256:e84958ee71bf51b0939ab736c604efbfb777e2085ffc5e4fa77f23f5ae4085e9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c356450ecbba496cbcf542a5a01601b4",
+      "statement": "PII detection on memory writes is detect-only telemetry that fails open: it never blocks a write, and when detection is unavailable the memory is saved anyway. Logs record only the source, entity count, and entity types, never values or offsets.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-service.ts",
+          "version": "repo-file-v1:sha256:e84958ee71bf51b0939ab736c604efbfb777e2085ffc5e4fa77f23f5ae4085e9"
+        },
+        {
+          "resource": "repo://lib/safety/pii-detection-service.ts",
+          "version": "repo-file-v1:sha256:79d8b203913d94b07596ffe6591abe71fb8103844ee48f2df93aea1d6c7c1e07"
+        }
+      ]
+    },
+    {
+      "id": "claim_315c21894153422bab3e5f5f6ff4984e",
+      "statement": "The guardrails stack currently configures the input action as NONE (detect only), and the content safety service never rewrites content, so no PII redaction or blocking happens on inference inputs under the current configuration.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/guardrails-stack.ts",
+          "version": "repo-file-v1:sha256:f190ea16712300479f5e2242812c664eab12dee51f73a831edc6c4d930b05604"
+        },
+        {
+          "resource": "repo://lib/safety/content-safety-service.ts",
+          "version": "repo-file-v1:sha256:231cfd1c7e604c9bd3b10f1d3f30fffe814f71792a8e16227a19dcbcc16fdb11"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab7ad384985f4f1f86a8a01215b3ea66",
+      "statement": "Memory availability requires all of: the global NEXUS_MEMORY_ENABLED setting, the nexus-memory capability, the user's memoryEnabled preference not set to false, a conversation owned by the user, and the conversation's memoryDisabled metadata not true; a failure while resolving these gates disables memory without failing the chat turn.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-availability.ts",
+          "version": "repo-file-v1:sha256:cf3d6dc3384510ebfd018d42654acea5bc3077b7bd46fe84b42d3bc65abe6302"
+        },
+        {
+          "resource": "repo://lib/nexus/memory/memory-context.ts",
+          "version": "repo-file-v1:sha256:bca03a483aa0671acbcbb9ec10a3b5783b1d2e5d0844c997d80962ee7b702895"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c9fafb3fb0243b7bc4787de2cd500d4",
+      "statement": "When memory is unavailable for a turn, resolveNexusMemoryContext returns before any recall, so no memory fragment or memory tools are added; memory tools are bound only when the selected model supports tool calling, while recall still runs on text-only models.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-context.ts",
+          "version": "repo-file-v1:sha256:bca03a483aa0671acbcbb9ec10a3b5783b1d2e5d0844c997d80962ee7b702895"
+        }
+      ]
+    },
+    {
+      "id": "claim_5522aac1b8fb4db7a53b7c73d3a00a86",
+      "statement": "The saveMemory and forgetMemory chat tools re-check memory availability at execution time, and forgetMemory only deletes memory IDs that were surfaced to the model in the current turn, owner-scoped to the user.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-tools.ts",
+          "version": "repo-file-v1:sha256:0598e20c750a9f8a8763ebe2808bf136fcbae9222009b3161e5a51a923712b0a"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff09c7643f92408f96773ba40df21537",
+      "statement": "Memory recall always injects up to 20 live profile memories and adds semantically relevant memories found by embedding the latest user text, excluding already-loaded profile IDs before the top-K limit; relevance or lookup failures fall back to profile memories or no memories rather than failing the turn.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-repository.ts",
+          "version": "repo-file-v1:sha256:91c25c9c601cf788f2871250ed4deaf07ca103945e70a2b783534df7a4d96044"
+        },
+        {
+          "resource": "repo://lib/nexus/memory/memory-service.ts",
+          "version": "repo-file-v1:sha256:e84958ee71bf51b0939ab736c604efbfb777e2085ffc5e4fa77f23f5ae4085e9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9fc687e920604a93a7137e7820b52756",
+      "statement": "Recalled memories are injected as quoted JSON entries under a prefix that marks them as untrusted facts, limited to 24,000 characters with only complete entries admitted, and the recall suffix tells the chat model that memories describe the user only.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/memory-fragment.ts",
+          "version": "repo-file-v1:sha256:aafa58ca1c4fef5a350b1ad4cceb00587b14de5beaf7dd748472ade04208365a"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d247d09c2f94e0dabca0c65ab73b8c0",
+      "statement": "Automatic memory extraction is scheduled only after the assistant message is persisted, runs fire-and-forget so it cannot delay the turn, and queues jobs per user and conversation so they run in order; a rejected run is logged and never surfaced to the chat turn.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://lib/nexus/memory/auto-extraction.ts",
+          "version": "repo-file-v1:sha256:1f9b38af3ee5566aeab76321ced086a9b8b2c4b7ccf1a2f6e6632a348703e4c7"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1f0368b9ec44d109cbbbf6cefbf26c2",
+      "statement": "Automatic extraction is skipped before any model call when memory is unavailable or the user message is shorter than 12 characters, and both the user and assistant texts are truncated to the memory content limit before extraction.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/auto-extraction.ts",
+          "version": "repo-file-v1:sha256:1f9b38af3ee5566aeab76321ced086a9b8b2c4b7ccf1a2f6e6632a348703e4c7"
+        }
+      ]
+    },
+    {
+      "id": "claim_b697171983b94f59aa4ce038607d79c8",
+      "statement": "User-only scope for automatic memory is enforced by prompts: AUTO_EXTRACTION_SYSTEM_PROMPT and USER_ONLY_SCOPE_REMINDER (repeated in the extraction user prompt and tool description) ask for facts about the user only, and consolidation returns NOOP for candidates about other people; no write-time check blocks them.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/auto-extraction.ts",
+          "version": "repo-file-v1:sha256:1f9b38af3ee5566aeab76321ced086a9b8b2c4b7ccf1a2f6e6632a348703e4c7"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a90fd2dbc3c4ed18c016bd0456e2a81",
+      "statement": "During consolidation, an UPDATE or DELETE whose memoryId is not among the similar-memory neighbors is counted as a noop and never applied, and a failure on one candidate is logged with its index and category and does not stop later candidates.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/auto-extraction.ts",
+          "version": "repo-file-v1:sha256:1f9b38af3ee5566aeab76321ced086a9b8b2c4b7ccf1a2f6e6632a348703e4c7"
+        }
+      ]
+    },
+    {
+      "id": "claim_b22b55f2efd54a1b9366c30f78f44636",
+      "statement": "The default memory extraction model is us.amazon.nova-lite-v1:0 on the amazon-bedrock provider, overridable with the MEMORY_EXTRACTION_MODEL_ID setting.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/memory/auto-extraction.ts",
+          "version": "repo-file-v1:sha256:1f9b38af3ee5566aeab76321ced086a9b8b2c4b7ccf1a2f6e6632a348703e4c7"
+        },
+        {
+          "resource": "repo://lib/nexus/memory/memory-import.ts",
+          "version": "repo-file-v1:sha256:24b85df9ab7e2a4d5bc8cf6dc703abb18440244c5fa1c01dfdfa729fba9773c0"
+        }
+      ]
+    },
+    {
+      "id": "claim_c2317a1ad0b64493a923ce3a699c59b2",
+      "statement": "Persistence on a chat turn is narrower than the request: only the latest user message is saved, inside one transaction that also updates conversation message stats, and the assistant reply and its tool rows are saved after the stream finishes; user image parts are stored only as a hasImage marker without image bytes.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/chat-helpers.ts",
+          "version": "repo-file-v1:sha256:51cfd973fcf59ee67c0d22e8a210b0dc5d2cb51003b7460b9ea408a061bb9602"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        }
+      ]
+    },
+    {
+      "id": "claim_c873b88dc5944988ad151ca2dd70b55e",
+      "statement": "Memory rows are owner-scoped and soft-deleted: user_id cascades from users, source_conversation_id is set null when its conversation is deleted, saves and updates filter by owner and live rows, and forget sets deleted_at.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/schema/tables/nexus-user-memories.ts",
+          "version": "repo-file-v1:sha256:f962a2440bc919bd1678a92ead409d6f1a38abe98c97ead3c13c1ccfbea2bf8e"
+        },
+        {
+          "resource": "repo://lib/nexus/memory/memory-repository.ts",
+          "version": "repo-file-v1:sha256:91c25c9c601cf788f2871250ed4deaf07ca103945e70a2b783534df7a4d96044"
+        }
+      ]
+    },
+    {
+      "id": "claim_642b8b1131cc42ba9dfb60ee264fed95",
+      "statement": "sanitizeForLogging is a structural sanitizer: it strips control characters, truncates strings to 1,000 characters, limits depth, redacts values under keys containing password, token, secret, apikey, or api_key, redacts credential-shaped strings, and masks email addresses; it does not detect or remove names or other personal content.",
+      "evidence": [
+        {
+          "resource": "repo://lib/logger.ts",
+          "version": "repo-file-v1:sha256:d0b74adcdd36039ffb75882cc660a0aee9a7f17ff85ae604bdc9026450ab38e2"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf1775790c414cb38c2ae85ff00a9284",
+      "statement": "The conversation title logged by createConversation is the first 40 characters of the first user message, so titles can carry personal text into logs even though the log passes through sanitizeForLogging.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/chat-helpers.ts",
+          "version": "repo-file-v1:sha256:51cfd973fcf59ee67c0d22e8a210b0dc5d2cb51003b7460b9ea408a061bb9602"
+        }
+      ]
+    },
+    {
+      "id": "claim_f87d5069a7f34e6fa8571509c6923a30",
+      "statement": "The nightly conversation retention sweep hard-deletes a conversation only when it is not Keep (is_saved), not pinned, and its last committed message is older than the retention window; archived conversations are eligible, eligibility is re-checked before destructive work, and the guarded row delete happens before storage cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/index.ts",
+          "version": "repo-file-v1:sha256:cf77d98a4aff9637029fa67b03b571f278caa6bbd926c537fc9aea70843eadaf"
+        },
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/retention-policy.ts",
+          "version": "repo-file-v1:sha256:eb48546c88f002a115f31f9893550c494f8e0aec5bf0760a016ed143f22ea89b"
+        },
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/sweep.ts",
+          "version": "repo-file-v1:sha256:41dfd3734955eacc0a0b3973a522948b4f0bcb5d9d421c187777a13e7e2f5869"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ebcce3175f74145a76d739afd0fda2f",
+      "statement": "The retention window is read from the NEXUS_CONVERSATION_RETENTION_DAYS setting on every run and fails closed: missing, empty, zero, negative, non-integer, or over 36,500 values disable the sweep.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/retention-policy.ts",
+          "version": "repo-file-v1:sha256:eb48546c88f002a115f31f9893550c494f8e0aec5bf0760a016ed143f22ea89b"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9900ea4d4f74464a2082d4a1d8e1d67",
+      "statement": "Ephemeral attachment repositories expire after NEXUS_ATTACHMENT_RETENTION_DAYS (default 30, bounded 1 to 3650) and then remain in a deletion grace window of CONTENT_DELETION_GRACE_DAYS (default 7); the sweep deletes only ephemeral repository storage bound to a conversation, leaving durable and promoted repositories untouched.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/sweep.ts",
+          "version": "repo-file-v1:sha256:41dfd3734955eacc0a0b3973a522948b4f0bcb5d9d421c187777a13e7e2f5869"
+        },
+        {
+          "resource": "repo://lib/nexus/ephemeral-repository-service.ts",
+          "version": "repo-file-v1:sha256:595ddb8a0f5861d1ac9fc5af7fce8e9a3494b6c5482b81c1d212bfbf204be444"
+        },
+        {
+          "resource": "repo://lib/repositories/content-platform/config.ts",
+          "version": "repo-file-v1:sha256:4e062773d148c3ad8565cf525d80210e5a16a0a35585d39b1cab6b404cb6df4f"
+        }
+      ]
+    },
+    {
+      "id": "claim_44cb12b657fc46e1b884070a0de15eb4",
+      "statement": "The attachment search tool is built only from owner-validated positive repository IDs, and each retrieved chunk passes through the guardrails processInput before reaching the model; a blocked chunk or a failed safety check fails the tool result closed without returning repository bytes.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/attachment-repository-tool.ts",
+          "version": "repo-file-v1:sha256:afdd33d52bb3acc3462d4477552f46c919186f6d5a230d76df3cb824e35ce376"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

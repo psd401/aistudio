@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f4f1dbbc499e1bf6cd537daf570436597352f3267ad9cfdb80e270387e6cd7d6",
+  "claims": [
+    {
+      "id": "claim_8218e234bc7944eaadc3eb2c6a1bb3a7",
+      "statement": "Operators must run cdk synth before any deploy, and incremental changes are deployed one stack at a time with cdk deploy <stack> --exclusively using the commands in infra/DEPLOYMENT_COMMANDS.md; cdk deploy --all is reserved for full rebuilds.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOYMENT.md",
+          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+        },
+        {
+          "resource": "repo://docs/operations/agent-schedule-legacy-backfill.md",
+          "version": "repo-file-v1:sha256:b78b3b39cd8ff1aa87c518691215bf86eaa0397d91728191a7b8ea3b6fd93442"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_COMMANDS.md",
+          "version": "repo-file-v1:sha256:ce4b4b56f032121469004fb9aaf89f6f94bdcb89a547fb84626a7fa439cfcb57"
+        }
+      ]
+    },
+    {
+      "id": "claim_23b057e3958940c69a6a5d1cfca0ce8b",
+      "statement": "CI runs cdk synth --all with dummy account context on pipeline runs as a compile-time gate; it does not deploy stacks.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L637-L655",
+          "version": "repo-lines-v1:sha256:5e068782b02971279e36de9226f1d6c2ba0655ff68762fa473b2e0518f34fa44:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTUwZTUzMGYwNjk4M2U1NTNjNzg0MDg0NzNiY2Y2OTEzOGM1ZGQ3ZjZkNjRmYjg0YjBjZmI3MWViMTY1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDBiZDgxNDQ2YjJkMjYwYzBjMTJiNzAyNmQzMzJlMWQwMDJjNDhmZjYzMTEyNTNlZGNiNWYxNjk4ZGY5NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMWU1ZWRjMDMxZGYyMmY3OWQ0Yjc0NzlhMzhjNjNjYzNhZmJjMTgxZDU3MTU0NDk5YTU0OTNmYjUzNDI2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOThhZmE2NmZjZDMxMDBjMjExOTczZmRkNjM4YzIxODYxMGIxMTViYzg1M2ZjODIwNjQyNWNmNTJkNjI0YmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6605b0947ba0467f8320a721d2224fd1",
+      "statement": "Removing a stack registration from the CDK app does not delete the deployed CloudFormation stack; retired stacks must be deleted by name (aws cloudformation delete-stack) or destroyed from the pre-removal commit, following an ordered teardown runbook.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOYMENT.md",
+          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+        }
+      ]
+    },
+    {
+      "id": "claim_221c067612cc49b7a38b8ed865c225bf",
+      "statement": "Production database migrations require completing docs/operations/production-migration-checklist.md first, and the pre-deployment database checklist requires the Aurora HTTP endpoint enabled and review of migration SQL before deploying.",
+      "evidence": [
+        {
+          "resource": "repo://docs/README.md",
+          "version": "repo-file-v1:sha256:2245dc06edc69a9f1cd756ddbf18edb346dba46ff2c8527421c410bf7a0d43ea"
+        },
+        {
+          "resource": "repo://docs/operations/production-migration-checklist.md",
+          "version": "repo-file-v1:sha256:fc6cd68f6d003efd8ae8354d09a5fe46636e1642f44227d85ae5960948d3f533"
+        },
+        {
+          "resource": "repo://infra/database/PRE-DEPLOYMENT-CHECKLIST.md",
+          "version": "repo-file-v1:sha256:8f5118f2a31a59110f268b829b07b2d37553e13aafc26545f750678764fe2673"
+        }
+      ]
+    },
+    {
+      "id": "claim_bcb0957c8b39431db6fa76cd6b367a2b",
+      "statement": "The database initialization Lambda runs the initial setup SQL files only when the database is empty, applies each migration in the migrations.json list that is not yet recorded, and records each result, failing the deployment when a migration fails.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/lambda/db-init-handler.ts#L51-L170",
+          "version": "repo-lines-v1:sha256:4c56f35da1287adb79b0ee4f12d2c738007d080659f78c8ffe2e05c8d7fe277e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiODI1NzE4OTI2ZTk4MzE2NjRkNjMzOGE5MGNmMjY4MTJjN2U5NTYxNDgzYmZlYzA5MzMxYThmMTUzMjVkODdjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwOGJlMTYzZjY0NjEzZDZjZDJjYWM3Nzg3YTg2ZmYyODkzMmE4NzUyMzY1ZDMzYjI5ODE1MzE2MDU2M2I3ZGEzIn0"
+        },
+        {
+          "resource": "repo://infra/database/migrations.json",
+          "version": "repo-file-v1:sha256:0b11ecaa1121537d770c3004f5452d8c81d47b33b5707de232450f16c523f342"
+        }
+      ]
+    },
+    {
+      "id": "claim_d712464145bf448f91d1d1c52d6119c6",
+      "statement": "A migration that renames or drops a column the application queries must be applied before or atomically with the code deploy, because old ECS tasks otherwise query an un-migrated schema.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOYMENT.md",
+          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d8a0eea541642afa9c85f9c5f4b467c",
+      "statement": "The Google OAuth client ID is passed as a CloudFormation parameter at deploy time and is not stored in Secrets Manager, while the Google client secret and Picker key are held as secrets managed by AuthStack.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/OPERATIONS.md",
+          "version": "repo-file-v1:sha256:77ec962e572f4a9177114fea305702a2cd18b91a001275dc50dcd50368019c81"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_COMMANDS.md",
+          "version": "repo-file-v1:sha256:ce4b4b56f032121469004fb9aaf89f6f94bdcb89a547fb84626a7fa439cfcb57"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md",
+          "version": "repo-file-v1:sha256:9b6a4809e25d7bdbd33c8d63790c4b8d7e7b0f94fdc33bd8d7f75dc6650e90e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_272ce98edf544d26be16d86817584eae",
+      "statement": "AuthStack creates and retains the aistudio/{env}/google-content-oauth secret from the client ID, client secret, and a NoEcho Picker API key parameter, so operators do not create that secret manually.",
+      "evidence": [
+        {
+          "resource": "repo://infra/DEPLOYMENT_COMMANDS.md",
+          "version": "repo-file-v1:sha256:ce4b4b56f032121469004fb9aaf89f6f94bdcb89a547fb84626a7fa439cfcb57"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md",
+          "version": "repo-file-v1:sha256:9b6a4809e25d7bdbd33c8d63790c4b8d7e7b0f94fdc33bd8d7f75dc6650e90e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1f307e74a7c48aebfcda969685f715f",
+      "statement": "A focused ProcessingStack deployment never creates or removes subscriptions on the shared monitoring alarm topic, which MonitoringStack owns exclusively; operators must verify MonitoringStack and a confirmed subscription before enabling group sync in a new environment.",
+      "evidence": [
+        {
+          "resource": "repo://infra/DEPLOYMENT_COMMANDS.md",
+          "version": "repo-file-v1:sha256:ce4b4b56f032121469004fb9aaf89f6f94bdcb89a547fb84626a7fa439cfcb57"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md",
+          "version": "repo-file-v1:sha256:9b6a4809e25d7bdbd33c8d63790c4b8d7e7b0f94fdc33bd8d7f75dc6650e90e7"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7e30ef88b7a426bb1a82b8f119a9503",
+      "statement": "Changing atriumAllowedArtifactCdns requires deploying AtriumSandboxStack and the frontend stack together, because the same origin list drives the sandbox host CSP header and the app's ATRIUM_ALLOWED_ARTIFACT_CDNS environment variable.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOYMENT.md",
+          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffcdee8354ab4df5b1ca851f6639db6d",
+      "statement": "The agent image build gate in infra/agent-image/build-and-push.sh refuses to push an image unless it passes eight checks: static checks before the build, plugin-aware validation inside the image, a read-only dev and prod workspace inventory, restored host-state contract, boot probe, and canary turn.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-image-build-gate.md",
+          "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
+        },
+        {
+          "resource": "repo://infra/agent-image/build-and-push.sh",
+          "version": "repo-file-v1:sha256:359595a93fb91c1d380cf1eeaffe6b4caa24c18fd1f4311cc64ccd9dd24a8d9b"
+        }
+      ]
+    },
+    {
+      "id": "claim_eac4609311e948a9816bd1b4db5028a1",
+      "statement": "The build gate's bypass flags are separate: SKIP_STATIC_GATE skips only the static file checks and never the dev and prod inventory audit, ALLOW_UNVERIFIED_IMAGE turns a skipped runtime probe into a waiver that prints a WAIVED banner, and REQUIRE_PROBE_GATE in CI outranks ALLOW_UNVERIFIED_IMAGE.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-image-build-gate.md",
+          "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
+        },
+        {
+          "resource": "repo://infra/agent-image/build-and-push.sh#L469-L483",
+          "version": "repo-lines-v1:sha256:5acca6923a908210d7fb9be33d84b8a4bb8cea22a3fc6a6abcd493fe2b6fd0b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2MyY2E2OTdlNzU2MzAzN2U4Y2Y4MGQ2ODJlODA5ZGFhMzU4OGRkYTBjNWNlM2VkOTczMzJmMWE3YTA5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZjUxNmYxODNlNGZiMjRhYWJmNWM0OWI2OTVmYmU2ZDY1ODQ1MzY3OTY0M2NhNGI3MzEyOTEyNTdhNWVhNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjMjAzN2I1M2JiMTk1MDJhZGE1OWIwMDZlMTZiNjJlMDE3NzMwYTQ3NWVkY2E3MWFlYjFmZDExNGM5YmMwZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhM2JjOGE0NGZiZDVmODFhNDQ1ZTI3MzdmNDIxOGE0MmMxY2M0NDNiYWI5ZGUzNzQwMzM3Y2JkMzVlYjZhNTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfc03b72dd0d413aa17ccc1f780814ce",
+      "statement": "The agent invocation signing secret psd-agent/<env>/invocation-signing-key is explicitly denied to the AgentCore execution role by the DenyInvocationSigningSecret policy statement, so code running inside the agent container cannot read the key to forge invocation contexts for other owners.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-image-build-gate.md",
+          "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
+        },
+        {
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L1680-L1680",
+          "version": "repo-lines-v1:sha256:550ef26e8baf141b7ca3b0b5d81ba215f80579a27e90d2c5ff6462863ede500b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2QzMzYxYjQ1NTdmNzNjZjU3NTM5YWVmYjFmMTRkMGRlNzZkYTQyYjZiMzFjYWNiMTEyYjVkY2U3ZTQxZDIyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMyM2E3OWUwNjZkZTRjMThlYjExMjBmNTJiYWE5NjVjOTBmZGE0OGNjNmMxOWQwNTMxMDVmNzU2NzEyZmIyMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_21617e50a2984664a01bb9ffce2d31a5",
+      "statement": "The OIDC signing material is split into an RSA key set in Secrets Manager (aistudio/{env}/oauth/oidc-signing-jwks) bootstrapped by FrontendStack, and a separate OIDC_COOKIE_SECRET that must not reuse AUTH_SECRET; the ECS service injects the cookie secret from Secrets Manager at task startup.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/oauth-signing-keys.md",
+          "version": "repo-file-v1:sha256:504f9b3261fb94d19a2958fa7e7f0ba9e7357cf0e7cb800f90e6650a0d3374ba"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1223-L1225",
+          "version": "repo-lines-v1:sha256:a69dce604384a2220b93d28ef2da1d6e1f922cedb915a09caf879524435a6a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYxNTY4MjlkOGVkYWNjYWRlNWIwYzFmODc0YTExZGM4NThiNjBlMzg3MTBmODBjYzQ2MjNhZGM3OTI5ZTdkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjViYjBjMmQxZGUyMTVmZDBkOWE1ZGFlZGMyYTA5MThkYzE2ODc5NDlmMTA2YTEyMjljMzQ4ZTY4NmU4OWIyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNjMzMzMzEyYWVmMTQ1ZDUzYTJlYzZjNTZlOTUzZTc3OGJmNmIwZmEwNjRhYWI1OTJhMjRjMjE1OWJlMGU0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFhYTAwNWQ4MzllNjU4ODU2ODk5ODlhOGE3OTA0ODY2NTQxYmM3MjM0MTUwYjRiZTM2NDNhMmFjNjllZDUyNyJ9"
+        },
+        {
+          "resource": "repo://infra/lib/frontend-stack-ecs.ts#L275-L275",
+          "version": "repo-lines-v1:sha256:dd48501f7d2c275b06796418528e205477f43c1ab3f58cc69eb06c1a82f6ef59:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0ODUwMWY3ZDJjMjc1YjA2Nzk2NDE4NTI4ZTIwNTQ3N2Y0M2MxYWIzZjU4Y2M2OWViMDZjMWE4MmY2ZWY1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ0ODUwMWY3ZDJjMjc1YjA2Nzk2NDE4NTI4ZTIwNTQ3N2Y0M2MxYWIzZjU4Y2M2OWViMDZjMWE4MmY2ZWY1OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDM3ZWI4NDNiYzZhNmI3ZmQ1ZjRhNWYzMzU1NzRkNjU4MjliNjM1OWMxNjRkYWVkZDA4MTIxOTQxZDIxMDBhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjI1NjQzYTViZDc1NGM0MDRmMDJmYjg5MmQyYzZlM2U2ZDMyZjBlYjY0ZDllMmZmMzg0NGM5NzcxN2UyYjUwYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a98387c7915540b88117413afa474433",
+      "statement": "OIDC key rotation publishes the new key as standby for six minutes before making it active and keeps the retiring key for a default two-hour overlap, which exceeds the one-hour ID token and 15-minute access token lifetimes; rotation is run through the oauth:rotate-signing-keys script and is a dry run unless --apply is passed.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/oauth-signing-keys.md",
+          "version": "repo-file-v1:sha256:504f9b3261fb94d19a2958fa7e7f0ba9e7357cf0e7cb800f90e6650a0d3374ba"
+        },
+        {
+          "resource": "repo://package.json#L97-L97",
+          "version": "repo-lines-v1:sha256:a8aa066178db00045086c0f9da28f6b62e76a8f3c1ef1fb8658f7315cb05ee91:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYThhYTA2NjE3OGRiMDAwNDUwODZjMGY5ZGEyOGY2YjYyZTc2YThmM2MxZWYxZmI4NjU4ZjczMTVjYjA1ZWU5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThhYTA2NjE3OGRiMDAwNDUwODZjMGY5ZGEyOGY2YjYyZTc2YThmM2MxZWYxZmI4NjU4ZjczMTVjYjA1ZWU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQxMWM4NjI2OTM3ZDA0OGM0NTM0OTQxZDFjZjFjNmE1MGY2YmM4OGRkNTIwZjVlNTQyYzRhOWJiZGE1NDNiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q0OGRhNmVmZTU1ZjdmMjJjODI2MDVkZTlmM2M0MGVmYjc3MGJkY2M3MzRiYmI0NGUxOWFmM2Q1MmJjMWIwNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8c78ea14e2b450b93c99aad7b958fa3",
+      "statement": "Deployment verification of OIDC signing relies on the /api/health endpoint, whose checks.oauthSigning status must be healthy; the OAuth route fails closed with HTTP 500 when the signing secret is absent, unreadable, or malformed.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/health/route.ts#L268-L268",
+          "version": "repo-lines-v1:sha256:78425f996b1343cb58fde9d1116079117a8de858723d8adbb081fbdf23f0bb4f:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg0MjVmOTk2YjEzNDNjYjU4ZmRlOWQxMTE2MDc5MTE3YThkZTg1ODcyM2Q4YWRiYjA4MWZiZGYyM2YwYmI0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg0MjVmOTk2YjEzNDNjYjU4ZmRlOWQxMTE2MDc5MTE3YThkZTg1ODcyM2Q4YWRiYjA4MWZiZGYyM2YwYmI0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzAxYTI4MzhlYWRlNWQyYWMzNDg3Y2FiZjc2N2ViZDU0OTIxOWE0MDU2MDM4NTcxMThhNzNiN2Y5YWZlYmNkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2YzMWQ5YzAzYWVmZWNlZjg4NDdjZjVmZGZhODA4NmI4ZmEzM2U0YTVjYWRkYmQxMWI1YjE4YjVmNTZiNDEzYiJ9"
+        },
+        {
+          "resource": "repo://docs/operations/oauth-signing-keys.md",
+          "version": "repo-file-v1:sha256:504f9b3261fb94d19a2958fa7e7f0ba9e7357cf0e7cb800f90e6650a0d3374ba"
+        }
+      ]
+    },
+    {
+      "id": "claim_a52c2e187be94263b3591cc52e29734f",
+      "statement": "District-wide shared agent credentials are stored at psd-agent-creds/{env}/shared/{name} and are created or rotated only through the Agents admin Provision flow, which writes an audit row to psd_agent_credentials_audit; the manual aws secretsmanager put-secret-value path is deprecated.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/shared-secret-provisioning.md",
+          "version": "repo-file-v1:sha256:45a4059b7b0b73b9c1a0916f8f38d66c045ce189863f032ebe50f0bd37cb087e"
+        }
+      ]
+    },
+    {
+      "id": "claim_caa3065fdcfe40b8a672984e4f723f38",
+      "statement": "Repository and content-platform recovery forbids production changes outside the normal pipeline: production must be promoted only from a tested commit after development gates pass, and a failed production gate is rolled back to the previous tested application artifact rather than by manually reversing migrations or patching resources.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/repository-reliability-recovery.md",
+          "version": "repo-file-v1:sha256:5020b8b621cff750f9a0cc6f437ece9857f29f3129721612b1bbd19e59c2a704"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a7f3ad0e5e64d5b8340a88d114539fd",
+      "statement": "The repository recovery runbook records an emergency production drift (a directly applied migration 168, directly updated document-processor Lambdas, redriven jobs, and a purged DLQ) and requires a forward deployment from the repository to reconcile it rather than rolling the working Lambda package backward.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/repository-reliability-recovery.md",
+          "version": "repo-file-v1:sha256:5020b8b621cff750f9a0cc6f437ece9857f29f3129721612b1bbd19e59c2a704"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1bb4bfdc06a4c739fc6455f633128f5",
+      "statement": "The agent schedule legacy backfill must run after the Agent Platform stack is deployed before the Frontend stack, is verified in dev before prod, and uses an idempotent records-phase Lambda invocation; stale pre-fix DLQ invocations must be deleted by receipt handle and never redriven.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-schedule-legacy-backfill.md",
+          "version": "repo-file-v1:sha256:b78b3b39cd8ff1aa87c518691215bf86eaa0397d91728191a7b8ea3b6fd93442"
+        }
+      ]
+    },
+    {
+      "id": "claim_301099ad83fd4a4f8b2eb0788453fc41",
+      "statement": "The OpenWiki Update workflow runs weekly on Mondays at 08:00 UTC, on manual dispatch, and on pushes to the dev branch that do not touch openwiki/**, calling a pinned reusable workflow with dev as the base branch and requiring the BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY secrets.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/openwiki-update.yml",
+          "version": "repo-file-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f"
+        }
+      ]
+    },
+    {
+      "id": "claim_148738b20b2049529425a20d3ec74801",
+      "statement": "Email triage processing is fanned out: a five-minute EventBridge rule invokes a dispatcher that enqueues one SQS FIFO message per enabled user, a worker performs the per-user classification, and a separate daily digest Lambda handles digests.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/email-triage.md",
+          "version": "repo-file-v1:sha256:14dce720f8977bf3b3d5ddb2c7dadfaa1d7092a57af215f8f79a438ebf3d4fcb"
+        }
+      ]
+    },
+    {
+      "id": "claim_5746b5449e8440848c7a5df268dcf452",
+      "statement": "Google Chat API configuration and Workspace app policy for the agent platform are console-managed and have no gcloud or Terraform resource, so the console state must be recorded in the private infrastructure runbook rather than applied with terraform apply.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-platform-setup.md",
+          "version": "repo-file-v1:sha256:ba0b302bf7b1484889e8c54ae0502b3829d0583a3421abb5ab559ea1af2b056d"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

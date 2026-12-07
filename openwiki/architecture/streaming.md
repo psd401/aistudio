@@ -47,7 +47,7 @@ openwiki:
     - A cleanly finished Nexus turn with no text part gets a terminal error notice naming its shape (reasoning-only, file-only, tool-only, step budget exhausted, or nothing); any text part suppresses it
     - A turn that called a direct-render tool (`lib/tools/direct-render-tools.ts`) never gets an answer-less notice, because the chart or document is the answer
     - Non-Nexus callers (`source` other than `nexus`) keep the pre-#1899 rule: only a run that emitted nothing at all is called empty
-    - Mid-stream errors reach the client only as one of six fixed sanitized explanations; the raw provider message is never echoed
+    - Mid-stream errors reach the client only as one of seven fixed sanitized explanations; the raw provider message is never echoed
     - "`enhanceStreamConfig` must carry `source` through, or the Nexus policy silently falls back to the non-Nexus rule"
     - Every Nexus chat response (streaming, deep-research, image-generation) builds its headers through `buildNexusStreamHeaders`; an oversized X-Nexus-Routing value is dropped on its own while the other headers stay (#1947)
     - An answer-less Nexus turn is persisted as a notice row rather than dropped, so the prompt does not reload unanswered
@@ -72,6 +72,45 @@ openwiki:
     - bun test lib/streaming/__tests__/deferred-ui-message-stream.test.ts
     - bunx jest --silent lib/streaming/__tests__/empty-turn-notice.test.ts lib/streaming/__tests__/stream-error-message.test.ts lib/streaming/__tests__/stream-deadline.test.ts
     - bunx jest --silent lib/streaming/__tests__/client-stream-error.test.ts
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-2f66f0b530b94a15918fdf81
+    resource: repo://app/api/assistant-architect/execute/route.ts
+  - id: openwiki-source-5a0d2e0b9de9cfcd1985a0e7
+    resource: repo://app/api/nexus/chat/chat-helpers.ts
+  - id: openwiki-source-f56ae1054ba991003b26a913
+    resource: repo://app/api/nexus/chat/image-generation-handler.ts
+  - id: openwiki-source-0368f31087d0a0318a6cceef
+    resource: repo://app/api/nexus/chat/route.ts
+  - id: openwiki-source-9a4b1c8f14b1ade210347606
+    resource: repo://app/api/nexus/chat/stream-headers.ts
+  - id: openwiki-source-34a446f78e4e13580c857b5c
+    resource: repo://components/assistant-ui/thread.tsx
+  - id: openwiki-source-a8a90baf626ce349e826ab89
+    resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-273e0a3dbb908a7abe64163d
+    resource: repo://lib/streaming/__tests__/model-capability-coverage.test.ts
+  - id: openwiki-source-af1cf7af0d100be34fccabfb
+    resource: repo://lib/streaming/client-stream-error.ts
+  - id: openwiki-source-b966b15dbd679ca5097d579b
+    resource: repo://lib/streaming/deferred-ui-message-stream.ts
+  - id: openwiki-source-5dde700f15b96f65c44d6f68
+    resource: repo://lib/streaming/empty-turn-notice.ts
+  - id: openwiki-source-76f19f2a445558dccad973fe
+    resource: repo://lib/streaming/provider-adapters/base-adapter.ts
+  - id: openwiki-source-f76369f0e72cb4e88e716fbc
+    resource: repo://lib/streaming/provider-adapters/gemini-adapter.ts
+  - id: openwiki-source-b82fa38691e82ebaa96fcbfb
+    resource: repo://lib/streaming/provider-adapters/openai-adapter.ts
+  - id: openwiki-source-9f3e8518480b5aaa906408f1
+    resource: repo://lib/streaming/sse-keep-alive.ts
+  - id: openwiki-source-3f50eb2f9f50425ed94196e6
+    resource: repo://lib/streaming/stream-error-message.ts
+  - id: openwiki-source-ec3d6911f99831bdfd00fda7
+    resource: repo://lib/tools/direct-render-tools.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Streaming Architecture
@@ -134,7 +173,8 @@ export function withSseKeepAlive(
 - Stream after `maxLifetimeMs` is errored (not cleanly closed) so client sees failure
 
 **Call sites**:
-- `lib/streaming/provider-adapters/base-adapter.ts` — All provider responses
+- `lib/streaming/provider-adapters/base-adapter.ts` — UI-message stream responses from the base and OpenAI Responses-API paths (`buildAbortAwareResponse`)
+- `lib/streaming/deferred-ui-message-stream.ts` — Waiting-phase body of a deferred response (see below)
 - `app/api/compare/route.ts` — Model comparison
 - `app/api/compare-models/route.ts` — Model comparison
 
@@ -232,7 +272,7 @@ Step boundaries alone (`extend()`) are not enough when ONE step is long. An `upd
 
 ### Base Provider Adapter
 
-All provider responses are wrapped with keep-alive at the provider adapter layer:
+UI-message stream responses built by the base adapter and by the OpenAI Responses-API adapter are wrapped with keep-alive at the provider adapter layer. The plain-text fallback (a provider without `toUIMessageStream`) returns its response directly, without keep-alive or error notices:
 
 **Location**: `lib/streaming/provider-adapters/base-adapter.ts`
 
@@ -249,7 +289,7 @@ return withSseKeepAliveResponse(
 ```
 
 This means:
-- All AI provider calls (OpenAI, Claude, Gemini, Bedrock) automatically get keep-alive
+- Streams built by `BaseProviderAdapter` (Claude, Gemini, Azure, Latimer and others, which inherit `streamWithEnhancements`) and by the OpenAI Responses-API override get keep-alive automatically
 - No per-route configuration needed
 - Consistent behavior across Nexus Chat, Model Compare, and Assistant execution
 
@@ -269,6 +309,8 @@ flowchart TD
     D -- yes --> E[reasoning true, maxTimeoutMs 180000]
     D -- no --> F[reasoning true, maxTimeoutMs 120000]
 ```
+
+**Model-ID checklist** (confirmed against the router sources): the flagship and Gemini IDs the router uses appear in `lib/nexus/model-router/types.ts` (`gemini-3.8-flash`, `gemini-4-argon` in the specialist lists), and `inferModelTier()` in `lib/ai/model-router/core.ts` maps names with a standalone `pro` or `argon` word to the high tier. A new Gemini ID therefore needs three things: a pattern in the capability branch above, an entry in the router lists if it should be routed, and a tier that `inferModelTier()` can derive from its name. The capability table itself lives in `lib/streaming/provider-adapters/gemini-adapter.ts`; there is no separate `lib/ai` capability module for Gemini.
 
 **Invariants for future changes**
 - Add a new Gemini generation to the first branch's pattern list. Otherwise it inherits the defaults, which the source comment ties to a 30s abort that cut off long Nexus answers.
@@ -539,15 +581,22 @@ The user message is saved before streaming starts, so a reply that is never writ
 
 ```mermaid
 sequenceDiagram
-    participant Provider as Provider UI-message stream
-    participant Adapter as buildAbortAwareResponse
     participant Client as Nexus thread
-    participant Route as Nexus chat onFinish
+    participant Route as Nexus chat route
+    participant Adapter as Provider adapter
+    participant KA as SSE keep-alive wrapper
     participant DB as nexus_messages
-    Provider->>Adapter: chunks such as text, reasoning, file, tool, finish-step
-    Adapter->>Client: forwards every chunk unchanged
-    Adapter->>Client: on flush, error chunk when the turn was answer-less
-    Provider->>Route: onFinish with text, steps, toolCalls, aborted
+    Client->>Route: POST chat turn
+    Route->>DB: save user message before streaming
+    Route->>Adapter: stream with source nexus and maxSteps
+    Adapter->>Adapter: provider chunks through buildAbortAwareResponse
+    Adapter->>KA: text, reasoning, file, tool and finish-step chunks
+    KA->>Client: forwards every chunk unchanged
+    loop silent for 15s or more
+        KA->>Client: keep-alive comment frame, not a data chunk
+    end
+    Adapter->>KA: on flush, error chunk when the turn was aborted or answer-less
+    Adapter->>Route: onFinish with text, steps, toolCalls, aborted
     alt aborted
         Route->>DB: nothing written (stream_aborted)
     else no text and no tool history
@@ -640,7 +689,7 @@ flowchart TD
 
 Caption: the builder omits a header by passing `undefined`; only the routing value is also size-checked.
 
-**Callers decide what counts as a new conversation.** The title is passed only for a new conversation: the standard path uses `!conversationIdValue && conversationId` and falls back to `"New Conversation"`, while the deep-research and image paths use their `isNewConversation` flag. An existing conversation still gets `X-Conversation-Id` where the call site sends it, but no title.
+**Callers decide what counts as a new conversation.** The title is passed only for a new conversation: the standard path uses `!conversationIdValue && conversationId` and falls back to `"New Conversation"`, while the deep-research and image paths use their `isNewConversation` flag. The standard path passes `conversationId` and the title only for a new conversation, so an existing conversation gets neither header from it. The deep-research and image paths use their `isNewConversation` flag for the title.
 
 **Why the cap is shared.** Before #1947, the standard and image paths dropped an oversized `X-Nexus-Routing`, but the deep-research path wrote it unconditionally. An oversized header can make the response fail before the stream reaches the browser, so the cap now applies to every Nexus stream response. Dropping the routing header never drops the other headers.
 
@@ -761,32 +810,3 @@ controller.enqueue(new TextEncoder().encode(': keep-alive\n\n'))
 - **[api-integration/overview.md](../api-integration/overview.md)** — REST API endpoints using streaming
 - `/lib/streaming/README.md` — Developer reference for streaming service
 - `/docs/guides/silent-failure-patterns.md` — SSE transport pitfalls
- streaming service
-- `/docs/guides/silent-failure-patterns.md` — SSE transport pitfalls
-ransport pitfalls
-port pitfalls
-ransport pitfalls
-falls
-ransport pitfalls
-lls
-port pitfalls
-ransport pitfalls
-falls
-ransport pitfalls
-port pitfalls
-falls
-ransport pitfalls
-atterns.md` — SSE transport pitfalls
-ransport pitfalls
-port pitfalls
-ransport pitfalls
-falls
-ransport pitfalls
-lls
-port pitfalls
-ransport pitfalls
-falls
-ransport pitfalls
-port pitfalls
-falls
-ransport pitfalls

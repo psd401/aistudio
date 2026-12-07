@@ -1,10 +1,10 @@
 ---
-okf_version: "0.1"
+okf_version: "0.2"
 ---
 
 # Files
 
-- [AI Studio Codebase Overview](quickstart.md) - Open-source K-12 AI platform providing multi-model chat, custom assistants, agent-native content workspace, and Google Workspace integration at 90% lower cost than individual licenses.
+- [AI Studio Codebase Overview](quickstart.md) - Entry point for agents working in the AI Studio repository. Summarizes what the platform does, its technology stack, the critical development rules from AGENTS.md, and a task-routing table that points to the owning wiki page, entry points, focused tests, and minimal validation.
 
 # Directories
 
@@ -14,3 +14,5 @@ okf_version: "0.1"
 - [architecture](architecture/)
 - [data-models](data-models/)
 - [infrastructure](infrastructure/)
+- [operations](operations/)
+- [testing](testing/)

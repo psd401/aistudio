@@ -55,6 +55,61 @@ openwiki:
     - infra/lambdas/agent-cron/thread-session-map.test.ts
     - infra/lambdas/agent-router/thread-session-map.test.ts
     - infra/lambdas/document-processor-v2/__tests__/handler.test.ts
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-79b37831c9c81206da1d88ec
+    resource: repo://.github/dependabot.yml
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-be5cf73d76241cd97cfddc1d
+    resource: repo://.github/workflows/claude-code-review.yml
+  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
+    resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-e63bde7e93caef957f70314b
+    resource: repo://.github/workflows/psd-ci.yml
+  - id: openwiki-source-2ec11422580d5c42b11b6396
+    resource: repo://.github/workflows/security-scan.yml
+  - id: openwiki-source-bb1ebe868e35e9e500714501
+    resource: repo://Dockerfile
+  - id: openwiki-source-e812d102af10bc9c3f207495
+    resource: repo://Dockerfile.graviton
+  - id: openwiki-source-63ecefac1c699245c13cdb5e
+    resource: repo://infra/AGENTS.md
+  - id: openwiki-source-67809c57c7abcab768f6a330
+    resource: repo://infra/bin/infra.ts
+  - id: openwiki-source-645a4d7913fd03cc4404c954
+    resource: repo://infra/database/lambda/db-init-handler.ts
+  - id: openwiki-source-7b65f5a21dcae4b63c49dc99
+    resource: repo://infra/database/lambda/schema-file-reader.ts
+  - id: openwiki-source-53a3f45281a2ff2d66b2ee61
+    resource: repo://infra/deploy-dev.sh
+  - id: openwiki-source-6e389f8b45b4a5357d77adc1
+    resource: repo://infra/lambdas/document-processor-v2/index.ts
+  - id: openwiki-source-bc82c1f92fd16a14c4b973c0
+    resource: repo://infra/lib/constructs/config/environment-config.ts
+  - id: openwiki-source-a8a90baf626ce349e826ab89
+    resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-99244d8bcc2c9687aacd8384
+    resource: repo://infra/lib/constructs/network/vpc-provider.ts
+  - id: openwiki-source-af74b808b179900c7986f351
+    resource: repo://infra/lib/constructs/processing/unified-content-processing.ts
+  - id: openwiki-source-2dbaac67878d35c8836d40f6
+    resource: repo://infra/lib/constructs/security/service-role-factory.ts
+  - id: openwiki-source-64c01987a2506e27af756285
+    resource: repo://infra/lib/database-stack.ts
+  - id: openwiki-source-3c9f11250b349dec2c4bbbfc
+    resource: repo://infra/lib/document-processing-stack.ts
+  - id: openwiki-source-ca01366fdba9944a1d613e1f
+    resource: repo://infra/lib/frontend-stack-ecs.ts
+  - id: openwiki-source-02c1c3e7ce0e117f6c17565e
+    resource: repo://infra/package.json
+  - id: openwiki-source-862443b88cee5adeb9e4ba55
+    resource: repo://infra/README.md
+  - id: openwiki-source-233b6bbec7a3460c4ef735a8
+    resource: repo://infra/test/frontend-waf-body-signatures.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Infrastructure
@@ -80,23 +135,24 @@ cd infra && bunx cdk diff                                  # Preview changes
 
 ### Core Stacks
 
-| Stack | Purpose |
-|-------|---------|
-| `FrontendStack` | Next.js SSR on ECS Fargate |
-| `ProcessingStack` | Lambda functions for async work |
-| `AgentPlatformStack` | Agent infrastructure (skills, mint Lambda) |
-| `DatabaseStack` | Aurora Serverless v2 cluster |
+`/infra/bin/infra.ts` is the CDK app. It instantiates one set of stacks per environment (`-Dev` and `-Prod` suffixes); the stack classes live in `/infra/lib/*-stack.ts`.
+
+| Stack (Dev name) | Class | Purpose |
+|------------------|-------|---------|
+| `AIStudio-DatabaseStack-Dev` | `DatabaseStack` | Aurora Serverless v2 cluster and the VPC-owning database network |
+| `AIStudio-AuthStack-Dev` | `AuthStack` | Cognito and Google sign-in configuration |
+| `AIStudio-StorageStack-Dev` | `StorageStack` | S3 buckets for documents, content, and agent workspaces |
+| `AIStudio-ProcessingStack-Dev` | `ProcessingStack` | Async Lambda processing (embeddings, Textract, URL, content sync) |
+| `AIStudio-DocumentProcessingStack-Dev` | `DocumentProcessingStack` | The `document-processor-v2` Standard and HighMemory functions |
+| `AIStudio-AgentPlatformStack-Dev` | `AgentPlatformStack` | Agent router, cron, skills, triage, and the agent alarm topics |
+| `AIStudio-FrontendStack-ECS-Dev` | `FrontendStackEcs` | Next.js SSR on ECS Fargate behind an ALB and WAF |
+| `AIStudio-AtriumSandboxStack-Dev`, `AIStudio-AtriumEventsStack-Dev`, `AIStudio-GuardrailsStack-Dev`, `AIStudio-SecretsManagerStack-Dev`, `AIStudio-MonitoringStack-Dev`, `AIStudio-AccessAnalyzer-Dev`, `AIStudio-PowerTuningStack-Dev` | — | Sandbox origin, Atrium events, Bedrock guardrails, secrets, dashboards and alarms, IAM Access Analyzer, and Lambda power tuning |
+
+`bin/infra.ts` also defines the `AIStudio-PermissionBoundary-{env}` stack, which holds the permission boundary policy, and `AIStudio-InfraStack`.
 
 ### Stack Dependencies
 
-Defined in `/infra/lib/stacks/`, stacks are deployed in order based on SSM parameter flows:
-
-```
-NetworkStack → DatabaseStack → ProcessingStack → FrontendStack
-                             ↘ AgentPlatformStack
-```
-
-See `/docs/diagrams/01-cdk-stack-dependencies.md` for visual diagram.
+Ordering is declared with explicit `addDependency` calls in `bin/infra.ts`. `FrontendStackEcs` (`AIStudio-FrontendStack-ECS-Dev` and `-Prod`) depends on the database stack (for its VPC), storage, auth, guardrails, agent platform, Atrium sandbox, Atrium events, processing, and, when enabled, document-processing stacks, because it reads their exports. Within the agent platform, the cron Lambda depends on the router (see [Agent Cron](#agent-cron)).
 
 ---
 
@@ -122,7 +178,15 @@ CDK constructs provide consistent, secure patterns:
 - `/monitoring/` — CloudWatch dashboards, alarms, ADOT
 
 ### Configuration Constructs
-- `/config/` — Environment-specific settings
+- `/config/` — Environment-specific settings (`EnvironmentConfig` in `/infra/lib/constructs/config/environment-config.ts` holds the dev, staging, and prod database, compute, and network values)
+
+### Construction Conventions
+
+These rules apply to new code under `/infra`:
+
+- **IAM roles come from `ServiceRoleFactory`.** New Lambda and ECS roles use `ServiceRoleFactory.createLambdaRole` or `ServiceRoleFactory.createECSTaskRole` (`/infra/lib/constructs/security/service-role-factory.ts`), which take the environment for tag-based scoping. Roles built directly with `iam.Role` do not get that scoping and should not be added.
+- **Networking comes from `VPCProvider.getOrCreate`.** `VPCProvider` (`/infra/lib/constructs/network/vpc-provider.ts`) creates the VPC in the owning stack and imports it elsewhere. New stacks call `VPCProvider.getOrCreate` rather than `Vpc.fromVpcAttributes`; inside the provider, the import path uses `Vpc.fromLookup`, which resolves at synthesis time.
+- **New resources carry `Environment` and `ManagedBy` tags.** Examples: the unified content worker sets both on its Lambda (`/infra/lib/constructs/processing/unified-content-processing.ts`), the WAF log group sets `ManagedBy`, and the frontend stack applies `Environment` to itself. Tags are the basis of the tag-conditioned IAM statements in the service role factory.
 
 ---
 
@@ -174,17 +238,17 @@ All Dockerfiles implement two reliability measures to prevent build failures dur
 All `FROM` directives are pinned to their multi-arch index digest:
 
 ```dockerfile
-FROM oven/bun:1.3-alpine@sha256:5acc90a93e91ff07bf72aa90a7c9f0fa189765aec90b47bdbf2152d2196383c0
-FROM node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85
+FROM oven/bun:1.4-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS deps
+FROM node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85 AS builder
 ```
 
-**Why this is required**: A floating tag (`oven/bun:1.3-alpine` without `@sha256:...`) re-resolves whenever upstream retags the image. This silently invalidates every cached layer and forces all `apk add` and install steps to run against the network on the next deploy. On 2026-09-22, a routine `cdk deploy` failed because the floating tag triggered a full cache rebuild during an Alpine mirror outage.
+**Why this is required**: A floating tag (`oven/bun:1.4-alpine` without `@sha256:...`) re-resolves whenever upstream retags the image. This silently invalidates every cached layer and forces all `apk add` and install steps to run against the network on the next deploy. On 2026-09-22, a routine `cdk deploy` failed because the floating tag triggered a full cache rebuild during an Alpine mirror outage.
 
 **Update procedure** (when bumping base images):
 
 ```bash
 # 1. Inspect current multi-arch digest
-docker buildx imagetools inspect oven/bun:1.3-alpine
+docker buildx imagetools inspect oven/bun:1.4-alpine
 docker buildx imagetools inspect node:22-alpine
 
 # 2. Update ALL Dockerfiles in one commit (Dockerfile, Dockerfile.dev, Dockerfile.graviton)
@@ -210,10 +274,10 @@ RUN for i in 1 2 3 4 5; do \
 
 ### Auto-Pause (Dev)
 
-Dev environments scale to 0 when idle, saving ~$44/month:
-- Min capacity: 0 (dev), 2 (prod)
-- No cold start for prod
-- Configured via Aurora and ECS task scaling
+Dev environments pause the Aurora cluster when idle, saving ~$44/month:
+- Aurora dev: `autoPause: true` with a 0.5 ACU minimum; prod: auto-pause off with a 1 ACU minimum (see [Aurora Serverless v2](#aurora-serverless-v2))
+- Prod keeps a 2-task ECS floor (`ecsDesiredCount: 2`) and does not use Fargate Spot
+- Configured in `EnvironmentConfig` (`/infra/lib/constructs/config/environment-config.ts`) and the ECS construct's scaling settings
 
 ### Scheduled Scaling (Prod)
 
@@ -244,10 +308,13 @@ Production ECS services use scheduled scaling to ensure adequate capacity during
 
 ### Cluster Configuration
 
-| Environment | Min ACU | Max ACU | Auto-Pause |
-|-------------|---------|---------|------------|
-| **Dev** | 0 | 4 | Yes |
-| **Prod** | 2 | 8 | No |
+| Environment | Min ACU | Max ACU | Auto-Pause | Backup retention |
+|-------------|---------|---------|------------|------------------|
+| **Dev** | 0.5 | 2 | Yes | 1 day |
+| **Staging** | 1 | 4 | No | 3 days |
+| **Prod** | 1 | 6 | No | 7 days |
+
+Prod was right-sized from 2–8 ACU to 1–6 based on CloudWatch metrics; the `maxCapacity` of 6 covers an observed 6.0 ACU peak, because Aurora cannot scale past its maximum. Prod also has `deletionProtection: true` and `multiAz: false`.
 
 ### Connection Management
 
@@ -258,19 +325,18 @@ Production ECS services use scheduled scaling to ensure adequate capacity during
 
 ### Backups
 
-- Automated daily snapshots
-- 7-day retention (dev), 30-day (prod)
+- Automated snapshots with the retention shown in the table above (`backupRetentionPeriod` is set from `config.database.backupRetention`)
 
 ### Migrations
 
-Migrations run via Lambda function:
-1. Read from `/infra/database/migrations.json`
-2. Execute SQL files in order
-3. Track in `migration_log` table
+Schema migrations are applied by the `db-init` Lambda defined in `DatabaseStack`:
+1. `DatabaseStack` hashes and bundles `/infra/database/migrations.json` and the SQL files in `/infra/database/schema/`
+2. The handler (`/infra/database/lambda/db-init-handler.ts`) reads each bundled SQL file through `schema-file-reader.ts`, which refuses paths outside the schema directory
+3. Applied steps are recorded in the `migration_log` table, and the next step number is computed from `MAX(step_number)`
 
 **Key Files**:
-- `/infra/database/` — Migration files
-- `/infra/lambdas/database-migration/` — Runner Lambda
+- `/infra/database/` — Migration manifest and SQL files (`schema/`)
+- `/infra/database/lambda/` — Migration runner (`db-init-handler.ts`)
 
 **Notable Migrations**:
 - **Migration 186**: Claude Sonnet 5.5 pricing for agent platform harness model (#1851, dev trial) — seeds `ai_models` rows for `us.anthropic.claude-sonnet-5-5` and `anthropic.claude-sonnet-5-5` to prevent silent $0 pricing on agent turns
@@ -285,7 +351,7 @@ Migrations run via Lambda function:
 
 | Lambda | Purpose |
 |--------|---------|
-| `textract/` | OCR document processing |
+| `textract-processor/` | OCR document processing (Textract) |
 | `group-sync/` | Google Directory synchronization, reading Cloud Identity groups through keyless workload identity federation (#1989); see [Keyless Google Auth](google-workload-identity.md) |
 | `atrium-content-key-bootstrap/` | Atrium key provisioning |
 | `agent-router/` | Agent request routing with promoted turn recovery, and settlement of deferred scheduled runs (#1890) |
@@ -416,8 +482,7 @@ Google Chat messages carry **32,000 bytes** of text plus cards—a combined budg
 
 | Lambda | Purpose |
 |--------|---------|
-| `agent-mint/` | DWD token broker (isolated security) |
-| `hyperframes-render/` | HTML to video rendering |
+| `hyperframes-render/` (`/infra/hyperframes-render/`) | HTML to video rendering |
 | `agent-media/` | HTML-to-PDF, ffmpeg transcode/probe, and Amazon Transcribe |
 | `agent-triage-poll/` | Email triage dispatcher and worker: a 5-minute poll and a daily learning run fan out one FIFO message per opted-in user. See [agent-platform triage topology](../agent-platform/overview.md#runtime-topology) |
 | `agent-triage-digest/` | Per-user daily triage digest, invoked by EventBridge Scheduler and summing `dailyStats` through `digest-window.ts`. See [agent-platform triage](../agent-platform/overview.md#email-triage-content-first-classification-1855-1861) |
@@ -888,7 +953,7 @@ Full WAF request logging to CloudWatch Logs for forensic attribution:
 1. **All credential headers MUST be redacted** — any header that authenticates a request must not appear in logs
 2. **Body signatures block on non-AI paths** — XSS, SQLi, LFI, SSRF protections remain enforced for form posts
 3. **Label strings are exact** — wrong label name silently disables that signature everywhere, so test pins verbatim strings from `aws wafv2 describe-managed-rule-group`
-4. **Every `_BODY` rule is listed** — AWS can add a body rule to a managed group. `BODY_SIGNATURE_RULES` and the test's `MANAGED_BODY_RULES` must both grow, or the new rule blocks AI bodies again. Re-check the groups with `describe-managed-rule-group` when a new 403 appears on `/api/agent/*` or `/api/nexus/chat`.
+4. **Every managed `_BODY` rule is listed** — AWS can add a body rule to a managed group. Every such rule must appear in `BODY_SIGNATURE_RULES` (re-blocked rules) or in `ALWAYS_COUNTED_CORE_RULES` (the two count-only Core rules, `SizeRestrictions_BODY` and `GenericRFI_BODY`), and in the test's `MANAGED_BODY_RULES`. The test checks that `MANAGED_BODY_RULES` matches the COUNT overrides on the managed groups. Without the new entry, the new rule can block AI bodies again. Re-check the groups with `describe-managed-rule-group` when a new 403 appears on `/api/agent/*` or `/api/nexus/chat`.
 
 **Focused Tests**: `/infra/test/frontend-waf-body-signatures.test.ts` — 7 tests validating rule configuration, AI path exemptions, credential header redaction, and label names
 
@@ -897,6 +962,17 @@ Full WAF request logging to CloudWatch Logs for forensic attribution:
 ---
 
 ## Deployment Safety
+
+### Synthesize Before Deploying
+
+**Rule:** run `cdk synth` before any `cdk deploy`, so template errors surface before anything reaches AWS. The CI job "Validate CDK Infrastructure" does the same with `bunx cdk synth --all --no-lookups` (with dummy account and region values), so a synth failure there also blocks deployment.
+
+```bash
+cd infra && bunx cdk synth AIStudio-FrontendStack-ECS-Dev   # one stack
+cd infra && bunx cdk synth --all                            # every stack
+```
+
+Synthesis does not prove a stack will deploy. Some resource cycles and alarm-namespace errors pass synth and fail only in CloudFormation; `/infra/test/agent-platform-resource-cycles.test.ts` and the namespace check in `/infra/test/agent-alarm-delivery.test.ts` (see [Alarm Delivery](#alarm-delivery)) cover those classes.
 
 ### Pre-Deployment Checklist
 
@@ -947,9 +1023,11 @@ Infrastructure uses Jest with @swc/jest transformer (migrated from ts-jest for T
 **Execution**:
 
 ```bash
-cd infra && bun test                    # Run all infrastructure tests (serial)
-cd infra && bun test --testPathPattern=atrium-sandbox-csp  # Run specific test file
+cd infra && bun run test                # Run all infrastructure Jest suites (serial, --runInBand)
+cd infra && bunx jest --silent test/atrium-sandbox-csp.test.ts  # Run one suite
 ```
+
+`bun test` is Bun's own runner and does not load the Jest configuration, so use `bun run test` for the infra suites.
 
 **Serial execution required**: Infrastructure tests must run with `--runInBand` (enforced by jest.config.js) because concurrent workers deadlocking on CDK Lambda asset staging. The serial run completes 58 suites / 543 tests in ~95s.
 
@@ -967,9 +1045,10 @@ AI Studio uses GitHub Actions for continuous integration and deployment. Non-tri
 
 | Workflow | Reusable Source | Purpose |
 |----------|-----------------|---------|
-| `claude-code-review.yml` | `PSD401/.github/.github/workflows/reusable-claude-review.yml@1aa5f5351a78b15f5c71668037f5d35b9613ae41` (v1.0.0) | AI-assisted PR review |
-| `openwiki-update.yml` | `PSD401/.github/.github/workflows/reusable-openwiki.yml@1aa5f5351a78b15f5c71668037f5d35b9613ae41` (v1.0.0) | Automated documentation regeneration |
-| `psd-ci.yml` | `PSD401/.github/.github/workflows/reusable-psd-ci.yml@1aa5f5351a78b15f5c71668037f5d35b9613ae41` (v1.0.0) | Org-standard CI gate (check `psd-ci / psd-ci`) |
+| `claude-code-review.yml` | `PSD401/.github/.github/workflows/reusable-claude-review.yml@bf041d7e251023502d143a5af3b19bdf449ac65c` (v1.22.4) | AI-assisted PR review |
+| `openwiki-update.yml` | `PSD401/.github/.github/workflows/reusable-openwiki.yml@bf041d7e251023502d143a5af3b19bdf449ac65c` (v1.22.4) | Automated documentation regeneration |
+| `psd-ci.yml` | `PSD401/.github/.github/workflows/reusable-psd-ci.yml@bf041d7e251023502d143a5af3b19bdf449ac65c` (v1.22.4) | Org-standard CI gate (check `psd-ci / psd-ci`) |
+| `security-scan.yml` | `PSD401/.github/.github/workflows/reusable-security-scan.yml@bf041d7e251023502d143a5af3b19bdf449ac65c` (v1.22.4) | Org-standard security scan |
 
 The `psd-ci.yml` caller passes no secrets and sets `build-command` to empty, so the gate runs install, lint, typecheck, and `test:ci` without `next build` or `AUTH_*` environment. Its install command mirrors the root install plus the `infra/lambdas/agent-router` and `infra/lambdas/agent-cron` installs, because those Lambdas resolve AWS SDK dependencies from their own `package.json`; a root-only install fails typecheck. The Postgres-backed suites and the production auth build remain in `ci.yml`. The Claude review caller passes only the one secret the reusable workflow reads, `BEDROCK_API_KEY`, by name instead of `secrets: inherit`, so the review job does not receive every other org and repo secret. The `claude-review` job is skipped when the PR author is `dependabot[bot]` (`github.event.pull_request.user.login`, not `github.actor`, so a maintainer who reopens or pushes to a Dependabot PR does not change the gate; Dependabot cannot grant `id-token: write` to the reusable), so a sibling job `claude-review-dependabot` with the same check name runs only for Dependabot, with empty `permissions` and no secrets, and calls the no-op skip reusable. A skipped job alone reports only `claude-review` and would never satisfy the required `claude-review / claude-review` check on production rulesets. The OpenWiki caller follows the same rule with two named secrets: `BEDROCK_API_KEY` for the model and `PSD_AUTOMATION_APP_PRIVATE_KEY` for the psd-automation GitHub App that opens and merges the docs PR. Keep new callers on explicit secret names; pass only the secrets the reusable workflow actually reads.
 
@@ -977,7 +1056,7 @@ The `psd-ci.yml` caller passes no secrets and sets `build-command` to empty, so 
 
 Recent workflow changes establish conventions to follow when editing or adding workflows:
 
-- **Pin every `uses:` reference to a commit SHA.** Every live `uses:` line in `.github/workflows/` (first-party actions, third-party actions, and the org reusable workflows) is a full 40-character SHA with the release as a trailing comment, for example `actions/checkout@3d3c42e5…  # v7.0.1`. The org reusable callers (`psd-ci.yml`, `claude-code-review.yml`, `security-scan.yml`, `openwiki-update.yml`) are pinned to the `PSD401/.github` v1.0.0 SHA rather than `@main`, so an org-side fix reaches this repository only when that pin is bumped in every caller. The earlier `@main` exception with zizmor ignores has been removed. A commented-out example (`codecov/codecov-action@v3` in `ci.yml`) is the only tag left. The eval-harness contract test `EvalAutomationContractTests` in `infra/agent-image/test_eval_summary.py` checks that the eval workflows' checkout is SHA-pinned and checks out `dev`, so keep those lines in the expected shape when editing them.
+- **Pin every `uses:` reference to a commit SHA.** Every live `uses:` line in `.github/workflows/` (first-party actions, third-party actions, and the org reusable workflows) is a full 40-character SHA with the release as a trailing comment, for example `actions/checkout@3d3c42e5…  # v7.0.1`. The org reusable callers (`psd-ci.yml`, `claude-code-review.yml`, `security-scan.yml`, `openwiki-update.yml`) are pinned to the `PSD401/.github` v1.22.4 SHA (`bf041d7e…`) rather than `@main`, so an org-side fix reaches this repository only when that pin is bumped in every caller. The earlier `@main` exception with zizmor ignores has been removed. A commented-out example (`codecov/codecov-action@v3` in `ci.yml`) is the only tag left. The eval-harness contract test `EvalAutomationContractTests` in `infra/agent-image/test_eval_summary.py` checks that the eval workflows' checkout is SHA-pinned and checks out `dev`, so keep those lines in the expected shape when editing them.
 - **Pass expressions to scripts through `env:`, not inline interpolation.** `sdk-version-guard.yml` previously interpolated `${{ steps.version-check.outputs.* }}` and `${{ github.base_ref }}` directly into `run:` and `script:` bodies, which is a template-injection risk. The steps now declare those values in a step-level `env:` block and read them as shell variables or `process.env`. Use the same pattern for any new step that handles branch names, PR fields, or step outputs.
 - **Secret scanning uses a reviewed baseline.** The root `.gitleaksignore` lists fingerprints of reviewed historical findings (documentation placeholders, test fixtures, and one SQL column name). Its header states that anything not listed still fails `security-scan.yml`. Do not add fingerprints for new code to make a scan pass; fix the finding or review it explicitly.
 
@@ -1006,13 +1085,15 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: PSD401/.github/.github/workflows/reusable-openwiki.yml@1aa5f5351a78b15f5c71668037f5d35b9613ae41 # v1.0.0
+    uses: PSD401/.github/.github/workflows/reusable-openwiki.yml@bf041d7e251023502d143a5af3b19bdf449ac65c # v1.22.4
     with:
       base_branch: dev
     secrets:
       BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
       PSD_AUTOMATION_APP_PRIVATE_KEY: ${{ secrets.PSD_AUTOMATION_APP_PRIVATE_KEY }}
 ```
+
+The OpenWiki caller grants `contents: write` and `pull-requests: write` because the reusable declares those scopes, even though repository writes use a down-scoped App token (see the comment in `openwiki-update.yml`).
 
 Benefits:
 - Single source of truth for workflow logic
@@ -1023,18 +1104,17 @@ Benefits:
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `ci.yml` | Push and PR to main/dev | Lint, typecheck, tests; separate `Document Processor v2` job runs `npm ci`, build, test, and `npm audit --omit=dev` in `/infra/lambdas/document-processor-v2` (see [Document Processor v2](#document-processor-v2)) |
-| `claude-code-review.yml` | PR opened/ready | AI-assisted code review |
+| `ci.yml` | Pull requests to main and dev (no push trigger) | Lint, typecheck, tests; separate `Document Processor v2` job runs `npm ci`, build, test, and `npm audit --omit=dev` in `/infra/lambdas/document-processor-v2` (see [Document Processor v2](#document-processor-v2)) |
+| `claude-code-review.yml` | PR opened, synchronized, ready for review, or reopened | AI-assisted code review; Dependabot-authored PRs get a no-op `claude-review` check instead |
 | `claude.yml` | Issue and PR comments, issue opened/assigned, PR review submitted | Interactive Claude assistant triggered from GitHub events |
-| `claude-dispatch.yml` | `repository_dispatch` (`claude-dispatch`) | Claude run started by an external dispatch event |
 | `sdk-version-guard.yml` | PRs touching `package.json`, `bun.lock`, or `lib/streaming/**`; weekly schedule; manual | SDK version guard for streaming changes |
-| `openwiki-update.yml` | Push to dev (excluding openwiki/**), weekly schedule, manual | Regenerate OpenWiki docs; passes only `BEDROCK_API_KEY` and `PSD_AUTOMATION_APP_PRIVATE_KEY` by name |
+| `openwiki-update.yml` | Push to dev (excluding openwiki/**), weekly schedule (Mondays 08:00 UTC), manual | Regenerate OpenWiki docs; passes only `BEDROCK_API_KEY` and `PSD_AUTOMATION_APP_PRIVATE_KEY` by name |
 | `agent-eval-nightly.yml` | Manual dispatch only (nightly schedule removed 2026-10-07) | Agent skill evaluation baseline (55 regression and capability tasks) |
 | `agent-eval-l2.yml` | Manual dispatch only (weekly schedule removed 2026-10-07) | Live-dev fixture-drift eval run |
 | `agent-eval-upstream-inventory.yml` | PRs and pushes to main/dev touching the agent image, eval coverage, or upstream inventory files; weekly schedule; manual | Upstream skill inventory and eval coverage check |
 | `security-scan.yml` | PRs, push to dev, weekly schedule (Mondays 09:00 UTC), manual | Calls the org reusable security scan |
 | `codeql.yml` | Push and PR to main/dev, weekly schedule | Security analysis |
-| `psd-ci.yml` | Every pull request and pushes to `dev` | Org-standard `psd-ci / psd-ci` gate calling the reusable `reusable-psd-ci.yml` pinned at `1aa5f535` (v1.0.0) (install, lint, typecheck, `test:ci`; no build, no secrets) |
+| `psd-ci.yml` | Pull requests (`pull_request` only) | Org-standard `psd-ci / psd-ci` gate calling the reusable `reusable-psd-ci.yml` pinned at `bf041d7e` (v1.22.4) (install, lint, typecheck, `test:ci`; no build, no secrets) |
 
 ---
 
@@ -1043,7 +1123,7 @@ Benefits:
 | File/Directory | Purpose |
 |----------------|---------|
 | `/infra/bin/infra.ts` | CDK app entrypoint |
-| `/infra/lib/stacks/` | Stack definitions |
+| `/infra/lib/*-stack.ts` | Stack definitions (`frontend-stack-ecs.ts`, `processing-stack.ts`, `agent-platform-stack.ts`, `database-stack.ts`, and others; `/infra/lib/stacks/` holds only example and v2 variants) |
 | `/infra/lib/constructs/` | Reusable patterns |
 | `/infra/database/` | Migrations |
 | `/infra/lambdas/` | Lambda function code |

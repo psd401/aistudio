@@ -33,6 +33,39 @@ openwiki:
   validation_commands:
     - cd infra/lambdas/agent-cron && bun test schedule-failure-notice.test.ts failure-streak-query.test.ts deferred-delivery-run.test.ts promoted-failure-notice.test.ts
     - bun run test:smoke:schedule-failure-streak
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-2079e91359f13e31412303b8
+    resource: repo://infra/agent-image/skills/psd-schedules/list.js
+  - id: openwiki-source-ba7d89b42cfb420cfffb1a74
+    resource: repo://infra/database/schema/188-agent-schedule-owner-notified.sql
+  - id: openwiki-source-a25a7844edb7706eacee6dfd
+    resource: repo://infra/lambdas/agent-cron/index.ts
+  - id: openwiki-source-708e100872d63695a4a544f1
+    resource: repo://infra/lambdas/agent-cron/job-monitor.ts
+  - id: openwiki-source-df3cb5bc4ebff2d409b09477
+    resource: repo://infra/lambdas/agent-cron/run-telemetry.ts
+  - id: openwiki-source-cfdc1a175ab90302c741fbc1
+    resource: repo://infra/lambdas/agent-cron/schedule-failure-notice.ts
+  - id: openwiki-source-160f379d4ffe09d91a691f0b
+    resource: repo://infra/lambdas/agent-router/index.ts
+  - id: openwiki-source-003c8a4d691b8a090a528df1
+    resource: repo://infra/lib/agent-platform-stack.ts
+  - id: openwiki-source-3304ab5040e40ee8d28cb21e
+    resource: repo://lib/agent-schedules/run-reader.ts
+  - id: openwiki-source-d19e2bb62378fa01b89e264e
+    resource: repo://lib/agent-schedules/service.ts
+  - id: openwiki-source-8a1c237140d40b00c9a68fd4
+    resource: repo://lib/db/schema/tables/agent-scheduled-runs.ts
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+  - id: openwiki-source-866791f3b3b86cb233a0d914
+    resource: repo://tests/smoke/agent-schedule-failure-streak.smoke.ts
+  - id: openwiki-source-551c9cfaae1c0ebe659b324b
+    resource: repo://tests/unit/agent-schedule-failing-threshold.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Schedule Failure Streaks and Owner Notices
@@ -127,13 +160,15 @@ A PSD Public Records token failure is a third reason, `prr-credential`, with the
 
 ### Where the notice is raised
 
-`notifyOwnerIfScheduleFailing` in `infra/lambdas/agent-cron/index.ts` is called from three direct-path sites:
+`notifyOwnerIfScheduleFailing` in `infra/lambdas/agent-cron/index.ts` is the single notifier. It is called from these sites:
 
 - `recordScheduledCompletion`, for an `error` result.
 - `recordScheduledDeferral`, for a `deferred` run.
 - The both-failed branch of `deliverScheduledResultWithDependencies`, where the primary post failed and the durable enqueue also failed.
+- `recordScheduleGuardFailure`, for a guard failure in the owner-missed allowlist described below.
+- The promoted-run supervisor and the delayed-promotion reconciliation handler (see the next paragraph).
 
-Promoted runs have no direct context. `monitorStoppedJob` in `infra/lambdas/agent-cron/job-monitor.ts` calls `tellOwnerIfPossible` after it writes the terminal row, and it takes the owner's DM space and workspace prefix from the job payload. `scheduledJobNoticeTarget` validates the space name against `spaces/<id>` and skips any payload marked `isDM: false`. A reconciliation message carries the same two fields, and an older message without them still records the run and skips only the notice.
+Promoted runs have no direct context. `monitorStoppedJob` in `infra/lambdas/agent-cron/job-monitor.ts` calls `tellOwnerIfPossible` after it writes the terminal row, and it takes the owner's DM space and workspace prefix from the job payload. `scheduledJobNoticeTarget` validates the space name against `spaces/<id>` and skips any payload marked `isDM: false`. The delayed-promotion reconciliation handler in `index.ts` notifies in the same way when it terminalizes an ambiguous promoted run, using the DM space carried on its message. A reconciliation message or payload without those fields still records the run and skips only the notice.
 
 Guard failures before execution notify only when the owner missed the run. `OWNER_MISSED_GUARD_PHASES` is an allowlist: `fire-config`, `fire-acquire`, `fire-begin`, `lock-config`, `lock-acquire`, and `lock-contention`. Duplicate invocations (`fire-in-progress`, `fire-executing`, `fire-completed`) and `lock-renew` are excluded, because another invocation may still deliver or the turn was already running. `fire-completion` never reaches this path, because it fires after delivery.
 
@@ -185,7 +220,7 @@ Deployment order matters for this envelope. `infra/lib/agent-platform-stack.ts` 
 
 ## Change guidance
 
-- **Changing a status or a streak rule.** Update `STREAK_DECIDING_STATUSES` and `FAILED_STATUSES` in `run-telemetry.ts`, and the matching `STREAK_DECIDING_STATUSES` in `run-reader.ts`. Both readers and the partial index in migration 188 must agree, so change the migration with them. Run the streak smoke test against PostgreSQL. Unit tests check only the SQL text.
+- **Changing a status or a streak rule.** The status sets, the streak SQL, and the partial index in migration 188 must move together. Update `STREAK_DECIDING_STATUSES` and `FAILED_STATUSES` in `run-telemetry.ts`, and the matching `STREAK_DECIDING_STATUSES` and `FAILED_RUN_STATUSES` in `run-reader.ts`, then change the migration's `WHERE status IN (...)` predicate to match. Run `bun run test:smoke:schedule-failure-streak` against PostgreSQL. Unit tests check only the SQL text.
 - **Changing notice wording or thresholds.** Edit `schedule-failure-notice.ts`, and keep `FAILING_SCHEDULE_THRESHOLD` equal to `NOTICE_THRESHOLD`.
 - **Changing the router settlement.** The envelope and its strict parsers are in `infra/lambdas/agent-router/index.ts`. Keep the delivery envelope's key allowlist, `DEFERRED_CHAT_ENVELOPE_KEYS`, in step with what the cron sends, and mind the deploy order above.
 - **Non-goals.** This path does not retry schedules, change a schedule's configuration, or decide whether a run should happen. The owner is told, and the owner or the agent decides what to change.

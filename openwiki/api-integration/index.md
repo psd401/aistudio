@@ -1,3 +1,3 @@
 # Files
 
-- [API Platform & Integrations](overview.md) - REST API v1 with OpenAPI spec, OAuth2/OIDC provider, MCP tools, and scoped API keys for external integrations with K-12 AI platform.
+- [API Integration: REST v1, OAuth2/OIDC, MCP, Scopes](overview.md)

@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:44130c70fe27bc40359a9debb89318a013cbb7e65805de5c8cf71c5f9fa27fcc",
+  "claims": [
+    {
+      "id": "claim_42df8e61dcbf4ef58322d84e4dc32a06",
+      "statement": "The github-execute POST route admits three invocation modes (owner, scheduled, email-task) via verifyAgentInvocationContext and selects the validator from the verified context.mode, never from the request body.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/github-execute/route.ts",
+          "version": "repo-file-v1:sha256:d88245ed792a5ca6126d91ae0cfdad2550cdddfff5e5920de1f1a9b861458f45"
+        }
+      ]
+    },
+    {
+      "id": "claim_2cec3d6bdcc646f2a58f1032010581ba",
+      "statement": "Command validation in the github-execute route runs before the owner's github_pat is read from Secrets Manager, so a refused command (400) performs no credential read and no gh execution.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/github-execute/route.ts",
+          "version": "repo-file-v1:sha256:d88245ed792a5ca6126d91ae0cfdad2550cdddfff5e5920de1f1a9b861458f45"
+        },
+        {
+          "resource": "repo://tests/unit/agent-email-task-route.test.ts",
+          "version": "repo-file-v1:sha256:8e4b8925b544ef8cd699211daecc1c95356f22048381d3637eb26f56d4ff2cb2"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e342b1cda414870a99b90faeb29f757",
+      "statement": "The base COMMAND_POLICIES map is an explicit per-operation argv schema keyed by \"<noun> <verb>\" with valueFlags, booleanFlags, maxPositionals and requireRepo; unknown commands and unknown flags are refused, and there is no raw gh api, argument forwarding, or file-reading flag.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_99cae6e9db26449384de3a6791295d47",
+      "statement": "Repo-scoped GitHub commands in COMMAND_POLICIES require an explicit --repo (or -R) value in owner/name form, while repo list and the search commands do not require it.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_749f635236ea4bb08cdf0e5b4e75d270",
+      "statement": "validateArgumentEnvelope limits a GitHub command to 2 to 100 arguments, 100,000 characters per argument, and 300,000 characters total, and allows tab, line feed and carriage return inside values while rejecting other C0 control characters and DEL.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_3fe1c1b7c7f145e695fb228113751a2e",
+      "statement": "READ_ONLY_GITHUB_COMMANDS is an explicit allowlist of 23 base-policy operations (auth status, issue list/status/view, pr checks/diff/list/status/view, release list/view, repo list/view, run list/view/watch, search code/commits/issues/prs/repos, workflow list/view); a write added to COMMAND_POLICIES stays blocked for scheduled runs until it is listed there.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_69cf2e4e820044db801add712c11d452",
+      "statement": "validateScheduledGitHubCommand applies the full base validateGitHubCommand first, then refuses any command not in READ_ONLY_GITHUB_COMMANDS with the message \"Scheduled runs may only read from GitHub; <command> is a write\", so the scheduled check can only narrow the base policy.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        },
+        {
+          "resource": "repo://tests/unit/lib/agent-github/command-executor.test.ts",
+          "version": "repo-file-v1:sha256:09ef2655c6074ed6a3c62701069efb56c219b0f18aa62c7a54af6c3e4a0c18a9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f5dd8733a90473faab03e01188e2a4b",
+      "statement": "validateEmailTaskGitHubCommand applies the base policy and then admits only issue create, with positional arguments refused and flags restricted to -R/--repo, --title, --body and --label.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_47feb0772cd44997af59382a90deab85",
+      "statement": "executeGitHubCommand runs gh in an isolated environment: a private 0700 temporary directory used as HOME and GH_CONFIG_DIR, GH_TOKEN passed only in the child environment, non-interactive pagers, editors and browsers disabled, a fixed PATH, a 60-second timeout and a 1 MiB output cap, with the directory removed afterwards.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_416673dd94b747719c4be0db279fc3f4",
+      "statement": "The owner's GitHub token is redacted from gh stdout, stderr and error text, along with GitHub token-shaped strings (gh[opusr]_ and github_pat_ prefixes) and bearer authorization headers.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-github/command-executor.ts",
+          "version": "repo-file-v1:sha256:bf7498ac71443baa153aaaa0fc4767b8f83a8829d6f4ddbb8e391237af2446be"
+        }
+      ]
+    },
+    {
+      "id": "claim_089615c994014228b1f50fa675927e3e",
+      "statement": "The github-execute route reads the owner's token from psd-agent-creds/{ENVIRONMENT}/user/{ownerEmail}/github_pat (ENVIRONMENT defaulting to dev), returns 404 when no token is configured, and returns a generic 502 GitHub operation failed when gh execution fails.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/github-execute/route.ts",
+          "version": "repo-file-v1:sha256:d88245ed792a5ca6126d91ae0cfdad2550cdddfff5e5920de1f1a9b861458f45"
+        }
+      ]
+    },
+    {
+      "id": "claim_3668710aa3b548e8840ee45529bf5b0e",
+      "statement": "The psd-github skill never holds a GitHub token: the gh wrapper calls the shared github-cli.js helper, which posts only the argv to /api/agent/github-execute via agent-broker.js, and the helper exits with status 2 on a 400 response.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/agent-broker.js",
+          "version": "repo-file-v1:sha256:9e6365d1b768ba2b8bc5ab57919d700a3b2cdb2b27a824f3013c28a13cae87ad"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/github-cli.js",
+          "version": "repo-file-v1:sha256:c41b2c137b81f5e0546161c605c944bd9bf8c07f7f1fabfdf17ac0068131c0ad"
+        }
+      ]
+    },
+    {
+      "id": "claim_683b6d5a128d4821bfc08e3d71d0b643",
+      "statement": "/api/agent/github-execute is on the agent image broker route allowlist in mantle_proxy.py (ALLOWED_AGENT_BROKER_ROUTES) and in the skill-side agent-broker.js allowlist.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/mantle_proxy.py",
+          "version": "repo-file-v1:sha256:235744d4071fe1e33975f1ed30a8f01bf22832bfb2cd3d0cd92949ae7623d84f"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/agent-broker.js",
+          "version": "repo-file-v1:sha256:9e6365d1b768ba2b8bc5ab57919d700a3b2cdb2b27a824f3013c28a13cae87ad"
+        }
+      ]
+    },
+    {
+      "id": "claim_254434b5a3d54aca87577047513ceeec",
+      "statement": "The psd-github SKILL.md does not mention the scheduled read-only restriction, and its statement that the wrapper hydrates gh auth to disk is stale because the wrapper's hydrate_github_auth is a compatibility no-op and the web broker derives the credential.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py",
+          "version": "repo-file-v1:sha256:622902faff0eadb238052c5924fd1fed767e66119edc58d7b4e19c6dfa904bfd"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-github/SKILL.md",
+          "version": "repo-file-v1:sha256:6e014be82a8ee2167b8f79478a48fc83eb14f2a9ce73a3dec5a5c95cbb8378e0"
+        }
+      ]
+    },
+    {
+      "id": "claim_403e24c3907a4d1694cfd62a27226177",
+      "statement": "Focused tests cover the GitHub broker policy: the scheduled policy suite allows each listed read, refuses each write with the scheduled message, and still applies the base policy first (pr merge is refused as not allowed); the email-task route test checks that a scheduled pr review --approve returns 400 without a secret read or execution and that a scheduled pr list returns 200.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/agent-email-task-route.test.ts",
+          "version": "repo-file-v1:sha256:8e4b8925b544ef8cd699211daecc1c95356f22048381d3637eb26f56d4ff2cb2"
+        },
+        {
+          "resource": "repo://tests/unit/lib/agent-github/command-executor.test.ts",
+          "version": "repo-file-v1:sha256:09ef2655c6074ed6a3c62701069efb56c219b0f18aa62c7a54af6c3e4a0c18a9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

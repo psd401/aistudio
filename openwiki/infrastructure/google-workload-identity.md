@@ -48,6 +48,45 @@ openwiki:
     - cd infra/lambdas/agent-router && bun test google-chat-wif.test.ts
     - bun run test:lambda:group-sync
     - bunx jest --silent tests/unit/lib/ai/google-provider.test.ts tests/unit/lib/ai/provider-factory-google.test.ts tests/unit/lib/ai/google-vertex-wif.test.ts tests/unit/lib/ai/gemini-deep-research-service.test.ts
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-a25a7844edb7706eacee6dfd
+    resource: repo://infra/lambdas/agent-cron/index.ts
+  - id: openwiki-source-8d4cb97b1803705370c6cbad
+    resource: repo://infra/lambdas/agent-router/google-chat-wif.ts
+  - id: openwiki-source-160f379d4ffe09d91a691f0b
+    resource: repo://infra/lambdas/agent-router/index.ts
+  - id: openwiki-source-3ce98076bf897729c023981e
+    resource: repo://infra/lambdas/group-sync/config.ts
+  - id: openwiki-source-3113d3e51b632da172325459
+    resource: repo://infra/lambdas/group-sync/directory-auth.ts
+  - id: openwiki-source-4d6937ea85d328f4a9972422
+    resource: repo://infra/lambdas/group-sync/index.ts
+  - id: openwiki-source-3955397c375e3d9fd8c1d021
+    resource: repo://infra/lambdas/shared/google-chat-wif.ts
+  - id: openwiki-source-003c8a4d691b8a090a528df1
+    resource: repo://infra/lib/agent-platform-stack.ts
+  - id: openwiki-source-a8a90baf626ce349e826ab89
+    resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-1661375308da3859cd5c552d
+    resource: repo://infra/lib/processing-stack.ts
+  - id: openwiki-source-23d39841f56fff6d228688e7
+    resource: repo://infra/test/agent-google-chat-wif.test.ts
+  - id: openwiki-source-6c41fb79d0cce6e67e86812e
+    resource: repo://lib/ai/gemini-deep-research-service.ts
+  - id: openwiki-source-a810a8f4525302ced88d79b2
+    resource: repo://lib/ai/google-provider.ts
+  - id: openwiki-source-c5b809c1abd7c5916c90ca21
+    resource: repo://lib/ai/google-vertex-wif.ts
+  - id: openwiki-source-55e3311aaabc7b9f142c949e
+    resource: repo://tests/unit/google-chat-wif-mirrors.test.ts
+  - id: openwiki-source-58421ee2d093763c4086529f
+    resource: repo://tests/unit/lib/ai/gemini-deep-research-service.test.ts
+  - id: openwiki-source-6d01dd579365ffc7b3e9503b
+    resource: repo://tests/unit/lib/ai/google-provider.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
 # Keyless Google Auth (Workload Identity Federation)
@@ -60,7 +99,7 @@ The Google side (the `chat-app` and `directory-reader` providers in the `aws-age
 
 | Consumer | Helper | Google identity | Scope | Configured by |
 |---|---|---|---|---|
-| Chat posting: router, cron, triage poll and digest Lambdas, and the job-runner task | `createGoogleChatWifAuth()` (copied into each Lambda) | Chat app service account for the environment | `https://www.googleapis.com/auth/chat.bot` | `googleChatAuthEnvironment()` in `infra/lib/agent-platform-stack.ts` |
+| Chat posting: router, cron, triage poll and digest Lambdas | `createGoogleChatWifAuth()` (copied into each Lambda) | Chat app service account for the environment | `https://www.googleapis.com/auth/chat.bot` | `googleChatAuthEnvironment()` in `infra/lib/agent-platform-stack.ts` |
 | Directory membership reads: `group-sync` Lambda | `createDirectoryAuth()` in `infra/lambdas/group-sync/directory-auth.ts` | Shared `directory-groups-reader` service account (no key, no domain-wide delegation) | `https://www.googleapis.com/auth/cloud-identity.groups.readonly` | `GOOGLE_DIRECTORY_WIF_AUDIENCE` and `GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL` in `infra/lib/processing-stack.ts` |
 | Every Gemini call on the web tier: chat, image, native tools, voice Live, Deep Research (Vertex AI) | `getGoogleGenAIOptions()` and `createGoogleModelProvider()` in `lib/ai/google-provider.ts`, which call `readVertexWifConfig()` and `getVertexWifAuthClient()` in `lib/ai/google-vertex-wif.ts` | `aistudio-vertex` service account in the environment's `psd-aistudio-{env}` project | `https://www.googleapis.com/auth/cloud-platform` | `GOOGLE_VERTEX_*` variables in `infra/lib/constructs/ecs-service.ts` |
 
@@ -88,7 +127,7 @@ sequenceDiagram
 
 ### Mirrored Helper
 
-`createGoogleChatWifAuth()` builds a `chatPkg.auth.AwsClient` from `GOOGLE_CHAT_WIF_AUDIENCE` and `GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL`. It throws when the client is built, on first use, if either variable or the AWS region is missing, so a misconfigured Lambda fails before it sends a message. The canonical file is `infra/lambdas/shared/google-chat-wif.ts`. The Lambda build contexts are isolated, so the same file is copied byte-for-byte into `agent-router`, `agent-cron`, `agent-triage-poll`, and `agent-triage-digest`.
+`createGoogleChatWifAuth()` builds a `chatPkg.auth.AwsClient` from `GOOGLE_CHAT_WIF_AUDIENCE` and `GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL`. It throws synchronously when it is called, if either variable or the AWS region is missing. Each Lambda calls it while it builds its Chat client, so a misconfigured Lambda fails before it sends a message. The canonical file is `infra/lambdas/shared/google-chat-wif.ts`. The Lambda build contexts are isolated, so the same file is copied byte-for-byte into `agent-router`, `agent-cron`, `agent-triage-poll`, and `agent-triage-digest`.
 
 **Extension rule:** edit only the shared file, then copy it to the four Lambda directories. `tests/unit/google-chat-wif-mirrors.test.ts` compares each copy to the canonical file and also checks that each `package.json` pins `@googleapis/chat` `^47.0.0`.
 
@@ -96,7 +135,7 @@ sequenceDiagram
 
 `agent-platform-stack.ts` holds the audience (the `chat-app` provider in project `1022506104054`) and a per-environment service-account map. The helper `googleChatAuthEnvironment()` returns the two variables for each Chat-posting compute unit. Staging has no entry: the function throws during synthesis, because `infra/bin/infra.ts` instantiates no staging stack and no staging Chat app exists.
 
-The stack comment lists the roles the Google provider trusts by exact name: `psd-agent-router-execution-role-{env}`, `psd-agent-cron-execution-role-{env}`, `psd-agent-triage-worker-execution-role-{env}`, `psd-agent-triage-digest-execution-role-{env}`, and `psd-agent-job-runner-task-role-{env}`. A role rename in CDK must be matched in `psd-gcp-infra` first, or Chat posts fail closed. `infra/test/agent-google-chat-wif.test.ts` asserts that no Chat key secret or `GOOGLE_CREDENTIALS_SECRET_ARN` reference remains, that the job-runner task carries the WIF configuration, and that the job-runner role has its trusted name.
+The stack comment lists the roles the Google provider trusts by exact name: `psd-agent-router-execution-role-{env}`, `psd-agent-cron-execution-role-{env}`, `psd-agent-triage-worker-execution-role-{env}`, `psd-agent-triage-digest-execution-role-{env}`, and `psd-agent-job-runner-task-role-{env}`. A role rename in CDK must be matched in `psd-gcp-infra` first, or Chat posts fail closed. The job-runner Fargate task receives the same two Chat variables and carries the trusted role name, but no source file in this repository imports `createGoogleChatWifAuth()` into the job runner; its Chat use is outside this repository's code. `infra/test/agent-google-chat-wif.test.ts` asserts that no Chat key secret or `GOOGLE_CREDENTIALS_SECRET_ARN` reference remains, that the four Lambdas and the job-runner task carry the WIF configuration, and that the job-runner role has its trusted name.
 
 ## Directory Auth and Group Sync
 
