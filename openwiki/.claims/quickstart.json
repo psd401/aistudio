@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7cec2d4b9c0b940621cfc2bb8002555f16d12075b9ab96203561c1d5519109b1",
+  "claims": [
+    {
+      "id": "claim_500ac5e661244bca95375d78a963672d",
+      "statement": "AI Studio is an open-source K-12 generative AI platform whose codebase covers Nexus chat with model routing, Assistant Architect, the Atrium content workspace, the agent platform, knowledge repositories, and the REST API v1 and OAuth2/OIDC platform.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L1-L12",
+          "version": "repo-lines-v1:sha256:08e25b0d41668ded992ba62a2b0bc1e584db0f71e7d7c25556fbf804eabd0482:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjN2Y0NDA4YTJmOTM4NjU1OGZmNGJiYjNlNDM4NTZiNTE2Y2I4NzNjOWRmNGM0MGVlY2Q5YzhlOGY3YzRlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0YjhhZmU0MWJhNmMyMTRjNGQ1MWM5NWVjMWY2NDA5Mzg3YmEzZGUwYWUwNTdhNzBiMDdhOGIyMzk3NWIxNzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NzA4YjJkYWI1NzI1YTc4ZDUxZDVmNzg5ZDZlZGU4MWNhNmFjZGNiYTE3ZWNkN2FlNDBiY2JhNTEyZjM1OWMifQ"
+        },
+        {
+          "resource": "repo://README.md#L1-L30",
+          "version": "repo-lines-v1:sha256:8d4c8241c577b16b63b3c82e360ff105a2de162d01eeb072934828dd03d0c096:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyN2M0MmZjYzJmMWZjOWUzODQ1ODQ2M2MzMDQ5ZGQ3NjMwOWEwYjg3ODE5OWZmYTFlOWY2YThmNzliMDY5ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5YTAxYzQwZWI0ZjVjMWIwNDU3ZTNkYzVlMDRjNWVlNmVhOGQwYTkxNjU5NzZhZjA0M2FlOGNhNzBlMDA5NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMxMjFiZTVjZDg0YjZhNWNhNTU5MjBlYzUxODJkYjhhY2VlYzA4NjBjODgwMjBkOTI0N2IyYmU4MmJmZDE2YzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_82fce4688c9744e0b4dfcdb7006138a3",
+      "statement": "The application is built on Next.js 16 App Router with React 19, the Vercel AI SDK v6 (`ai`), Drizzle ORM, and NextAuth v5, and the repository uses Bun as its package manager (`packageManager` is `bun@1.4.5`).",
+      "evidence": [
+        {
+          "resource": "repo://package.json#L1-L4",
+          "version": "repo-lines-v1:sha256:ba7d57539bc15ae15f7f0f1b8c9b2264718711eeffdf5a8dde7e69411657ba55:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBmYTZiN2M3YWRjMTFjZTA5OGE0YTljZjc1MmViZDg1ZGQzZTU4YWMwZjhlODA0ZDkzMjljYWY5YjRhYmZlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZkNDU2MjQ4MTY5M2QyNTQxN2NmYWVjNDI2MDgyZTMwNDcyMzZkZmRjZDQ0NzM3ODk1NTM5ZmUxNjRjNzNjZiJ9"
+        },
+        {
+          "resource": "repo://package.json#L201-L240",
+          "version": "repo-lines-v1:sha256:c4b1f3874c374abcdb990a5424f2f75ce5d5798b8093856c0221ea73833c6973:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjOTllOTE4ODY2ZDM4MzkxMzg5MzM4OTllYmY1OWNkNWMyNGRjZTIyZmUwNzlkNTU2MDViMWE4MjAwMjhjNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZjYwYmNhZmU2ZTNkOWZiNDRmOWY4OTMzZjg3ZWZhMzMxMDI0Njk2ZTBlYmViMjk1OGRmYjFlODljMTM0ZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMmNjOTEzMzUwNjZjODAxNTc1MjgzOGQxZDU1NGE4MjE4ZTkzY2NlMjNiYmMxYjI0MGI3YjI4NzMyY2YwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ZTA2YjE3ZWE1Y2Q3MWY4NjYzNzdiODcwMmZhMGFiYjk2NTFlMjdkOTliZmVmNzY5ZmY4MzZmMzg3N2EwYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5afdbd70b3d04646bb90940fa7aa43ae",
+      "statement": "Before commits, code must pass `bun run lint` and `bun run typecheck` across the entire codebase, and TypeScript code must not use `any`.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L39-L46",
+          "version": "repo-lines-v1:sha256:e4ab4eb0331b3d41601c61cef19a9e188042f7ac11cff5e35660c1b4925271ab:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmY5MzUxZDY2OGY1YWU5YmI4NWRjMTE4YWZiYmNmNWMyM2MwNTRmMDhiOWU0YjNiZDFkMDg4MDRmMzQzZmFhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjgxMTRlODkyNThiYTM1MTVmZmI3YmU2OGY4MzEzZDEzNTIxYWQxNjYwMmVjM2YzZTg0OGFhZjFhOTFlNTZlNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZmYzUwMTk4OWJlNjdjOTQ2ZDNiOGY4NDBhMDQ3YmU2NDA2ZmRlYzVmYTlhZjQ2MTRjZDQ3OGQxNmI5Nzk0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWNlNTU0MTFiZGYwNDFkMzc3YmM5ZGNlNGY0MjJhZjg1NzlkN2FiYWQxYWIyMTc3ZWE2ZmU5NTI4YTgxN2Q1OSJ9"
+        },
+        {
+          "resource": "repo://package.json#L1-L120",
+          "version": "repo-lines-v1:sha256:91a5b6d7e5073ed3723500793632a0698833d72c1b7b12350984d5e5ca2010f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhNmZiMDhmZGExYWNiOTU3YjYxMTZiZDM3ODExYTFmZTQxYTAxNjExYzA2MzFlZGJmNzg2ZDY4ODlhMjdhNTVjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1MzZhMzVjMTVhZTBjNmNjZGU1YTE5YTc3NDUwYjhlMDM1MmI3ZmE4NTJjZTdjYWRlM2RlODA4MDQ1MDc1NGI0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2MzIyMzMxOGExYjVmN2I0M2FiYjUxODQ5ZGYzOWMyZGE2YTc0YzhiMTNjYWNkMzZlODExZDhiMmRmNDc2OGM0In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_54eb80cfef8e435f9d50e90117c5f828",
+      "statement": "Migration files 001 through 005 in infra/database/schema are immutable; new migrations start at 010, and each new migration filename must be added to the migrationFiles array in infra/database/migrations.json.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L39-L48",
+          "version": "repo-lines-v1:sha256:5f6d69a74470f665027e16970a9a556c60f8af5ec996b6f424e58bb9d83efa56:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM1MWQ2NjhmNWFlOWJiODVkYzExOGFmYmJjZjVjMjNjMDU0ZjA4YjllNGIzYmQxZDA4ODA0ZjM0M2ZhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZmM1MDE5ODliZTY3Yzk0NmQzYjhmODQwYTA0N2JlNjQwNmZkZWM1ZmE5YWY0NjE0Y2Q0NzhkMTZiOTc5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzYWZiOGI2MzE0YWY4OWZkYjNkODUyMjJlMjEzNDA2ODM1YTlmMDMzMWJmYmRhMWJkMzkzMTBkYzgzMWU2NmMifQ"
+        },
+        {
+          "resource": "repo://infra/database/migrations.json#L1-L25",
+          "version": "repo-lines-v1:sha256:64978afa56e08c2bb4f2ee37ac63269f62d26dc2ad5c258d934d40433201a070:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGNhNjc1NDExNjZiMTRjOGU5NGY1ODQyZTY3MDk5ZmFiYjM2ZGIyOWU1NWI4Nzk2ZDMwMzY3MDYxMDliY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4MzQyYWUzYjkzNWMwOGE4ZjQzNDU4YjM3Yjg3NWFiNDk5Y2JmOGI3ZmIyMWUzYmJjMGM1OTA0YjFkODEzZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a8746de59534a6f9fa3cddbd86b2f47",
+      "statement": "Application code must log through `@/lib/logger` and must not call console.log or console.error; the only documented exception is CJS standalone scripts such as voice-server.js that run outside the Next.js runtime.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L39-L50",
+          "version": "repo-lines-v1:sha256:a63fbd62b64e34f3ace06d236d51c1d533742e8221dbbe7e0a86e1fa59210f77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM1MWQ2NjhmNWFlOWJiODVkYzExOGFmYmJjZjVjMjNjMDU0ZjA4YjllNGIzYmQxZDA4ODA0ZjM0M2ZhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5MDY4ZjUwZGMwNzIxODgwN2FkMDNmNzRjNTBlZGNlYjdjYWE3NTYzYzljNzQ5OTI5ZWVjZWUyOTc4OTg4NzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZmM1MDE5ODliZTY3Yzk0NmQzYjhmODQwYTA0N2JlNjQwNmZkZWM1ZmE5YWY0NjE0Y2Q0NzhkMTZiOTc5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlZjA1YTE0ZmE1YzRlN2U4MzJiOGExMjczMmRkYmE4NzJlYjQ5ODVjNTAzYzBiNDgxNmRmNjAwMDJjODZjODQifQ"
+        },
+        {
+          "resource": "repo://lib/logger.ts",
+          "version": "repo-file-v1:sha256:d0b74adcdd36039ffb75882cc660a0aee9a7f17ff85ae604bdc9026450ab38e2"
+        }
+      ]
+    },
+    {
+      "id": "claim_94d4f0e1ddaa4c58972dcc36cb2ae5c3",
+      "statement": "Pull requests must target the `dev` branch, not `main`; the CI workflow runs on pull requests to both branches.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L1-L10",
+          "version": "repo-lines-v1:sha256:4fa34d7726b6ff3fe5463281c3f2058c47213f7c92934af0b6fdba693760612c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwN2IzNmMzMGFlMTBiMDQ5NWRhMzk5MTU5ODY1Yjk2NjRiNzkwZjM2NjFiZTViYjgxMDg1NDExYjc0MzU1OTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmN2UzZWU3Yjg5OGI5NTc2OGNlN2QxODdkNzM0OTVkMTY1ZTAyNDBlNDUyNjNmOWY0YTdjMWViNzQ1ZDZjZDkifQ"
+        },
+        {
+          "resource": "repo://AGENTS.md#L39-L52",
+          "version": "repo-lines-v1:sha256:330aeaf5e83b6a67576c6759687639471941fac2fe9ef169d5b0e1a3f1f08935:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM1MWQ2NjhmNWFlOWJiODVkYzExOGFmYmJjZjVjMjNjMDU0ZjA4YjllNGIzYmQxZDA4ODA0ZjM0M2ZhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YzBkMDU5Zjk2ODMxN2E1ZTRlYjgwNzUzOTIzOGZiZGRhZTIwZDA4YjNiY2VmMWQyYjliZWU2ZjkzNDQxZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZmM1MDE5ODliZTY3Yzk0NmQzYjhmODQwYTA0N2JlNjQwNmZkZWM1ZmE5YWY0NjE0Y2Q0NzhkMTZiOTc5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNTBhZGEzNjQ3MGIyYTE4NTM2NTRjMzliYzRkMDBlYmZiNDk0MzY3YzVhNmQ2ZGIwNmQ4MWRkMWM4ODc2NTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0be9d99e184c4ebca4c2cf2b669d43f4",
+      "statement": "Changes to Nexus conversation code require reading docs/features/nexus-conversation-architecture.md first, because its repository bindings, readiness gates, and tool scoping have subtle invariants.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L39-L54",
+          "version": "repo-lines-v1:sha256:e0751312326b0660ea4e50f25dcb7c142c3dd870bed28a291a97d85570db016f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM1MWQ2NjhmNWFlOWJiODVkYzExOGFmYmJjZjVjMjNjMDU0ZjA4YjllNGIzYmQxZDA4ODA0ZjM0M2ZhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4ZWQwY2Y1MzMwYzJkOTgwOWRiYWU0MDIzN2M3OWNmYTk1M2U0YTIzZDU2ZGM0Nzk1N2Y5NWU3ZTdlMDE0NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZmM1MDE5ODliZTY3Yzk0NmQzYjhmODQwYTA0N2JlNjQwNmZkZWM1ZmE5YWY0NjE0Y2Q0NzhkMTZiOTc5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNzA4NzQ4NjFmNWU5ZWJlYTFkZTEwMmJiODg4ZDk3Mjk2MWE2YWVlZWVmMmRkYjcyOGRhOTU4OTk1YmQzYmMifQ"
+        },
+        {
+          "resource": "repo://docs/features/nexus-conversation-architecture.md",
+          "version": "repo-file-v1:sha256:1606065b955442790d59dcc1a8c97e3b9de01b8abb718ae1a5d2e552ef7d828b"
+        }
+      ]
+    },
+    {
+      "id": "claim_4695c46aba924ebd8bc76a1697db7fce",
+      "statement": "Adding or modifying /api/v1/ endpoints requires updating both docs/API/v1/openapi.yaml and docs/API/v1/context-graph.md, and new features need E2E coverage under tests/e2e, with guard specs running unauthenticated and functional specs gated by PLAYWRIGHT_AUTH_ENABLED.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L39-L60",
+          "version": "repo-lines-v1:sha256:8001e67fdf937c8ab906358b8b5b817e72b3a5531964c6b7c5f6e5084012bfe7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOTM1MWQ2NjhmNWFlOWJiODVkYzExOGFmYmJjZjVjMjNjMDU0ZjA4YjllNGIzYmQxZDA4ODA0ZjM0M2ZhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjODRjNzU2NTg2YzZiMjY3NDY2Mjk4NzYxMGNmZTM3MjI5OTY4NjhmYWNiNWQzMjk1NGFiMDdlYjYyM2U5NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI2ZmM1MDE5ODliZTY3Yzk0NmQzYjhmODQwYTA0N2JlNjQwNmZkZWM1ZmE5YWY0NjE0Y2Q0NzhkMTZiOTc5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhY2IwMjI0ZTZiM2FiYmMyOWQ4Yjk5YWJjN2RhOGI1OWU1MWNjY2ZjMTdiNjYxMTVlNGRkMGNkNjFkYTQxYzIifQ"
+        },
+        {
+          "resource": "repo://docs/API/v1/context-graph.md",
+          "version": "repo-file-v1:sha256:1703356f035581771dab382b56deed5f6ade22c13df4474acea3071b3800b89c"
+        },
+        {
+          "resource": "repo://docs/API/v1/openapi.yaml",
+          "version": "repo-file-v1:sha256:df336601ca9dcc2beb5e4d88fda9e22e89332afdaf64a880440c641b44c358a1"
+        }
+      ]
+    },
+    {
+      "id": "claim_edc23f691b194ba3a468f33c31bd154c",
+      "statement": "The openwiki/ directory is an auto-generated index that must not be hand-edited; it is refreshed by the OpenWiki update workflow, and agents should start from openwiki/quickstart.md for a structured codebase map.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/openwiki-update.yml",
+          "version": "repo-file-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f"
+        },
+        {
+          "resource": "repo://AGENTS.md#L150-L201",
+          "version": "repo-lines-v1:sha256:8b86e23743575903f79af09fa5d22e70af549187d3d79651719ffc2615e6b06d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZTRlYWQ2MGExMmRhOTViMGViYmFlZjA5M2QzMzQ5OTM3ZGE0MDk4YzU3MTY2NGE3YjM3NDYxNzc2ZDBiYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5Zjc4NzE0ODkzYWE3Nzk0MmNlYTFjNGEyZTAyMzFkYmI3ZmEyYTQxYTcwYzgxNDYwYTNjNjc1NjJkYTNhYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyYWYwOGZkMDhjYzUwMjkzNjNiYmEwNjViMGEyOGI3OGFjNTBjMWI4MjcwY2M0ODc4ZWZlNmJhN2I4YjUzMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

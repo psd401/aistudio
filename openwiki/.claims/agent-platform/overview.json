@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:bbcce80137758b2bd94be489602c4ae1879b0bd8cd05c751996c69b853999679",
+  "claims": [
+    {
+      "id": "claim_9f1cc9d6a2b24e7fbf023091ab5b34e1",
+      "statement": "The router Lambda is an SQS-triggered handler: its exported handler processes every Google Chat record concurrently and reports only failed records back as batch item failures, so successful records are not retried.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L4650-L4700",
+          "version": "repo-lines-v1:sha256:b38534fc5755e397f65f4f8bac0ea23e3d151e6d17150c066d3256b325573bef:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZDk1NTc2ZjdmZTU0NDVlOGQwMDcxNjQyMmQ3NDc3NjJmMzQ4ZjQ0MjY1NTM4MTAzYmZjNDY5MDBiMWExYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3NzYyODgxMzhlOTVhMTQ4Nzg3YzEwYTk0NmY0YWM2Zjc0NWE1NTk3YWUzODZkZmQ4NzJmMDNmZWNmMjYyZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZGI3NmVlNTczMTdlYzNlNTg4MjIwOTUzZWY3NDU2OTRiNjBiOTYxNDUzYjc2ZWQwZDI0MWVjOGQzYTc3NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYzA1MzExYWVlN2U4NzUxMDAyMTMzODRhM2E5OWUxMzczMmUyODc3ZDY5M2U0ODVmMDI5OGY5MzY5MDFmZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5575b9fe17e54fd9bbed8d9ad3c724d4",
+      "statement": "The router invokes the AgentCore runtime with a SigV4-signed POST to the bedrock-agentcore runtime invocations path, passing the owner email, a per-invocation invocation context token and request proof key, and runtime session headers.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L2280-L2345",
+          "version": "repo-lines-v1:sha256:d6d0c1c41500b9022e60702d4494d1e01e23ac1acb12eab9ea99f420b4f9d7b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MWI3ODcwYzRiMThkMjdhMTUyZTViNDhlMjM4NjI5YzAxNDQzYTQ4YTJiMGVkZWFjNjQ3NjlmNmNlNDM3ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMjYwNThlN2Q4YjIzZTQ2MDgyYTAxMzIxZGE3ZjI4NjYwODJmMDk5OTUwNjA1OWI5MjdlN2U5YzI2NTdjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMjE4MjMxYmEzZWE2MDhhMTBhNjg5OWQ2YWVhODQ3NzNjYmNkZDU1YjgyNmMwNTQ4YmVlN2NiY2VjYmIwOGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f9915c9b5314f26bca22a246da0af59",
+      "statement": "The router's Bedrock Guardrails check is observation-only: it runs ApplyGuardrail on the inbound text, logs a GUARDRAIL_DENIAL marker when the guardrail intervenes, always returns allowed, and fails open when the call errors or no guardrail ID is configured.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L1878-L1910",
+          "version": "repo-lines-v1:sha256:c5986aa853f725dfafaa89da23e65b6c74ed889f8f6a80d0e6f0ab97fbf699a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMmJhOTUyZjVkNGI0ZWQzYjY0MDdjMDViYjFiZTE2MWM2NzliZmQzZjZkMzVmODg5M2Q4MTg2ODg4YTk5NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyYjllMGVhZGViN2ViYTU0YzM0YzU2MTQ2YjhhODhkODdjZTlmNTBlYWEwYWRjMjFhNDNkMjIxMzdjNzVlNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlNDU2ZGFkZjQ2ODA5NWVhN2NhZmQ4ZjExODliZjc2ZTliMGU2YTZhZDczZDcyMjk4MjFmODc1NWYwYjc0YjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c121f7e6212748a2b23b7dc15c0a7cf2",
+      "statement": "A turn that hits its deadline or a context overflow is promoted to a background job by starting an ECS RunTask for the job runner rather than being answered inline; other error classes are not promoted.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L2729-L2745",
+          "version": "repo-lines-v1:sha256:7713a4bb1d877c23c0b89c25e88f589eafd8777c5dac0b11730592b313c594cf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4NjQwZGM4YjM3Y2Y5Yzg3NzkyOTQ5OGRiMDE5Y2Q2OTkxZTAxYTBjYzQ5NGUzYjI2MDhlZWViNTk3Y2NlZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNzg2ZDM2YjczYzc5YWMwOTUwZjE4Yjk2MGYyYTBlNDk0NzNmZGZjMjE2Y2YxYjAyN2U5NzZjYTRmMWM5YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYzU5ZDZhODU1MDJiMWRjNzlkNmNkNDUyZTExN2NjYTBkMTVmOTZiMGVlNWRhMjU3MmI3MzIwYmFkMzI3MzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmNjAxNTgxMjUwM2E1NzQyZGNmYzU0ZmVmNTRhNjM1ZjkxOTk3ZDM4MWU4ZjRhZTkzNTllYzQ1Nzg1ZmMwYTkifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/job-promotion.ts#L77-L90",
+          "version": "repo-lines-v1:sha256:a98e3e3b78fb766952856a406e002726f676fd0395d5f61eb9a36bcb5f2b514e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNzQ1NzJlZTlhMTM0ZjQzODBjN2NhMzQ1MmQ4ZWZkNjc0ZGExYTM2MDYwMDMzOTRkMDRhNzRiYzU0MjhmMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkZThhOTU1ZWZhOTY1NTM4NzlmOGNiNDIyZWExMzQ0MjFkNWJhMTFjODY1NDliZDhjYjc2YTc2MDAyN2ZjNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDM2MWI1MmRhY2QxNzExNjk0YzZhNzhlM2M2MmQ3MjVlZWE1YzFiZWIzN2JkODQzZWI3Yjk1YzMxYzc1ZjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9bddd61d4dbd4cf59c01ee6f5218f5c9",
+      "statement": "The cron Lambda is triggered per schedule by EventBridge Scheduler with a non-authoritative reference (owner, schedule id, version, scheduled time); before any invocation it reloads the authoritative schedule row from DynamoDB and validates owner, version, enabled state, and destination, and it also handles job-runner stopped events and SQS reconciliation messages.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:ca5606d135ea9ee1a362ae7de2bdaa97c71604ba127b85ba26e708dde9d7487e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Y2M2ZmNkMWNjMGNmNDUyMjg5OGQ5ZDk4MmI2MGI2NTdjZjQ2ZWQ0ZGQxMjZkMWM2OGUwY2M2ZTgzNjNkN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1YjRmNTljZDkxN2NlM2I4YjBkZGYxZjM3OTE1ZDc1YTYyNjcyNTIxOWUwZGViZmVmZDRjMmYwMWM1OTU2MTQifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts#L3020-L3050",
+          "version": "repo-lines-v1:sha256:982d493c6d5ca2129a35e7a7cf4629931c8272d7e70211713030a64fde518cb2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZDk1NTc2ZjdmZTU0NDVlOGQwMDcxNjQyMmQ3NDc3NjJmMzQ4ZjQ0MjY1NTM4MTAzYmZjNDY5MDBiMWExYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjNjgxZmFlZjBkOTExOGUzMmM2ODNjYzIxNmM4ODljYWNkNzlhMzk3N2UzYWE2MzQ2ZTdkNzllNzUwYTJhY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmMmY4NTc0YmY2NmZmODMzZjA3NWVmNmIxODAzMmI0ZDRmYmEwYThmZTFmZGNiYjIxMGZmOGEyODE5YzRjMmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlYTNiNzYwYTAwNzkzNjc5NDM3ODJlYTMxNWMwMDA0NDk0YzcwOGRiNmVjZmM0OWYxZDcwNGM3N2M5OTQzNmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a1a2645de604ac187786fb6fe92c280",
+      "statement": "The triage dispatcher does no Gmail or model work: on the poll job it enqueues one poll message per enabled user plus a sweep kick for stalled sweeps, and on the learn job one learn message per user, using dedup ids bucketed per five minutes or per day.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/dispatcher.ts#L1-L90",
+          "version": "repo-lines-v1:sha256:291b523cf154175cb5865eaff40286e200a43d02a7070fa1bbddbf3c68613a62:eyJzZWxlY3RlZExpbmVDb3VudCI6OTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0bdbf66327f546e68b749f7fbcdf95ad",
+      "statement": "The triage worker consumes the FIFO queue with one message group per user, so a user's messages are processed in order, and once a message in a group fails every later message in that group is reported as failed; it also drops work for a user whose row is missing or disabled.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/worker.ts#L1-L123",
+          "version": "repo-lines-v1:sha256:da3cca9ae7091e98ae871372f5c7ec2617d443d5be3e109bbe8252dd5ec73cdb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_17c8db7144c94c9c889d70c0d53d6ad4",
+      "statement": "Email-triage task creation invokes the AgentCore runtime with source email-triage-task and an invocation context, and it fails fast when the user's MEMORY.md has no task-creation instructions rather than letting the agent guess.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/agentcore.ts#L284-L330",
+          "version": "repo-lines-v1:sha256:7614ba290a324fe247c3e10a04943b94c0814fec47b6ad2f3b76e4fd2807af52:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ODFjZmYwNTQxMWQyZjc3OWZlNjA4YjY1NjEyNWU5NGIzOWQwYjk4YzlhOTc0N2E4ZWVkM2EzZGVmYWMzMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzM2NiOGIzZTNmMjk2ZGI1ZTFlZDU1Mzc1NTkwNDVkN2I1N2MzMTkyMmQ4Yzk4NmM2OTg4MzcyMWU3MGQ4Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhiZDJjNzMyMDU2YjdhYjkzOTBkNjIwMWU1ODg3ZWI3ZGFjNTM3ZWU5NTM3NWQ0MTBiNDE2MzI1MDVkZDlmNjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c004206fa11b494190eafd752ebd4569",
+      "statement": "Email triage classifies content before sender identity: user rules run first, then a deterministic content stage that yields Important, Later, or News without model use, and only messages the content stage cannot decide go to the Bedrock Nova Micro model; senders are treated as automated only on proof (no-reply local parts, service-account naming, publication mailboxes, or list and auto-submitted headers), so an unproven sender counts as a person.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/content-features.ts#L429-L460",
+          "version": "repo-lines-v1:sha256:cb38f932c71d10eb6e5b6c43b5fd3dc153a1e5344036cc40c63b3c995317dce5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhYzJmZTUwODM2N2FjM2UyZDY5NjAzNDM4NTI4NmU3OTM0MjA4YzhhZWEzMTM3MDVmZTkwNzdjNTZhOTNjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OTFhNGE5OTNiM2Y1YTgzZDU5MzY4ZWNkN2JlMjJmYmVlNWVlZjRiOGRkNGQ5ZjNhYmJmZTZjNGNkNGMzNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlOTdjMWQwN2I2NjdhYTc3NDA4NmE4M2Q1ZmYzODkyZjI2MjQ0YWNmZDM5OTQyYzFkZGRiMmI4Mzc5NDljNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmMjgwNGJjMzFiYWNiMDcxZjg5YzQxMzNkZmI2NzNmZjAyMmI3Y2E0NGFlYTc2ZDYyYjY1YjZkMTY2YzgxNDgifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/content-features.ts#L616-L640",
+          "version": "repo-lines-v1:sha256:da197a5e74b36e5f22adc572ccb814005f5867b02c4b4fe56edd13e8c858d3ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0YWFkZTg1NTJmYTQ2ZWFkYjU0ZTg4YTI3OWMxZjcyYzFhMjk2MjU0MmVjNTlkZTYzYzkxMWNhNmVhODQyY2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZGY0MzJmNDU3ZjU0MDZmMDRlNzBhMjJiNGUzZTUzMmY2NDI0ZWRmMjdlMDQyMzc1OGM5NDRlY2RhYjBjNWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5MGRjOWZjNTk5NzI0NDU3YjMwZGI3YTRhN2YwM2NkZDk3MTExZGQzNDM0NDc2NmU1OTgyYzdjODE2MmNlZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmMmRlZmIzODM2MjIwYjNlOWNlNDViZDAyMWE3ZTAyY2E2YWQxYTQ5NjUyZGM1N2E0YjkwZjQxMzRhNTViMWQifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/llm.ts#L44-L44",
+          "version": "repo-lines-v1:sha256:8f189f792a988958bea1d2e426fc4bbd544fadbe9b570cb2a2a561973f5a54ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGYxODlmNzkyYTk4ODk1OGJlYTFkMmU0MjZmYzRiYmQ1NDRmYWRiZTliNTcwY2IyYTJhNTYxOTczZjVhNTRhYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGYxODlmNzkyYTk4ODk1OGJlYTFkMmU0MjZmYzRiYmQ1NDRmYWRiZTliNTcwY2IyYTJhNTYxOTczZjVhNTRhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q2YzkwYzdkZDYxYjE4NDM4MWFjODMyZTBkNjRlOWFhYjI0MmQ3NjIwY2FjMDc1Y2VhNTI4ODAyMDVmNmUzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWIyOTk0YWUyZGI3YjA5MWJkZmEyNDQ5NDgyMDhlYTBjOTVjZDE5NWUwNTliZGFjMjBjMGI0YTdhODE0ODQ2ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c5659f679bc4f448aa7e75003810784",
+      "statement": "The psd-email-triage skill's lib.js duplicates the Lambda content-stage logic in CommonJS for simulate, and parity.test.js is the only check that keeps the two in step, so lib.js must not be edited ahead of the Lambda.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-email-triage/lib.js#L1-L30",
+          "version": "repo-lines-v1:sha256:ca8db26a2a425ae4f0701851f72619b43cd5301ebf5a44b80d59733d9134917c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlMGUzNjAwOTkzOTQ0MzdmZWNhZmJhM2RmYWY4YjQyN2E1NTE3ZjU4NTFkNzQ3ZTMyNzcyMGRhODZkZTBhOGMifQ"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-email-triage/parity.test.js#L173-L190",
+          "version": "repo-lines-v1:sha256:0be9df12b4ae0377252da33d840887bda5d45e5dba9afb5b9aaf69ac46fef91b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExM2ZkNzdlYzJmYWEzMjgyZWRhM2RjMGI4NjIwMGNlY2NkZTlhMGY1ZTBiMWFhZDRmNTI1MmJhNDllOTg4ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ZmYyNzMyOGQ0NTRmZjJmYTE2YWUyNmQyNDhmYzhjMGQyMjM4NTU2MjE3NGM1NTI3MjljNzc0MzQwZTkzYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmMWU5OThlOWM0ZGQ4YWVmMjc3M2QxZDI1NmU3Y2I4ZTBiNzQ2Njc4OWJiMzQ1YmJkYjQxY2U2YTI2NjE3MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzOWViNTYwMDAxMTg2YmFhZjMwMTc5MTFhZDY3ZTk3MGM2M2NjYWVlZDJhMjEwOWYyZDNkM2NjMzhkOGFlZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57b1ba2321894435809458ce6bca67f8",
+      "statement": "The psd-schedules skill's common.js reimplements the cron and rate validators, with comments naming the lib/agent-schedules/validation.ts functions each one mirrors, so changes to schedule expression rules must be made in both copies.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/common.js#L40-L80",
+          "version": "repo-lines-v1:sha256:a3483651e919814b4b123315139e436076f158324230ff49c1c90ac44254ea0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkY2RlYzg2M2NhYjYxNDYyYzVlNjZiZTkxOGIyOTgwNWFiZGU4MWNjNzk2ZGI3MmM0MGUzOTE5YzM2Y2IxMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MDgyODc3OGMzZWQxZDVhOWM1ZmE0YzgzMzMxZjc2ZjBhMTlhMGQ0YWE4Y2ZmODE4NTNmZDRhYTI4NTAyZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4YzRiYjM4MWQwMDc4YTg2Njg1NTI0ZmNlNDJlNDU3NzE5YjU1ODZkMDZkMDNiOWFmYjU2MjZmZWU0NjNhN2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d89d508399642c1a2394354fa9a7da0",
+      "statement": "The agent-image relay (mantle_proxy.py) listens only on 127.0.0.1:18791 and exposes a fixed agent-broker surface: it accepts only POST requests whose route is in ALLOWED_AGENT_BROKER_ROUTES (sixteen /api/agent routes), rejects other bodies and operations with 404, attaches root-only invocation authority headers, and caps responses at 64 MiB.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/mantle_proxy.py#L1925-L2000",
+          "version": "repo-lines-v1:sha256:d5e999eed5eaf58ff77aa4999d85ff326f7e7caa51e939c994477f1f66cc70c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1YzRmMDY4ZTI5OGRiOTA1YWI2ZDQ3ODk2NjNmODcwZTIyZThjM2QwNGZmYjhiMDFkYTk5ZWVjNGNjZjBiYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YTBhNjQzMGQzYjk3OWFlYzgxYTQ4ZTkyZjhiZDk1NzY5NGM5MDlkMWY5NjMxZGI5Mjk1OGU4YWI4ZDllMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkMzEyMjkxNjEwZmIxNjE0ZWY5NzViYjI3MDFhZGQwNmQ4M2MzZTY3MzUxZWQyMTVlMWIyMGI0YzE5OWY2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0Y2I2ODVkNmQ2MGM1Y2ViMDZkZjhmYjQ5ZjMyNDFhYmYzZGI4NzBhMDM3MjA0NzFmZDkxMzNhMmZjM2Q2ZDYifQ"
+        },
+        {
+          "resource": "repo://infra/agent-image/mantle_proxy.py#L2520-L2566",
+          "version": "repo-lines-v1:sha256:71ad41c3590f6b551e8e21abfb987d5747223df5935b93f37db14894e3ffe6e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGI1OTZjZGUxNjJjNjczYzI4MDE4NWI4MGFiOTEzNTNlYjBjNWNiMTNjNzI3ZGUxMGQ2MmUyYWM1ODk2ZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZTk5MjMyY2QzYTMwOWY1MGNiZDZmNjYyMTI3ZWVhYWZjZTFmNzM2MjkyZGVmYjExM2Q5ODFhMjBjN2Q4NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZjA1ZTQ5MTVjYTAxYmEwNWMzNjBkZGViY2FkY2Y1MjZmYWI3NTc4NjUyNjE3NTFlOWFkZWFiOWIyZjk1ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://infra/agent-image/mantle_proxy.py#L86-L103",
+          "version": "repo-lines-v1:sha256:010438e78a8bf044f2764ab1fe0f51e065ee302bcd4cf9d1275c86713ee9ff9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMTI0OTIwNzE4OGQzOWNkZTg0Mjk4NjBmYzU0NmMxNmM5YjBkNjAyNWNmZWZhYTBiMDgyZjM3MmE1OGJiOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhODc3ZDJhYjY1NDRjOGE0ODcwYWZjZWQwNjZiZTUzY2E1ZGVjNGFmMDM3OGRlNmIzNjY1ZDc4NTgzOTI1NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkMzQ4Y2Y2YWIwMTJlYTNmM2E1Yjg4MmE3M2I0MGVkNTlmZTJlM2I0Y2E3YzgzZWI3MjdkOWIxYzc4ZDNlMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4Yzc2YzFjNzJhZjM4YzQxMWY2MzVjNGM4MGMwZDViYzIzM2RhYTEzZWUwNDljNTExYTNlNDgxZTRmOWY0ZTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_38fb1f4100f44e189fdd0da605049e30",
+      "statement": "Skill-side requests go through the shared agent-broker client, which holds no tokens and refuses any route outside its own ALLOWED_ROUTES set before making a network call; the set mirrors the relay's sixteen routes.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/agent-broker.js#L1-L30",
+          "version": "repo-lines-v1:sha256:d95523d51c075548591458b7663625f711036f6af524da15eb96a8a7b4465f10:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NWYzY2NhOWE0NjM3YzM0NTkzYzViNGRjNTY5OGQ2MzY4YjkxY2U0M2Y2ZDI2MjczYTcwYzQzMGE2NmI3MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MTBmNmE5OTk1ODFjYmQ5YjgzMDUyOWJkNzkxZmNkNjY2OThhNDdhM2YyMjI5NjJhZDJiMzNiMzQyMDQ1YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzZjFhMjVhYjE3ZGU0NTczNGI5OGQyNWRjZGJlZGQ4ZGZmNGVkMzQ3ZTAxZjgwMDFjNGZhYTkwODgyN2EwN2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f56e19189604e4f9a2cf910209e73db",
+      "statement": "The agent runtime entrypoint is defined in agentcore_wrapper.py, which constructs an OpenClawAdapter from harness_adapter.py and runs each invocation through its process method; silent-reply handling is enabled only when the payload source is scheduled.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py#L1503-L1510",
+          "version": "repo-lines-v1:sha256:1759e4061ef8a3c01688b7bc6c274ebc83141a2c134afd7beac78886cc6389ab:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTcxNjIwMmQ4NGVkOTFiY2M1NDkwYTExOTM1NWNlZjA0ZjE2YTIzYTNmNTU0ZTA1M2ZmMjg3NjlmMDlhOGRmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQyZmFlOTBhN2FmOWUxY2M4ZTdmYjk1NGQyYjU2M2Q1NDMzNjU0Yjg2ZDcwYjNjMGNmMjc4MmUwNmY4MGQ5NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWEzZTlkMDgyMDg4ODg5YWJhNTIxZmQ1NGI1NDc3MzAwYWM3ZmY3MGFhMDdjODFiYWRmMDY0Yjg2MmJkNmY5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdhYzJkMDhmMWQ2OTk2NTViYWI2MTk0ZmIyZWE5ZTZhOGVlN2FhN2ZlZGFhYmVlNzRkOThmNDNkMjA5ODZiMSJ9"
+        },
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py#L1570-L1576",
+          "version": "repo-lines-v1:sha256:a0c5a338bc4e1c0486df493b52548f73a59960d81d2567ed10f0870f30428f43:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg1ODExY2M4MWE5YmQ3MzQ2ODEyODQ5ZGMyNDc5NTJkMWFkNmRkNDJmMDE2NDRlMmUyNTMwZDBiNTUyZjJmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZThjOTM0OWM0NGJlMmQ2NmI5NmFjNWFjMmQ1NjhiNTVlY2EwZDE0ZWY1ZTU3ZmE1NjNjMzI4MWZlYzdhMmE5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JiMmJhMWFjYzhiMTg4NWVkZTVhODk3YjZmYTA3OGFkOWM1ZjJhNGI5Mzg0OWQxYjJhYWQxZGVlODQyMjVmNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2MxZjI4NmM4MzQ3N2U0YzI4MjZmMDUxMmVhOTM1MGMwZjQxNmJmYjI1NTRkZWQ1MmRlNjYxMzE2MDVlNTBkZCJ9"
+        },
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py#L49-L80",
+          "version": "repo-lines-v1:sha256:5a533e510182823dc397b0518d6e080c62939ad9d881ed14ed4de556cd652f2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZmM4YjE4ZjlhNmYyY2UxMmMwZDI3MjQzZmUyMTU5MTZkNDRmMTAyNTQ5YWQzODM3MjdiMzY1NzhkY2RlNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjY2YwMzI5MWNmMjQwYjlhMmYxOGFlYzI3ZjZjZjRiYzIwOTljNDMwZDQ0OTY4NTU4ZjI0YWNkMjA3NDRkYzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjODUwODAwMWJkZmFhNzM5NjI5ZTM2MWFlNjJkMzJkNzljM2ViOGYwYTUyOTUyZjlmZGRkOTE2Nzc1Nzk5M2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzNWZlZDFkZmU0ZTkxM2VlMjM1NWUyNDU1MDgxM2YwODUzNjlkOTQ5MTE3NGZmYjNhYjUwNWNiYzQ0NjBhZTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8c71fcffb5547c79c6091547c094f7d",
+      "statement": "A scheduled turn that ends with the silent token NO_REPLY posts nothing to Chat; the cron Lambda logs 'Scheduled run ended silently' and records success, while failed turns always surface their error text.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/harness_adapter.py#L119-L130",
+          "version": "repo-lines-v1:sha256:4663b1034e1421bd3e8022660f5da2527f5fea6f19a7ccb597955af489472d81:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4Yzc1OTA4MTgzYTI4NzBmOGE4ZmM4ZjM2NGQxM2Q2MzQ2ZTlkZjg4NjM2OWIwOWQzNjBlZTZiYWU3MWVkZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwYzFmMTg4ZjE0MmVkN2E4MjQ2ODBiMjA3MTcyYzU1MTliYzYxNGE0OGZkYTdjZjE2N2VkYjhkZGY3OTk1NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYTY3MzFhNzcwNGVkYmZkYWQ1NDRhMDMxMzdkMGQwMWE1MTU1ZTBiN2Y5ZTQzMGM3ZmYyOTkwMDZmNGMxMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3ZTRjYWY4Mjc5MTI4YjA5NzJiZDNmYzFhMWQwZWYyMGM0ZGE3M2M5OWI5NWRiNTU4NjYyNjEyODc3N2MwYTIifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts#L1925-L1935",
+          "version": "repo-lines-v1:sha256:2989fe3a032d9b6c0bb0c0e6e4354c168375f4b968b1391e1bca4437bd24e70b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4MzQwMDliNWNhMTQzMGU5ZmVhNDYxMjllNjRmOGQ3ZDFiZmNhNmYxNWQ5ZGI3NjBkNmU3ZDViMjRmYWE4MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3Y2UzYjliODZjZDQxZDNlYTRiOWU5MTMzZTg5NGI3ZDZhNmRjOTkyYzdhNTdlMzhhYjllYTE4Y2UyNDQ3ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwYzY5YmFmOTk0OGEwYTk3NTI5OWU4OWNiMTU4ZjRmYzA5MmZmOWZjNWNmYzVmMjc3NzY1YTkzNTAwNGI2OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlODMzYWVmMTIzZTUxMmFiYjdhZGE5YzgzYzg0MzZiODE3OTIyZjk4MjhlODY1ZmZmYWVhNDZhYzczOWM3ODkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f964306322ac4a7f9726395ed010271d",
+      "statement": "The OpenClaw gateway configuration denies the ask_user tool, because a question registered on a gateway that is restarted between turns can never be answered and leaves an orphaned tool call in history.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/openclaw.json#L69-L69",
+          "version": "repo-lines-v1:sha256:1a895c622e712f625adf7d9867f6fb2034f63d8b806c04e4f43b460ca22f07ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE4OTVjNjIyZTcxMmY2MjVhZGY3ZDk4NjdmNmZiMjAzNGY2M2Q4YjgwNmMwNGU0ZjQzYjQ2MGNhMjJmMDdhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE4OTVjNjIyZTcxMmY2MjVhZGY3ZDk4NjdmNmZiMjAzNGY2M2Q4YjgwNmMwNGU0ZjQzYjQ2MGNhMjJmMDdhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWM0MDAwOTI3ZTFkNmY5NTUzZmMwMjQzMTFiOWI0NDNkZDQ5OGZhNGI5NjQ4MTQzMzRhZmNlZjNhNGE1Y2JkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGIzZjA5Nzg1ZTdhMzQzNGJlZGJhOTk4NmM4NzUzYjIyYWQ3MzU1NDFjNjc1YjdlNTkxZjljMWNlNjM2OTI2YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb3cdf0c8b66484cbce4e18cbe3233a7",
+      "statement": "The owner-operation broker is reached through /api/agent/credentials, which dispatches owner-scoped integration operations (PSD data, Plaud, PRR, Freshservice, OpenAI image, Deep Research) to lib/agent-credentials/owner-operation-broker.ts; PRR tool calls are limited to the PRR_ALLOWED_TOOLS set of twelve psd_prr tools, and the caller's own stored token is read server-side, never returned.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/credentials/route.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:132b185f979ba9eeffecfa5d35b0117c9aac4e29a5aefdb6337cc7923a99dbd2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MjQ1Y2U0OGY1YTJkMTcwM2MwNjZmOTgyYzFjMDI2YTNhODNkY2JlZTZkYWVkZDcxMDg2NzNjYjU3ODc0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODczY2I2ZDFmZTg4MDAyYjE3YTdhNDg1YTFiM2NmN2QxOWI1OWVmNmUzMDA4OWZhNjc2M2I1MDllZjEwZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYzBiODY5ZWRmYmQ4NzE0MjQzZjMzYTIyMTkyZjU2ZWRiM2QwY2VkY2JiMzJiYzZiMzU4MDdlMjBhYjZhYWYifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L2280-L2345",
+          "version": "repo-lines-v1:sha256:d6d0c1c41500b9022e60702d4494d1e01e23ac1acb12eab9ea99f420b4f9d7b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MWI3ODcwYzRiMThkMjdhMTUyZTViNDhlMjM4NjI5YzAxNDQzYTQ4YTJiMGVkZWFjNjQ3NjlmNmNlNDM3ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMjYwNThlN2Q4YjIzZTQ2MDgyYTAxMzIxZGE3ZjI4NjYwODJmMDk5OTUwNjA1OWI5MjdlN2U5YzI2NTdjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjMjE4MjMxYmEzZWE2MDhhMTBhNjg5OWQ2YWVhODQ3NzNjYmNkZDU1YjgyNmMwNTQ4YmVlN2NiY2VjYmIwOGEifQ"
+        },
+        {
+          "resource": "repo://lib/agent-credentials/owner-operation-broker.ts#L638-L660",
+          "version": "repo-lines-v1:sha256:b2271d96c1e4c6ebcd43f10d4e686fe31270e29f4904c806b9f6ab4f2e50f4fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1NGU4NjhkNTY3OTA5MmQyZTZlZGJkNmMxYWFiOTc3NjMwYTEwNzY1OGMzMDQ0NzQ0NjRhMWIyYmMzMDhkM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3YTkwNWYzNDIxMWNmNTc2NGJiOTZmNDVlODliZjkzYzQzMDA5OGIxNGVhZjZlMTFkZDJkNDYzZmY3MzE3MjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiOTU2OWJjOGY4ZjdjZmEyMDYwMjFhZGYxYjE4NDY5YmVkYTAyMDUyMzQyMDJjOWM5NDMzNDMyNmJkZDRhYjYifQ"
+        },
+        {
+          "resource": "repo://tests/unit/lib/agent-credentials/prr-broker.test.ts#L1-L50",
+          "version": "repo-lines-v1:sha256:d98fd325f7de1b8f0b0c2b7a70380d9e18cc0f2c3d40c04168472bd2c24d7233:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNzUzOGU1NjE5MGUwNzVlNjg1MjhhODNiNDFkNTBkZTRlOGYzZWI0YmM3MTFiMTgxYWQ3MzUzNTE4ZGJmYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4YWY4OGMzNDAyZmJjNzFmNzI0ZTE1OTI0MDg3NjcyOTU3MDk2NzhhMmE3M2EyZTJlY2FiZDFiYjljZWQ1NmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZGU5NTdmMTNhZjgyZjM0YTNiMWZjMDBkMTFmYmQwODU0YThhMjk3YzhkY2NhOTI1ZWZlNzY0NzI5YzU4YTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68e5b4413442437b880e6ae31c857b70",
+      "statement": "The Workspace command broker at /api/agent/workspace-execute validates the argv against the operation allowlist and scope gates before any credential is minted; agent-scope commands use a token minted for the agent account through the mint boundary, user-scope commands use the owner's own OAuth grant, and a missing or revoked grant returns needs-auth or token-revoked instead of an upstream error.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/workspace-execute/route.ts#L80-L160",
+          "version": "repo-lines-v1:sha256:fd579d5b5ace5e0216594d2b2b6b00fce3ce26d8a3cb0d62586edd614a6a3b9c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2NTk1ZjRlZTVmZjYzZDUwOTUwNDE5ZGMzNDQxNDUxMzg1MWRjOTczNmZkMTdhNGY3YmZhOTMwYjI2MWI2ZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5NWI4YzViZjg2Mzc0MzY3MWRlZjNmNjMwZWIyMzJkNTlhN2E2MzRhMDcwZmM0MzZlZWMzN2E4Njc0ZTZjMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMDZiZDlhZmQ1YTU1MmZmZDU0MTlmMGIxYWZkMTNkYWRiMDQ1YjFiY2U4ZDk5ODg2MDlhNmJkNmMzMjIwZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2ZjVkZDM1ZWFhYTlmNmQ2YTFjZDk3NmY5YzQwYzBmYTA3YTEzMjU3M2JkMTYyYzZlZDQ0OWI2NDgxM2ViY2EifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/command-executor.ts#L1803-L1830",
+          "version": "repo-lines-v1:sha256:49d75764b0c058669b93f798314d6f7141e2d25c5eff1fcf9a261f44ef2bca81:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMWJkOTFjNTkzYTQ4ZGM1ZTMwM2RjZWJkYTk2MmQ0YThmMzU4M2U3ZTBlM2VmMTVjZTYxZTljZmQ0NTBmMzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMzU2NDEwYjI3YjI3NzE1NzYxYzUxNWU5Y2M0NmIwYzk5OTVhNWEyMTU5YjljYzBhYzVjY2ZlZTQwMGMyMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhMTQ0Y2NmYjkwNjk5ZjdlN2E1Y2VmNWI0NjllOTQ4NTM3NjM5N2U2NWIzNWEzNDZhNWRhZWMxYzBjNjgyODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_054e4ad1fef24465bb4645ad7f953209",
+      "statement": "Workspace gws commands run in an empty private temporary directory with a minimal environment and a 30-second timeout, and the temporary directory is deleted on every exit path, so model-controlled reads cannot write into the web application.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/command-executor.ts#L1830-L1900",
+          "version": "repo-lines-v1:sha256:8db8533122d3c8776684fc7e95a9c67fe6906f6cc4a55fc0372a874c6e9546c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMzU2NDEwYjI3YjI3NzE1NzYxYzUxNWU5Y2M0NmIwYzk5OTVhNWEyMTU5YjljYzBhYzVjY2ZlZTQwMGMyMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlZTJjNWM4OTNjNDc3NjYzMjRkNjA0MDc3ZDExNjM4NTFhNmYwNDM5OWUyMjRmNmVjMWU4ZjMyYzU5NTAxN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZDVjZjFjNjM0MWZmZThiYWJhNjZhNTcwY2JmNDEwNWQ4MzE1OTg0M2E5ZjNkMjkxMDBjN2NiMWE2YmNjYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhZjAzY2FmOTM5NWJhZGQwZjc1MzEwMWViMzdlY2EwNjc5NGNiYzQzOWE2NzA0OTIyOGU5OTZlMDhmOTFmMWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_03efafd0729d4e11beb069d8278eed45",
+      "statement": "Agent-made files are private by default: the drive delivery path creates the file in the agent account's Drive and shares it with exactly one person, the caller, never creating anyone-with-link or domain grants and never transferring ownership; a failed share deletes the unshared file and does not fall back to a public link.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/drive-delivery.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:2df0481a30a6e7d660aaf3a41e66e8b38f8eac718627e61008ea91947462511b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhNTk1ZTgyZmM2Yjg3OWNlMzBmY2FmYTYxM2Q3YTUxYTFjYTQ2MjRmMjBiNmJjOTM4OTAxNzBjMzllOTk0MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyOWRiMTk1NmM5ZjdhY2QzOWMzYzUyMTZhNzdmMzg4YjI5NGMzN2M4YzA0NzMwY2E0Y2MxZjliZTEzMjgwYjMifQ"
+        },
+        {
+          "resource": "repo://lib/agent-workspace/drive-delivery.ts#L94-L94",
+          "version": "repo-lines-v1:sha256:f91bd9a268120f57c1ee9c78606530eb2cd7b1bd63f1b60e78a0e5c29ed8aed6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkxYmQ5YTI2ODEyMGY1N2MxZWU5Yzc4NjA2NTMwZWIyY2Q3YjFiZDYzZjFiNjBlNzhhMGU1YzI5ZWQ4YWVkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkxYmQ5YTI2ODEyMGY1N2MxZWU5Yzc4NjA2NTMwZWIyY2Q3YjFiZDYzZjFiNjBlNzhhMGU1YzI5ZWQ4YWVkNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDE1MjM0NzY1MzEzNzZjMDg2ODFiMzVlOTgyMjdlNmFhZmFiMDFmMjQzMTQyMThmYjEwYjBiYmQzMWQzMmQyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjQ0MjI3NjQwODc4OTE2ZWRiOWU1Y2FkNDNhYzg3NzMzZDRmMjFlYTVhZmQ0NTE4NzRlNzJjZTljMTc4MjUyMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_17bbf8f3d41f4bedae162917bfaf8edc",
+      "statement": "A public-by-link delivery requires both --to public and --public-confirmed; the shared destination gate refuses --to public without the confirmation flag with public_needs_confirmation and uploads nothing.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/delivery-choice.js#L1-L40",
+          "version": "repo-lines-v1:sha256:ce72b7032cb5330a47d895805fa55b95c295856711b3dd12a4ec8a9f9f04bfb4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NWYzY2NhOWE0NjM3YzM0NTkzYzViNGRjNTY5OGQ2MzY4YjkxY2U0M2Y2ZDI2MjczYTcwYzQzMGE2NmI3MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3ZDg4MTAxZjNhYTMxNTBiNWM1ZDZjODA3NGZlM2YzYjZlNTY2ZTM4NGZkMmJmMmVlZmQ0ZDVjZjI0NGQ3OWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzlkZDhkN2ZiM2RlNmIwNGQ1Njg2MTVkM2U3YzAzYjQ0MjRmNjczMmY3N2MxY2ZiNjkxMDhhNjQ1YWViZDgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d715865b49a7414b814af3f3866e9546",
+      "statement": "A single Google Chat text message is limited to 32,000 bytes, and the router fits the reply into that budget after the agent finishes, so the agent transcript can contain more text than the user received.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/chat-text-budget.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:ede216e5ff08dd4d38fe1ed035fe9dbcec47583930cdb247b98b4fdc7116ccb8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMDMyOGFmMmRkZTI0OTYzM2IzNzI3MDUyZGM1NTNjMzc2YWI3Njk3ZmYzYWE0ZDA0ZmIzZjU2YmJkZGEwZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZDY4MTRhMjBhZTQ5NTc5ZTRlZTdmYWE1N2U1MzM0YWVmODhjZGQwYTM0ZjliMmU0N2UzMzU5YjhhYTRiN2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e99183d51e5f4205aabc4a4150d61f28",
+      "statement": "The relay's model path forwards to APP_BASE_URL plus /api/agent/model-proxy, but this checkout has no route file under app/api/agent/model-proxy, so that web route cannot be verified from this repository.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/mantle_proxy.py#L56-L60",
+          "version": "repo-lines-v1:sha256:2cf49e92bbfe2af53c30e6f3ef4c809d5edc7d06a0e423189d85aa667fa44c2e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI3ZmRmZWMyZTE1MWJiMTYwMDE5OTRhZDQxYTYzODI1YTFlMWE2ODZlNzZiZDc0NDU5YmEyOGQ4YWMyMzIxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg3ODU3YWY1NGRmNTVhMDVkNDYzYWQ5MzRkYjQ3MTgzNWYyZDcyMDJlNmUwNjkwMGVmNGFmMDlkYTU1YmU0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjgxNjkwMThlYTVjYTM2MGQ4ZmRmYzgwM2QyZmU2ZWE0NGUwNjRmZmI0MTgxYmI2OTFlYTc1OTQxMmI5MTZiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjAyZTkwZTE5NGU3MjczMmEwMmZlZWI1OWJiZDZjZDQ4YTczYjUxZmE4YzI2NTJjZDMzMWQ1ZjJiZTdjZWVlYyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

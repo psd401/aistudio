@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:86866cf85ef29d21ae541d0714bc92cebe685ec25c13ce3d30621755553a8106",
+  "claims": [
+    {
+      "id": "claim_a05fa4d631a6492e8b31338092b398c9",
+      "statement": "bin/infra.ts instantiates dev and prod copies of the CDK stacks (suffixes -Dev and -Prod), and FrontendStackEcs (AIStudio-FrontendStack-ECS-<env>) explicitly depends on the database, storage, auth, guardrails, agent platform, Atrium sandbox and events, processing, and (when enabled) document-processing stacks because it reads their exports.",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L119-L486",
+          "version": "repo-lines-v1:sha256:06acf8d1c0d04631d96a5f52781e643119399992aca435b9a9a4a0b11bb66d43:eyJzZWxlY3RlZExpbmVDb3VudCI6MzY4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlZmYyN2NkNjliMzg2MWU5MGFhYTlmZmI3Y2JlYjJlM2E2YzU0YTFhMzBlMWNkNjlmYWY0MTZhZjY5M2RkNWIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZDE5MTA2ODFhNmQyM2Q4NWYyOWYxZDJjOGMxZjQ2ZTQ4MDA2MzgwOTAxZjUzNzRmOWVhYmMxZDc5MGIwMzBmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1NmEyNTI5MjExZTMzOTVhYzFhMDQ1NmI5ZDVjMzJkZTQ3MGRkOTk2MzllMTYxODA2ODk3NTExODJhYzRhY2Y1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMzAzOTMxNDI2OTE0NWVmZjY1ODA5MjVkMWIzZjllMDExOWJiZTdlZjcyNjljZWUxNzQxNjA2NmY0NThjMzc1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_ddc4143dba3d44adb49cc99a539ac6cb",
+      "statement": "Aurora Serverless v2 settings differ by environment: dev enables auto-pause with a 0.5 to 2 ACU range and 1-day backup retention; staging runs 1 to 4 ACU with 3-day retention; prod runs 1 to 6 ACU with auto-pause off, 7-day retention, and deletion protection on.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/config/environment-config.ts#L44-L110",
+          "version": "repo-lines-v1:sha256:b4992d4252cfaa730a252406829e5d847b930c75627ff2250c3d6ae236ae010c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YmNmMWY4ZGQ0OTMzMTRjYmIwZmFjYzlkNTMyYTNiMzUwYzcwM2IyOGM0MzliYzQyZmYyZmE4MjIwNTc3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNDE1ZTBlMDMxYThkMzc1ZTg1YzZhZjE2MGNmMGNiYjU2ZWI3ZDYzMzM1MTU5ODkwNTI4ZjRhMmU3ZDVmZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYWE1ZTI2ZWU1YWJiMjFhNjk0NGNiMjk2YjMyYjRjOTAwOWJjMjIyMGQwNDNhOGQwMGI0N2M3M2NiM2M0NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NWYxZDQzZGI2MTlkZTJhMjI5ODkwOTNiMWNjZGMxYzYzMzlhODgyOTcyNmMxZWY4NmUxNGNhYzM2YjZjM2YifQ"
+        },
+        {
+          "resource": "repo://infra/lib/database-stack.ts#L185-L245",
+          "version": "repo-lines-v1:sha256:3047a0bfe608b20c4f6e6dd7fc8f502e37586308114bc682f3da03eaa16e887f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2NmJmMWE3NjM1NWY5NWJjMDEwMzg4NzQyYzgyZGM1ODM5ZDBkNTc1NzMzY2Q1MWNiZjA0ZjY0MzY2M2IwY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2NzUzNWM4YmY5Zjc1MTJkZmM1OWZmMjAzYWIyYzZjNjNmMGY1OGZiMGEzMDdhMGJkNjZjZDAzNWU4MWI3Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhjNzA2NGUwYmU3ZjExNGE2MTg5NWEyMDlhMzRhMTZjNzdlZmFmMTQxY2U0YTRhYWIyZDcxNDRmZjAxNGYyYTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZGZmNTJmYjEyMDU0ZWEzNjU2YmIxZGJkMWI0N2VkODdhNzA0NTA1MDNiNDk2Mzk0ODM3NTQ4MjI2NDgxMjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_076d8870cf6e48c9b3ff53772a483d4e",
+      "statement": "Schema migrations are applied by the db-init Lambda from SQL files bundled from /infra/database/schema; each applied step is recorded in migration_log, and the bundled file reader refuses paths outside the schema directory.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/lambda/db-init-handler.ts#L255-L260",
+          "version": "repo-lines-v1:sha256:ad7a9c4318ce6eac50434fe0daf932be9b4a28cdee2f22fb75849040a29991e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTEzMWJjMDQ4ZDlmYjcyZTE5MjEyNDg5NGJlZDUyY2RjMDU1NGM3ZjRkODYzZDRiOWNjN2RjNzY0ZjdlMDhjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM3MTJjMWRkOGM0MTFmNGNiN2YxNTg4ZDc2NDczYmVkNjhhYmE5ZDA0MDI4YjNhZTcwYTdhODg2Y2E1ZWFlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRhZmNhZDM3ZTA1NzRlYzZmNTRmZWJkYWY2MzMwMGQxMmJlNGFkNmFiMzQ2MmYzMGRlNzJmMWQxYmQwNjU5YSJ9"
+        },
+        {
+          "resource": "repo://infra/database/lambda/db-init-handler.ts#L526-L534",
+          "version": "repo-lines-v1:sha256:3021c4c50666be7165dc531a118ebc9c2dd98435da33cb108ea82d9ad9e94cee:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGM1MTYwMTNmY2EyYmQ1NjMxN2RmZjc2MjUzOTU5NmMzYjYzYjVlOWJkMmY4ZDNlMjM1NzAwNGEzZmUyZTA5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTllYjQ5ODcxOWI2NzJlYWNlMjJjNGY2ZDUyNmE3ODhlZmZlYTlhYWViYWE5MDZiZTc2OGZkYmZkNTI1NzdlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmZlODA2ZjVkZWNhNjI5ZGY0YzBjZDVjMTQ0OTU2Njk0OGFjMWVkNjU2MjM5OGYyNGIyNTYzY2RhZDdkOGYzYiJ9"
+        },
+        {
+          "resource": "repo://infra/database/lambda/schema-file-reader.ts#L12-L32",
+          "version": "repo-lines-v1:sha256:0d6a692afb3f8b49dd1183ed8de18f6d67138aa2fb5d64d43e933375bf46738b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ZTgyODkxYTQ4MmY2OWQzMTVmZGYxMmU2M2ExNDQ3NmNiZWU0ZGIzMDJkNGIwN2MzOTk2MjgzNzBiNTE0M2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2OTNkNTRmZjk1MTUwZDA4OTg5NWZkMmUxNzEyZWRiZmI3NGRlYThjNWY5ZmVmMDYyOWU2OWI3ZmFiNDZiZmEifQ"
+        },
+        {
+          "resource": "repo://infra/lib/database-stack.ts#L380-L402",
+          "version": "repo-lines-v1:sha256:b2724fbfdd12c08b9b09d8f5f5b7e146995983a1953a8c8feae83cd8fab4e24d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYjBhN2M5MDE4M2Q5YmMyOWExODVlNDkwOTAyN2EwYmZhZGJiZjU4MDc2MTk5YjY2ZmVkM2M2OWNhYTY4ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYjc3OGVmZTg1YTY4YmFmNWEyNzY0NDAzZTM3YWVlZDY4ODFkNjUxMjM4M2RhZjgxNDM5YzJhNGI5NmNiNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzNmMwOGUzZmZmODQ3N2NiY2Q4Y2FlMjVjNWQ3Mzk0MDdjNmY0MmZiZmI2MTU3YTViNzdmMTc3MTAxMzgzNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8e50bc04b823450bb4ccf05c8de0fa98",
+      "statement": "Production ECS scheduled scaling evaluates cron schedules in America/Los_Angeles: weekday MorningScaleUp at 06:00 (min 4, max 20), weekday EveningScaleDown at 20:00 (min 2, max 10), and a Saturday midnight WeekendScaling floor (min 1, max 5), with CPU and memory target tracking still scaling above these floors.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L171-L203",
+          "version": "repo-lines-v1:sha256:5199caefe263044b77eb877c475f030fd358b3550ee884c916621df3ab39f852:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNTlkZDMzY2YzYWYyMzlkMGZhMTg0ZWFmYWQ0NTUzOTJmOTZlY2VhMzhkNGViMjVlOTU0YzFkZDUyYTVkMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYTI0NjcyMjI4YjNiYTUyMWQ0MTAyZGIyNGQ3MjUyNzQ5OWJlYmE4MDk2MGYzNTg2MTZmZDk4YTk4NzE2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyZWE1YTdiMGUyMjQ0ODAxYzNhOGE2YTRmZjRmZGYwNDIxZmI0N2VhNzk4NjBkMjYxMTdkNmRkOGZlN2VmY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzNjE5ZTQzMzcwY2YwNDM0N2IxMzM5NTRhYTM4MzY3MmQyODBjZWMxZjE0ZDRhYThhNGM4ZDExMmRiNDkyYTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf10ab5a2ff94c43903d03374334d3f6",
+      "statement": "Environment-specific ECS settings are: dev runs one task on Fargate Spot without auto-scaling; prod runs two desired tasks on on-demand Fargate with ECS auto-scaling enabled.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/config/environment-config.ts#L44-L110",
+          "version": "repo-lines-v1:sha256:b4992d4252cfaa730a252406829e5d847b930c75627ff2250c3d6ae236ae010c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YmNmMWY4ZGQ0OTMzMTRjYmIwZmFjYzlkNTMyYTNiMzUwYzcwM2IyOGM0MzliYzQyZmYyZmE4MjIwNTc3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNDE1ZTBlMDMxYThkMzc1ZTg1YzZhZjE2MGNmMGNiYjU2ZWI3ZDYzMzM1MTU5ODkwNTI4ZjRhMmU3ZDVmZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzYWE1ZTI2ZWU1YWJiMjFhNjk0NGNiMjk2YjMyYjRjOTAwOWJjMjIyMGQwNDNhOGQwMGI0N2M3M2NiM2M0NWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NWYxZDQzZGI2MTlkZTJhMjI5ODkwOTNiMWNjZGMxYzYzMzlhODgyOTcyNmMxZWY4NmUxNGNhYzM2YjZjM2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_84cb5a589c56401a91ad7eb23177fa04",
+      "statement": "Every Dockerfile pins its FROM images to multi-arch digests, and Dockerfile.graviton caps bun install at --network-concurrency 8 because the default concurrency causes ARM64 tarball integrity failures.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L13-L17",
+          "version": "repo-lines-v1:sha256:a0f76abed24b5346ab9a703aa6ae3af52f44280abb113630f5e9caf6589d95d1:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA4N2I3Y2MxZmVkZTAwNTEyMDQ1ZmQwNjE4ZDdiYjFlZjNkYWI2ODM0ZmI1YWYxMzA0YzRkZDc1NTIyYTE5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWZjOThjMjE3YWE2NzIxYzk3NmI1YTIxM2M5YzJkMjQ0ODU3NTVhMTY5YzY4MDgyNjA4MGE4ODA4M2VhYmE0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzg4NTg2OGIxZDM1Y2ExNzliNDE0NzNmODcwNjdlYmQ1ZWI2YWZkMjRiNjNlNjk2NGViNjk2NTM3ZGJmMzNhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDlhMmYxOGU5Nzc2NjE3NjU1YThhZTM3YWQ3OGViMzhhNDAxZDRlNGI2N2E5M2FjNTFjMDk5NTcwMzY4MjhkZiJ9"
+        },
+        {
+          "resource": "repo://Dockerfile.graviton#L37-L47",
+          "version": "repo-lines-v1:sha256:571ae045368511cb2c5696799ec310f0047f36b8d2d2bc237ec7f7ac8972d4c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDNkNDkwMDEwZmFmNjQ0Nzc1Y2ZiODQ5NzRhNWFhOGFiZmRlYTJiMjM4NzU1OThiZmNmMWQxMTZmZmU2NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViODllNTBhYWNiYWJmOGI2ZWQ1ZWM4NzU0ZWIxNjA2ODg4YWRmMzEyMjVlYmY1NTU2YzBmN2VmNTk3NTJkNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiZTNhYmIwZmYwOTZmMmViMTg1ZDI5NTE1MTIzNmQzYzk5OGNiNTg4NTkwZTA5ZThhMzA1YjdiOWUxNTkyOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1OTk1YTE2Nzc5Nzk0NTcxYzg5NThjODFmZjk1YTg5NDJkMGRkNTEyN2NkMDcwMGJmZjFkNmI5MjI0NDZhNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8cc470f201a4487588800de46b2011b5",
+      "statement": "The document-processor-v2 Standard function (3008 MB, 15-minute timeout, 2 retries) forwards any file larger than 50 MiB to the high-memory queue instead of processing it, while the HighMemory function (1536 MB, 15-minute timeout, 1 retry) runs with PROCESSOR_TYPE HIGH_MEMORY and never re-routes.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/document-processor-v2/index.ts#L183-L192",
+          "version": "repo-lines-v1:sha256:b3cece91fa4555734b5fe17ee57bc320957a5710271a99cb389fd8ff0916077e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkYWU5YmQ1MDVhZjQ1ZjAzYWM3ZGVhM2QzMDdhY2RjM2Q4N2U3MTUyNTBiOWJmNTBkOTkwYjBiNzg1ODQ4NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZDYyOTcwMjQ4MDVkZjQxZTNjOTBhYzYzYWFhNWIwMDE1N2M5NDFhMWExMjczODFkYTA0YWZlOTI5NjZhODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5ZGViNDc1ZGI3MmVjYTBmMTRiZjYzODliMDcxYzE1YjZkYWVmOTc3NzgzZTc1Yjg4M2Y5NjhhMjVlNGQ1MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwMGYwOTY5ZTY4NmIzYjU1N2M0ZThhNzU1NzNlNTRlNDY2MWExYWE3MTU1YzM2NWNhNTZlNTk5NmRjNDRjOGMifQ"
+        },
+        {
+          "resource": "repo://infra/lib/document-processing-stack.ts#L380-L430",
+          "version": "repo-lines-v1:sha256:325a5febe12da6f345e9f831298437f6a05ecce14b388ba2d3b5aba79fcf570c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3MmJmNzA3YmVlNmU4NGM5YjYwMGIxYWI4MjI5Nzg3NTNjODA4ZGNhODQwN2E4M2Q4Mzg5ZGEyNGNkZjNjYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViODI2YmNkNTQwYmM0MmYyZDJjOGIwMTY2NmMzM2NkY2Q3NzhmZmJmYjgzYmQ1ZDE4ZjlmYzdjMzUwZDBhYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0NjFlNDZiYzg1ZWE0OThjMmRhNDdiNDBkNGY0MTYxYTBkZmY5YTUzMzI3NTU1YTZkYzdlNGYwMzQ3NWQ2YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhZWI1NmExZjlhZjgyZTQyODI0YjI1NTFkNDY4ZTM2NWMwMzY2NGFiNzJlOWNlYzY0YWI4MWJhNWUzODg1ZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_23e009d39caf4647bc234421fadf8d1f",
+      "statement": "The unified content worker bundle keeps @aws-sdk/* external to esbuild, installs sharp, pdf-parse, and two AWS SDK clients into the asset, and re-runs bun install --frozen-lockfile for linux/arm64 after bundling, so the deployed asset is built from the infra lockfile to stay within Lambda's 250 MiB unzipped size limit (262,144,000 bytes).",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/processing/unified-content-processing.ts#L483-L530",
+          "version": "repo-lines-v1:sha256:703f3d64f56ead34234aa1bb4866e0d73a28a0aaedd6be575198fb26f7ec5222:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNWE1MDMyMDEwYmY1ZDdjNWVlNjk3ZjgyZGRiOTI5NTAyMTNmZTNlMmUyZTFjM2YxMmJkMThhMmUwMDYwYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMmM5ZjEyZGQ1ODQwOWZhMmZlMWY3OWZjY2MzZjA5Zjc1Njk2Y2QwNWZhMjY2NTNjMDAwNWIxZWY1MWNkMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMTQ5ODQ1MDYxZWNjM2JhZmE2ZmU2MjQ0NGU4MjA2ZDZmNTdkOGFkYjg0MjdmNmRkNjA5MzNjNGRlOWYwNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMzJjODMwMjQ4NjIwMjlmZDJlMmQ5ZTk2ZjE0ZGU0N2E2MWEyYjY3ZjlkYzMxNWNmYTZmMWU3Y2ZlMDU5OGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd114a7ca0fc4f7db5d1d9a748b041ea",
+      "statement": "@aws-sdk/client-cloudwatch is pinned to the exact version 3.1160.0 in infra/package.json, not a caret range like its sibling SDK clients, which keeps the bundled worker's dependency versions fixed under the infra lockfile.",
+      "evidence": [
+        {
+          "resource": "repo://infra/package.json",
+          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+        }
+      ]
+    },
+    {
+      "id": "claim_938cdffdceb248df8844b6a7bff93d67",
+      "statement": "Infrastructure conventions require new Lambda and ECS roles to come from ServiceRoleFactory (for example createECSTaskRole), require stacks to obtain networking through VPCProvider.getOrCreate (Vpc.fromLookup is used only inside the provider rather than stacks calling Vpc.fromVpcAttributes), and require Environment and ManagedBy tags on resources.",
+      "evidence": [
+        {
+          "resource": "repo://infra/AGENTS.md#L1-L101",
+          "version": "repo-lines-v1:sha256:0355406a05bb1214cb7cd1ff244253d5dd84c3edff4ea8551b15c93621b038c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxMTEyNzA2NmQ1MGZjOGQ2MGUxNzBkY2YzZDIwY2M1ODQ0YTkxYTdkMmQzNGY2Mjc5N2UwMWMzYzM0MTk3NWJiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZmU0NjIzZTUxMTUzYTY0YmQzMTNiZGEwYmIxYTY2MTdlMzA1YmUyYTIwYjAyYTc1ZjNmMDdhMzdhMTY3ZTI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/network/vpc-provider.ts#L305-L330",
+          "version": "repo-lines-v1:sha256:a609af02ed83357248c391631f2ed4f74e53afc3cfdae5abeccb067878a6dd8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMDI4MDczM2Y4MTliNDg2OTFiZGExODY2NTM5ZThjYmUxNjJkMjUyNTZkODhmYjRiZWZiYmE4ZDYwZWE3YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyMmQxMGYyNDk3NjVlNmJkNWRmMGFlMmRhZmYwOGViYmI5ZjM4NzgzYzljNGZiNzA2MmVmM2FjNmU1OTY1YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OWQwODQ0N2Q0NDg0ZWZlZDY3ZmFmZTI4MmZlODQ2NTFlNDNhOGQ2YzZlOGYyMjYzYWM0ZTc1NzhhNzA4ZWQifQ"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/processing/unified-content-processing.ts#L477-L480",
+          "version": "repo-lines-v1:sha256:f0068c4e601b17b719c3b2b17805bab70aa92e50377e28bfb575ed1f770d0ede:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc0ZTdhNGZkNmIzNmNjNWExOTU3MTcwNjU1Y2QzODQ2OGZjODc5MTdhN2Y0ZmVlNmFjNTFlYjhkNWIwOTVkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTE4Yjg0NGQ2YWMyMDI4ODgxYzNmNDljMjVkNTNhMjVmYzdiYmViOTM2YWFmNGNiMDExODQ2OTIzZmNmOTk1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWRiM2U3Y2QwYzNhNjIzMDQ3NjY4MTYxZDEwNGU5OWQ4NjIwOWNhM2U3NzU0YTI1YjExOWE0OTA3ODc4MDQyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc5MWUzYjQ5OGYxOTQ0ZDE5MTc2MDk4YWE4Yzc5Y2JhMTdjMGNlMTk0OGExMzBiZDUyZTVmNjBiYWU2OTM0MSJ9"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/security/service-role-factory.ts#L120-L140",
+          "version": "repo-lines-v1:sha256:9f5b8a8fd74600231478872d01974822dabb263b8c4362c425e4e8d900bdbff1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YjMzMzA3MjFhMjRiOWE0M2Q4YjVkYTU5MjVlMzY1MGViODNmNTIxMmM3NzEzM2E1YTRiOTQ0ODQ4OTdjMGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1OTM5NWQ2OTVjNmRkZjkxZWMzNzI0M2I3ZTVkN2NjYzM4MWE4ZjgyOTFlZGY3YjFiYTk1MDczZGE5NTczMTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNjRlNDJlNDlhZWY3YWVhZDI3ODk3NGQ3NWU2NDAyZWZjYzg5NWQ2ODQzYzliODhmNTAyZWZjYjdiMTU2YWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac785eee20124a05a8cb86f607db7b79",
+      "statement": "The ALB WAF runs the AWS managed rule groups once with every body-inspection rule overridden to COUNT, and a custom BodySignaturesBlock rule placed after the groups blocks the resulting body labels on every path except /api/nexus/chat and /api/agent/*.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/frontend-stack-ecs.ts#L630-L691",
+          "version": "repo-lines-v1:sha256:f6dc8f8d2d9071a115d32055a1ca2ab0835451cae60cbc8e2c32d3189e55053a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5Y2UxNzk4NTg5NWQxYzRjNzgxZTFmMDdlOTI0YjZkYTkyYjQ1ZmEwZjVkMjk2Mjg4NWZiMTIyZTYyMjI4NDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjYjUwZDdlMGY2MDU5MDE1MzI4NzZiM2M4MTQ0ODZjMTIyMWI5NGMwYzZmNDgzNTRiNGI4Njg3NmE1OGU2NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MGI3NDhjZjk5NTJmZDA5ZGY1MDc4OWI4YTNkYmNkMGY3ZTRhNWMwNzEzNWFkMzZiYjU5OGZmNWZjMmQ1M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4NWY3ZWUxODQ4YzAyOTYxMGI0ZWIyYjUxMDAxYTkwMWE0YWM0NDVjYTRmYTg4M2MzZTg2MWY1NjIwNGZiNjQifQ"
+        },
+        {
+          "resource": "repo://infra/lib/frontend-stack-ecs.ts#L800-L850",
+          "version": "repo-lines-v1:sha256:1b47ea45e851da414be4d378798234748dc2ebe4112b0888677bdf6c71722a33:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNjA5YWQ0YWFlYmMwMjJiMGY2Zjk3NGMzNDYyOTBjZWY0YzIxNmVkZWEzYWRhMTQ2MDc3OTEzNjc0ODVkYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNDhhZGY0ODRlNjcyZDIwYTdhMjM5NzIyNjk5OTg0NjdmZTI5ZGIyZmRlYzc0MzJiNTc1ZDFjNzZiNzJmZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwNzBhNTg5YmIwYmNjM2E5NWQzNDBmNTkxYjQ4ODRhMTFmMWE1ZTZjMGUyYzkxMGEzMjhiMzU0N2ViODM3NGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2YWYwMTM5Yzg4MDg0MmNlMmZmYTUwOGVkNzkzOTY2OTE1ZTdjZjNjNzk0NzZkYWRiMzI0MzBlODFjOTRmMGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d74e71faa8f14c9682ebadd80cd32ebf",
+      "statement": "Every managed _BODY rule must be listed in the WAF test's MANAGED_BODY_RULES and in BODY_SIGNATURE_RULES (re-blocked rules) or ALWAYS_COUNTED_CORE_RULES (the two count-only Core rules, SizeRestrictions_BODY and GenericRFI_BODY), because an unlisted new body rule would block AI bodies again.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/frontend-stack-ecs.ts#L674-L700",
+          "version": "repo-lines-v1:sha256:1402022554609d8fa9604cee130b9c107c729805d84b0a971de66bbf29eae465:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZDYwNzlkMDQ0NGYzZWY1MTdiNDBjNTNlOTU4OGFlYTVhODkzZGNjODQ3Zjc0MWYwYzVkYjI0OTg2NmVhZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2MzcxZjMxZmRkZDc0ZGNmYzdmMmE0NmVhZjA5ZGQ0MmRhYTk1ZDYwZTA1ZmI1OTk2YzdkM2ZkNTNkOTQyYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YjVkMWU2NTU3ZmNhMjIyZDU1MjVmYzI3NDA2MDY1YWY1MTc3ZmVmYjhiMTgyZWE1ZGI3NWM1ZTUxOGNkNDcifQ"
+        },
+        {
+          "resource": "repo://infra/test/frontend-waf-body-signatures.test.ts#L66-L97",
+          "version": "repo-lines-v1:sha256:c8f1fbb00eec229b6e0447a64209ada28e4c9a42fa03621023014bbf43d6eb17:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Zjc5YWZlOTc1YmQ1MTgyNzM2MDdlMTliNzNkM2UyMzA5YzcyMjE3OGRjMGNkMDQwNjdmOWJkYzk1NWNhNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZDMzNzAwY2ZmNWEzOWFiOWZlOTI2ZWZmZmZiMTBlYWY4Y2JhOTJhMzNhNjZiZWYzNzFkZDNiMjcyMzQxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlNDc5ZGRjZGVhYzBmZGY3MzE2YTZkZTA1NDU1ZmY3NWQzMmRlMzJkYzcxOTllNjIwNzcyZjAzNmNkYWZlMzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNGE4MWIwNTEwMDY3MTYxZTE1MzIwYjc3MmU1YmJkZTlkZWUwMTU4NzBmZjc3OTkzZjMxZWIxYjdlM2Q1YzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ddab68eff724cb692bbccc69aca5668",
+      "statement": "WAF logging writes to the CloudWatch log group aws-waf-logs-aistudio-<env>, retained 30 days in prod and 7 days in dev, and redacts every WAF_LOG_REDACTED_HEADERS credential header and the whole query string.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/frontend-stack-ecs.ts#L552-L582",
+          "version": "repo-lines-v1:sha256:ce937a5ac1825547e2db6d1725f9a53deb049069019ae2da1d150289dde3cd86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNjQxY2Y5NGY2YzBjN2FiM2IxOTE4YmQwNmEwMDVjZDczOGJjNjU1YTc2MjRhMzUyZGJhMTNkNGQzMzI1M2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYzY4ODUxMDhkNTRkNGQ4NWMzN2ZmOTc5YzZhYjM4ZDY4YTU4ODJhYjZkZjk1OThhZTliZTYyYzNhYjA5MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2MTc1ZmM1MGNiMGZlMjMzZmI5NTc0ODA2YTY2ZDgwMzA4YTdmNTA2ZGU3YWVkYjNlZjRjZTkzNDc2Y2U1MWYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6b4db1e4f754d679048c576bd2686f1",
+      "statement": "The CI job Validate CDK Infrastructure builds the CDK TypeScript, runs the infra and Lambda Jest suites, synthesizes all stacks with --no-lookups and dummy account and region values, and on pull requests runs cdk diff into the job summary.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L592-L667",
+          "version": "repo-lines-v1:sha256:7bfe731144960c855033d8cc161704d5896e6aeec2bf8811468523faf6a2d71d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYTZmZmRkMDc1NTczOGEzOTk4NWU2NmVkM2FhZjkwNjJkNTBlZGU1YjE4NzI4MTg0MzBjOGJkNTI4NjA3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYzU0ZDAyZWMxMzAwOTE3YmJjNGEzZGI3ZDliMmI1MmZhMTFlYjI5NTcxYWQxNDUyNzZjOTVmNzk1ZGRlODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzA2NWMxMGM5YzMxZjhiNmViZGMwOTVhYjBmOTBiYzQ5MzkzOGI5Yjc5M2Y4MmYyMjhjN2MxODU1OTI2NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjRmMjg3OTJkYjRiNTAzMTJmMDY3MTg3YTkzN2ZhNGM0ZmFiYzM4NDg2YmRlZGQ5NDdhMmJmNDZjYzg4MzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a34035654f6d4afdbd6bcedb1ef39cc7",
+      "statement": "The operational rule is to run cdk synth before deploying; the infra README documents bunx cdk synth for one stack or all stacks.",
+      "evidence": [
+        {
+          "resource": "repo://infra/README.md#L155-L162",
+          "version": "repo-lines-v1:sha256:54914f461e87b59705fc26947c256cce283c721b50ab470128caca6f3726f446:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjNkZDVkYWVjZjMxYjBhNTM0OGUxNDYxNjI4N2E0ZmQwODIwNmNkMTNkNDQzYjI0ZDBjZjEzMzgwYTQ2NmE1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGQ0MTFjMjFhZTBmNGQ3OTRlMjI5MWVhYzQ0NDQwNjYyYTc4MGRlMGNhNDQ3ZTIyNzY5ZjVlZmUwYWNkN2NlMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7798637b545c4563bd8d6260f368c5ee",
+      "statement": "The infra Jest suites must run serially: the infra package test script uses jest --runInBand, and CI documents that parallel workers deadlock while staging CDK Lambda assets.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L611-L650",
+          "version": "repo-lines-v1:sha256:0cbef3f7b5a77c9d9d7e3fe21bf7f4f425410cf6b4e3a9d27f4aa54120c4b815:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNzQzM2VhNTg0ODYyNjUxY2UzMjNmM2IzODE2NDI0NjM4MWNmNmRlODAwZmViNjUyNmQ1OWY5YjgzYmRjODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZjc4YmZhNGI2NjMwNTMwYWE1ZjY3YTM0YWEwNzAyOTE4NmE5NTllMDhlNmZhMzZjYTQ4ZDM1Zjc2MjkxZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwY2EyMzRhMzhjMDlkZjJiMGRkZTAwNmQxZmYwYjEzNDhmNzk3MWIzOTM2NDQ3MDA0ZTUxZDZkYjdkMDYxMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmNzk0NGM4YjE2Yzc0NGMzMDEzM2ZhNjFmZDU1MWY1MTQ3Y2E3M2Q5NWFiMzNkNjI3NGU0ZDY3MTU0MGU2YmUifQ"
+        },
+        {
+          "resource": "repo://infra/package.json",
+          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+        }
+      ]
+    },
+    {
+      "id": "claim_bfac780e5a7449c5b40c7806d47e00f3",
+      "statement": "The openwiki-update workflow runs on pushes to dev (excluding openwiki/** paths), on a Monday 08:00 UTC cron, and on manual dispatch; it calls the PSD401/.github reusable-openwiki workflow pinned to v1.22.4 (bf041d7e) and passes only BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY by name, with contents and pull-requests write permissions.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/openwiki-update.yml#L1-L22",
+          "version": "repo-lines-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MDI3ODdhZjZkY2MwODM0ZGUxMjFjYmIxY2I5NWY5NDU5YjcyMWVhYjAzNDlmMTA1MDFiOTk2YzFjNzdmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmM2ExYWM3M2M1N2RiYmM5MzAyZGMyOTQxOWQ5MGRmZGQyNWRiYzViYWY3NTQ5NGUzZmI0NjYxNGVmZDlmNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_65cebfa750b44dc8b42dc96f71a3ffd9",
+      "statement": "The claude-code-review workflow skips the reusable review for Dependabot-authored pull requests (keyed on github.event.pull_request.user.login) and instead runs a same-named claude-review job that calls a no-op skip workflow, so the required check still reports; it passes only BEDROCK_API_KEY to the review.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/claude-code-review.yml#L1-L27",
+          "version": "repo-lines-v1:sha256:a79130cc26954dceeeec27eca49fc1aead4ab11be9ec191f6825dbd4549289e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZDU2MGRlZDNiZDY2MWU5YmFkMzkxMmU4ZjU0N2RlOTY5NDM5NzAyNDEzODgzZTg0NTcxZjdlYzg2OGI2MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNTA5OTQ5MTdmMDEyMzc5ODExOGExYWU5MzMwYWIwMGFkZmVjNTdiOTFlN2Q0YjkyZGI4MmE0MzUyYmMwNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_33e4d61dafec4a30811bdafa25eb9848",
+      "statement": "Workflow uses: references are pinned to full commit SHAs, and the org reusable workflow callers (psd-ci, claude-code-review, security-scan, openwiki-update) are pinned to the PSD401/.github v1.22.4 SHA bf041d7e rather than a branch.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L21-L26",
+          "version": "repo-lines-v1:sha256:c38ba3720cb43a4dd8ce02af0ed485649b56c4b657794f67a8b6688700a5ac1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDlhMWY4MzRlMGFlNDYzZjMxYzlmMzc3NDZlNmJkMWNlYTdmN2RiZjk1OWM3YTQ0M2I5YmIzZTU5ZmFmZGE3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVjMDVkZjk2YTkyYjFkYjk4MzI0ODQ2ZTFmNTA1MTBkNDI2MzJhOWM1N2Q0OTlmMWJhNWJmODBlY2FjMDA5NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2NmYjczN2U4ZTFiOWUzOTdkMmI0ZmFlNWFlY2NkNTJhNjA1NDg5NzkyMTZjYTI2NmY3MmY1ZTA3ZGNiZGJkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI1ZmUyYjY2OGE2YzYyY2I4NjRhMjlkODNlZjgwM2IxYjAwZTBjMzdhMWY2OTQ1MGFiZTU1ZDViOTc0OTE2MiJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/psd-ci.yml#L6-L9",
+          "version": "repo-lines-v1:sha256:a64eb3cc96f95d82580db99a935a7f22ead93f0b43d65abbff8a037c49b7718c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlkODAxNTRlZDQyZmM1Yzc3OWIxMzMxNTc4YjU4Yjg5YzgwMWVhY2U3NGYyNGNkNDhlYjRhMjM1Nzk0MGE5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTRkNjgwY2RhNzJkNDJkNDg5Mjc0ZDQwOWMzMzIzNDM3NDVhN2FkMjQ0YTZlNmI3MGQ5NWI3ZWZkNzJlMGJhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY4M2RlMTA2Yjk0MWEyNjZiNGQxYmZlNTFiNzVlNWNjNTRkZmFiNTIwYmYwZmUyZTlhMzMwNDQ5ZDEwZjA0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI3ZDEzZDhiMTgwZWI4N2E2YmFhNTQyMmMzYjFjZTBhYjM0ODdhYzU0MzA3NTY4MDgwZjhlNzhiNDJhMTc3YyJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/security-scan.yml#L14-L17",
+          "version": "repo-lines-v1:sha256:1ae3e820a2649ebaf8c1bad9837190d03f30adf7cc5393d3d35bedf0394e8fd7:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDhlNzNiZDQxNGJmMTljYjdlMjkzYTE5Mzg5YWM2ZDFhMGIxMzBmMDI2ODkzNmFjZTRhNmQ2MjY1MTNhNDBhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmVkN2ZhMmUzNjBhY2NlMGI5YTZhODcwYTU4MjE2MzAwY2EzMDBkNzQ1NTEzOGE0MzM1MjQyMTEwNjkzNDY0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmNkZGFlNGU3YTYzNmMyMGY1NTBhY2I2YTU0ZjI3MDlhZTJjYjRjZGE0MTVkM2E3ZTUyNDFlMzcxODU2ODkyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c74f95f7d8674da1adde1a729c215d77",
+      "statement": "The psd-ci workflow runs on pull_request only, calls the org reusable psd-ci workflow without secrets, sets build-command to empty, and runs install (including infra/lambdas/agent-router and agent-cron installs), lint, typecheck, and test:ci.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/psd-ci.yml#L1-L22",
+          "version": "repo-lines-v1:sha256:e6732f97462378959856d09d3040a9d315013095b366d4c462a7844ebe1c77f3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYjkxMjIzNzVmOTM4MDFkMWQ5NGE1MThhZmRjYTdiYWE2NmJjZjUzOWQxNmYxOTU4MGVkNDYxMTY0MTJiNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MzliYTg2ZTU3ZTQ2Yzg4ZGIwZWQ2NDUzYjc2NjA5MWU0Njc0MGUzZjA1ODBhOTdlM2ZlNTRjOWY5Mzc1YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a35febe001d409fb2bbf8605042f2b7",
+      "statement": "Dependabot opens weekly bun update PRs against dev for the root and /infra package sets, ignores semver-major updates, and deliberately omits infra/lambdas/agent-router because that Lambda ships no committed lockfile.",
+      "evidence": [
+        {
+          "resource": "repo://.github/dependabot.yml#L1-L80",
+          "version": "repo-lines-v1:sha256:7840e276f333daf6953b851f4e81856be34898403d02a086a5bb2b3d8aa5324c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NmExMWRlMDExNTc5N2RhYjBmMWY2ZWFiMDExMWE4ZWMzYzIzNDhlZTc1NTM4ZmNlMGE5OGM3M2M1MWVlMTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmZiMDQyOWRjNTBjYmNkYTc0MjFhZjA4Y2M0ZDU1ZDM0MzE1OTA1YWNjYTA0YTFmNWQyMGU4MDVlZjVjMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5ZGUzNGVlMzg5MWJlMTUyNGM5ODkzOWE1ZjJjNzI5NTcxOTNlMGIxYTFlMzc4NDg5MzIyYWJhNTQ5MGJhMGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2522c508f344c6a92e552c6177a4492",
+      "statement": "deploy-dev.sh deploys the dev Database, Auth, Storage, Processing, and FrontendStack-ECS stacks with --require-approval never, and requires GOOGLE_PICKER_API_KEY and a Google client ID as inputs.",
+      "evidence": [
+        {
+          "resource": "repo://infra/deploy-dev.sh#L1-L36",
+          "version": "repo-lines-v1:sha256:e096cbcab35f04806fe39856d8be9fa70e3af85393df9b11f8817a1148420656:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNWRjYWNjYjNjNDQ0MzY2MmU5NTBiYTJlOGE3MTY2Y2Y3OGE1YTMzYzMwZWUzNTkyZmZkOGZmY2NkMzEwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

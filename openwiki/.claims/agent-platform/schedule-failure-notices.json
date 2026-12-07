@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:91612e6e17a6f30567d505061049026acb560b31aad3f7a74f4ba0f1a9e4757e",
+  "claims": [
+    {
+      "id": "claim_e12f4fec8501456ebe0fdd725b51d335",
+      "statement": "Run statuses decide failure streaks as follows: success ends a streak; error and deferred extend it; skipped and promoted decide neither and are excluded from the streak query.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/run-reader.ts",
+          "version": "repo-file-v1:sha256:a8850c3134fed3d6422aee0320ce2a950590227a894951aa29db13dd79d4b651"
+        }
+      ]
+    },
+    {
+      "id": "claim_2d68331664f0486cb18e3738f3fb1c4d",
+      "statement": "A run whose Chat post is queued for the durable retry is recorded as deferred, never success; the router later settles that row to success when the queued post lands, or to error on the final failed attempt.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts",
+          "version": "repo-file-v1:sha256:36a8dd0dd0294b8d52cfe335654de5c15fca35cd7ea4b22ec37bcda561fc7ca4"
+        }
+      ]
+    },
+    {
+      "id": "claim_c9dd09fadc2d42fa8173a22186bd88bc",
+      "statement": "A failed run whose error text is queued for delivery is recorded as error, not deferred, because the scheduled-run key is attached to the delivery envelope only for a successful answer.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        }
+      ]
+    },
+    {
+      "id": "claim_acf1bbbda48f4b579f0c0c2b0b3efe2a",
+      "statement": "The owner notice threshold is three consecutive failures: NOTICE_THRESHOLD and FAILING_SCHEDULE_THRESHOLD are both 3, and the streak rule fires at or above the threshold, and a unit test keeps the two constants equal.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/schedule-failure-notice.ts",
+          "version": "repo-file-v1:sha256:8f3d0f406ae99c635f4a008818bf6a2943ba334f63c8391f02d2eedd3401fa31"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/run-reader.ts",
+          "version": "repo-file-v1:sha256:a8850c3134fed3d6422aee0320ce2a950590227a894951aa29db13dd79d4b651"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedule-failing-threshold.test.ts",
+          "version": "repo-file-v1:sha256:de53a013e8a3929e5244307476486130fee7016b9abd6ac7d28c0ed46e41c5bb"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc390a756b244e83bce5556be4eb4e2a",
+      "statement": "At most one owner notice is sent per failure streak: decideScheduleFailureNotice stays silent when any run in the current streak carries owner_notified_at, and the owner_notified_at stamp is the recorded suppression state rather than a length-based inference.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/schedule-failure-notice.ts",
+          "version": "repo-file-v1:sha256:8f3d0f406ae99c635f4a008818bf6a2943ba334f63c8391f02d2eedd3401fa31"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd9a4c08729f46c9a87f54c7d0dea8ac",
+      "statement": "The owner_notified_at stamp is written only after Chat accepts the notice message, and it targets the exact run by fire_key, or the schedule's newest run when no fire key exists.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        }
+      ]
+    },
+    {
+      "id": "claim_14bb7f3d8d2b4e45b22a1f636049f9db",
+      "statement": "Migration 188 adds the nullable owner_notified_at TIMESTAMPTZ column to agent_scheduled_runs and creates the partial index idx_agent_scheduled_runs_streak over (user_id, schedule_id, created_at DESC, id DESC) restricted to status IN ('success','error','deferred').",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/188-agent-schedule-owner-notified.sql",
+          "version": "repo-file-v1:sha256:46d0d499d49c21d9be91af8ba88151699802954dd40641cf5c500e4517204f12"
+        },
+        {
+          "resource": "repo://lib/db/schema/tables/agent-scheduled-runs.ts",
+          "version": "repo-file-v1:sha256:206d308d4f6f360d14097ca66def7ebaba309557b4463b933b7a7d3639773069"
+        }
+      ]
+    },
+    {
+      "id": "claim_b287c2f81b864e70a0c8b9da96535d7b",
+      "statement": "Notices for Google Workspace authorization failures and PRR personal access token failures fire on the first failed run, while other failures wait for the streak threshold; a generic needs-auth-style signature counts as a Workspace auth failure only when the same text names Google or Workspace.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/schedule-failure-notice.ts",
+          "version": "repo-file-v1:sha256:8f3d0f406ae99c635f4a008818bf6a2943ba334f63c8391f02d2eedd3401fa31"
+        }
+      ]
+    },
+    {
+      "id": "claim_14cbff0c32844314b119cd9855b7c56b",
+      "statement": "Failure classification reads the untruncated error text of the run just recorded, so an authorization or PRR signature beyond the 500-character stored copy still triggers the first-failure notice.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/schedule-failure-notice.ts",
+          "version": "repo-file-v1:sha256:8f3d0f406ae99c635f4a008818bf6a2943ba334f63c8391f02d2eedd3401fa31"
+        }
+      ]
+    },
+    {
+      "id": "claim_de016bd81f804d0d844702a27cf46f5d",
+      "statement": "A schedule's failure streak is measured over at most FAILURE_STREAK_RUN_LIMIT (500) of its own runs rather than elapsed time, and a streak at that limit is reported as a floor (consecutiveFailuresCapped), so long-interval schedules are not reset to 1 by a time window.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/run-reader.ts",
+          "version": "repo-file-v1:sha256:a8850c3134fed3d6422aee0320ce2a950590227a894951aa29db13dd79d4b651"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ad7ad0e15e94fa3bac864126cbe4aa0",
+      "statement": "The list path computes the failing marker and streak count from the same consecutive-failure query, and if either the latest-run query or the streak query fails, both run-health fields degrade together to zero and false with runEnrichmentAvailable set to false.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/run-reader.ts",
+          "version": "repo-file-v1:sha256:a8850c3134fed3d6422aee0320ce2a950590227a894951aa29db13dd79d4b651"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_2db7c935eb064c1d8df5665455040a08",
+      "statement": "The psd-schedules skill renders the server's failing verdict and streak count from list output and does not recompute the failure threshold locally.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/list.js",
+          "version": "repo-file-v1:sha256:422f890ea5f6980b6026d07c79430375316f3b73f365b48e3165817e05a3d55c"
+        }
+      ]
+    },
+    {
+      "id": "claim_1287d281294c4d0db8b32973a16f8824",
+      "statement": "The owner notice is best-effort: any error inside the notifier is caught and logged, and a notice never changes a run's recorded status or the Lambda's return value.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        }
+      ]
+    },
+    {
+      "id": "claim_c6f97947f0f34164825cff6d4a3fc46a",
+      "statement": "The fix-it consent link for an auth or PRR notice is minted via a five-second-timeout request to the web tier, and it is omitted (null) on any failure or when the URL is not an https link on the app's own origin, in which case the DM falls back to a reply-to-ask message.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/schedule-failure-notice.ts",
+          "version": "repo-file-v1:sha256:8f3d0f406ae99c635f4a008818bf6a2943ba334f63c8391f02d2eedd3401fa31"
+        }
+      ]
+    },
+    {
+      "id": "claim_5faa7a284aa044cb80146e953ee936bf",
+      "statement": "Pre-execution guard failures notify the owner only for an allowlisted set of phases (fire-config, fire-acquire, fire-begin, lock-config, lock-acquire, lock-contention); duplicate-invocation phases and lock-renew are excluded.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        }
+      ]
+    },
+    {
+      "id": "claim_2bf59a3ae3a145cabcce9ed131f41db3",
+      "statement": "Promoted background-job failures reach the owner notice through the ECS stopped-task supervisor and the delayed-promotion reconciliation handler, using a DM space validated against spaces/<id> from the job payload and skipped when the payload marks isDM false.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:4a74055dad3483d99643edfc45a9f06bbb2c00bbc2c73d6bf1c5de62be49033e"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/job-monitor.ts",
+          "version": "repo-file-v1:sha256:0e5e48de7650ef3bd0127d233f6b143454980b21c989d6fa43385de47f6c0fc2"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e68c4ddf02246448440e4c3786e84a9",
+      "statement": "The router settles a deferred row only while its status is still deferred, and if the settlement update fails after a post has landed, it queues a settle-only record of kind agent-scheduled-run-settlement-v1 with a 15-second delay rather than reposting the message.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts",
+          "version": "repo-file-v1:sha256:36a8dd0dd0294b8d52cfe335654de5c15fca35cd7ea4b22ec37bcda561fc7ca4"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f80a933db16431cb71397b059fc23b6",
+      "statement": "The cron Lambda depends on the router Lambda in the stack, so a deployed cron cannot emit a scheduledRun delivery field before the router accepts it.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/agent-platform-stack.ts",
+          "version": "repo-file-v1:sha256:88c220b43e2c74d7abcd4de743ce02ac2f99b2087a443acf232eef648e7e8278"
+        }
+      ]
+    },
+    {
+      "id": "claim_41491c7939534ccf84888071ca6a4405",
+      "statement": "The owner notice's streak SQL, the readers' status sets, and the partial index are coupled: changing status semantics requires updating the run-telemetry and run-reader status constants and the migration 188 predicate together, and the streak smoke test runs them against PostgreSQL.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/188-agent-schedule-owner-notified.sql",
+          "version": "repo-file-v1:sha256:46d0d499d49c21d9be91af8ba88151699802954dd40641cf5c500e4517204f12"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/run-telemetry.ts",
+          "version": "repo-file-v1:sha256:b38b2d950677e4fe2f694b0a4ecfb056abaef3d7cc3bf4ecef4275dd97f27655"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/run-reader.ts",
+          "version": "repo-file-v1:sha256:a8850c3134fed3d6422aee0320ce2a950590227a894951aa29db13dd79d4b651"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        },
+        {
+          "resource": "repo://tests/smoke/agent-schedule-failure-streak.smoke.ts",
+          "version": "repo-file-v1:sha256:e369345cf4be0604dd39c2c590aca1aafbd149d699fa5fe07292340ce499643b"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

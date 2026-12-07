@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9188979a0970a9cf707e1cfeadc056cb80e5a5ec77c8ebfd92644c407f5b44c7",
+  "claims": [
+    {
+      "id": "claim_77a34f5ff3964d04a68307f349d577ae",
+      "statement": "On initial sign-in, the NextAuth JWT callback builds the session token from the Cognito account: claims (sub, email, names, iat) are read from the ID token payload, the access, ID, and refresh tokens are copied from the account, and if the ID token cannot be parsed a fallback token is built from account and user fields with a 12-hour lifetime.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        }
+      ]
+    },
+    {
+      "id": "claim_f92a356aa35649d09657ff5bbb184809",
+      "statement": "On each non-sign-in JWT callback run, the token is kept unchanged while it is valid and outside the refresh threshold; the threshold is 25% of token lifetime by default, 40% for streaming and 50% for polling or long-running operations. When the token is expired or past the threshold and has a refresh token, a refresh is attempted, and a failed or thrown refresh makes the callback return null, which forces re-authentication.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        },
+        {
+          "resource": "repo://lib/auth/token-refresh-client.ts",
+          "version": "repo-file-v1:sha256:666d7465c3158c47c6fb58205cf8e7bad9a7d046d7d51a59e15a29c53b91f19d"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd5bb17729a346b0a40248985d647b48",
+      "statement": "A JWT callback invoked with trigger \"update\" returns null, which forces the user to re-authenticate.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        }
+      ]
+    },
+    {
+      "id": "claim_9f55b323033548a5bf8855e1c68a7fe5",
+      "statement": "The NextAuth session callback copies the token identity into session.user and exposes accessToken, idToken, and refreshToken on the session for server-side use. An expired token yields an empty session with blank identity fields. The session max age comes from SESSION_MAX_AGE, parsed defensively, with a 24-hour default.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        }
+      ]
+    },
+    {
+      "id": "claim_993a16b4145e4e6080e411a65b7f252c",
+      "statement": "The Cognito app client is public (generateSecret false) and issues access and ID tokens with a 12-hour validity and refresh tokens with a 30-day validity.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/auth-stack.ts",
+          "version": "repo-file-v1:sha256:94090f15ab4aaea323cb5702cb942a8aa6793d1ae3d2d4fd200f9e969d0e32f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_261b490cf574482a95b0a0548befd4ad",
+      "statement": "The refresh exchange is implemented in lib/auth/cognito-refresh.ts with fetch: it sends an unsigned InitiateAuth request with AuthFlow REFRESH_TOKEN_AUTH to a Cognito IDP endpoint derived from AUTH_COGNITO_ISSUER (validated against the cognito-idp host pattern) or from the region, with a 10-second timeout and redirects refused, so no AWS SDK or Node built-ins are required.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7a14bc021604f648f9d3707f63d0c38",
+      "statement": "Concurrent refresh calls for the same token subject and refresh token share one in-flight request, and the dedup entry is removed only by the call that created it. Refreshes are rate limited per subject to 8 attempts per 90-second window, with 1.5 times that budget in polling contexts.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        }
+      ]
+    },
+    {
+      "id": "claim_c68affd6eafe4fe9aeb3f3cc9c0bd220",
+      "statement": "A refresh response is accepted only if the ID token subject matches the requested session subject; a mismatch is returned as a permanent failure. The existing refresh token is kept unless Cognito returns a non-empty rotated refresh token.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        }
+      ]
+    },
+    {
+      "id": "claim_543fa7c17c9d475f82b2ae3663924064",
+      "statement": "Refresh failures are returned as data and never thrown. NotAuthorizedException and similar errors are classified permanent, while 5xx responses and throttling are transient; both fail closed to null at the caller, and the classification is logged so revoked tokens can be distinguished from outages.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        },
+        {
+          "resource": "repo://lib/auth/token-refresh-client.ts",
+          "version": "repo-file-v1:sha256:666d7465c3158c47c6fb58205cf8e7bad9a7d046d7d51a59e15a29c53b91f19d"
+        }
+      ]
+    },
+    {
+      "id": "claim_4320a47108784467870989af6b7cda70",
+      "statement": "If AUTH_COGNITO_CLIENT_SECRET is set, the Edge refresh path refuses to refresh and returns a configuration failure, because the exchange sends no SECRET_HASH and supports only a public app client.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb624781520344a49a330ce9ee56a6aa",
+      "statement": "Edge-reachable auth code must not import the Node logger (winston via @/lib/logger), AWS SDK packages, or node built-ins. auth.ts and the refresh modules use @/lib/auth/edge-logger instead, and an import-graph unit test enforces this boundary.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        },
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        },
+        {
+          "resource": "repo://tests/unit/lib/auth/edge-refresh-boundary.test.ts",
+          "version": "repo-file-v1:sha256:4e4fb744df43c83a32706d8d39c50aa6475c4ae27d682d95ed9477c5b8a44cae"
+        }
+      ]
+    },
+    {
+      "id": "claim_24e832076921419c8a82bbc528fb61e7",
+      "statement": "The background mirror sync is started only from the Node-side callback paths and is guarded by an EdgeRuntime check. Because a dynamic import is still bundled into the importing runtime, the guard is what prevents the Edge sandbox from loading the Node logger and AWS SDK. Mirror failures are caught, logged as a warning with only the error message, and never affect login.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c76e801fb4f43b395655b2a7e6e7857",
+      "statement": "A refresh driven by middleware does not mirror the rotated refresh token to Secrets Manager, because the mirror is skipped on the Edge runtime. Initial sign-in and refreshes driven by a Node-runtime auth() call do mirror, and the consent page is the fallback for users whose token never reached the mirror.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        },
+        {
+          "resource": "repo://middleware.ts",
+          "version": "repo-file-v1:sha256:5b033e1b6b940bee531d513056eed93d5227649fcd6bc4cc7e1983b19cac3584"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea02f698b5e54c10b788cca9c1cc4971",
+      "statement": "resolveUserId maps a Cognito session to a numeric user ID by looking up cognito_sub first, then linking an existing user by email, and finally creating a new user. Creation requires a real session email (a synthetic address is rejected) and assigns the default role and reconciles managed roles. The fast path skips role reconciliation to avoid a write on every polling request.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/resolve-user.ts",
+          "version": "repo-file-v1:sha256:6eb17219237fbd990e834463f92c0fddc1f0ab4040703493117eb727499aea4c"
+        }
+      ]
+    },
+    {
+      "id": "claim_17ec8998fba8498aa3b425af4d5fd2e9",
+      "statement": "getCurrentUserAction, the session-establishment path, updates lastSignInAt, name fields, and a directory-renamed email on each call, keeps the last known email on uniqueness conflicts, reconciles managed roles non-fatally, and returns the user with roles. Its provisioning path substitutes a synthetic {sub}@cognito.local email when the session has no email, which differs from resolveUserId's rejection.",
+      "evidence": [
+        {
+          "resource": "repo://actions/db/get-current-user-action.ts",
+          "version": "repo-file-v1:sha256:e766fe2b3d925c13086e8e99a690e255e20fb8516b140ca8d987a5b4fa449195"
+        },
+        {
+          "resource": "repo://lib/auth/resolve-user.ts",
+          "version": "repo-file-v1:sha256:6eb17219237fbd990e834463f92c0fddc1f0ab4040703493117eb727499aea4c"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3ef3d660f244b1da43f0d509782d3a2",
+      "statement": "Managed (group-sync) roles are reconciled by the hourly group-sync Lambda, which reads directory data rather than Cognito, so Cognito sign-in does not itself change managed group membership.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/group-sync/index.ts",
+          "version": "repo-file-v1:sha256:9447261d3a178e7b951925cc7c26766af126be438fb70a4a133a0182fe51e438"
+        }
+      ]
+    },
+    {
+      "id": "claim_9633a9c7cdd84867b5a79568d92573c8",
+      "statement": "The refresh-token mirror writes JSON payload {refresh_token, obtained_at, user_pool_id, client_id, region} to the secret psd-agent-creds/{environment}/user/{ownerEmail}/cognito-refresh, with Environment, ManagedBy=aistudio, and OwnerEmail tags on creation. The owner email must match SAFE_EMAIL_RE.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_900bd88a1c104374ae6f8c71aeb7870e",
+      "statement": "Sign-in mirror calls are update-only: syncCognitoRefreshForAgent defaults createIfMissing to false, and a missing secret returns null with no write. Only the /agent-connect-data consent page passes createIfMissing true, so sign-in never provisions a secret for a user who has never connected the agent.",
+      "evidence": [
+        {
+          "resource": "repo://app/agent-connect-data/page.tsx",
+          "version": "repo-file-v1:sha256:42638071ac1d13855229932da9d1cee5b3bb15e3328693603efaa2a18189c239"
+        },
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        },
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_24852f4eb77147929e62391eb0b69d5f",
+      "statement": "Mirror writes are skipped when the refresh token is missing, the owner email is invalid, or NODE_ENV is development without FORCE_AGENT_TOKEN_SYNC, and when AUTH_COGNITO_CLIENT_ID is unavailable. persistCognitoRefreshSecret tries PutSecretValue first, creates the secret only when createIfMissing is set, and retries PutSecretValue once if a concurrent create wins the race.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e2bab05426e4274b5f8429c8b43adc1",
+      "statement": "The consent page verifies the signed cognito_data token and requires a signed-in session whose email matches the token subject. It writes the refresh token before burning the one-time consent nonce, so a failed write leaves the link retryable, and a consumed nonce is treated as success on replay.",
+      "evidence": [
+        {
+          "resource": "repo://app/agent-connect-data/page.tsx",
+          "version": "repo-file-v1:sha256:42638071ac1d13855229932da9d1cee5b3bb15e3328693603efaa2a18189c239"
+        }
+      ]
+    },
+    {
+      "id": "claim_b8317ed4f28547ad85a21d83776b4539",
+      "statement": "The psd-data agent skill requests a kind cognito_data consent link when the mirror token is missing or expired, so a user who never uses the agent never gets a mirror secret.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-data/common.js",
+          "version": "repo-file-v1:sha256:777b6f5daf685389f54138b7b0e638b17818d1ca49a75500b88c795b2ffb0595"
+        },
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_9922d809b68641608673eaebff534dff",
+      "statement": "Access is split by IAM: the agent role may read psd-agent-creds/{env}/* while the app task role may create and put values under psd-agent-creds/{env}/user/*, so the mirror is a one-way copy from the app to the agent.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        }
+      ]
+    },
+    {
+      "id": "claim_7486970ae005424ab4ae81608f463c0c",
+      "statement": "The one-off purge script is a dry run by default. It deletes only mirror secrets whose LastChangedDate is older than the max age (default 31 days), keeps secrets without timestamps, re-describes each secret right before deleting, and deletes with ForceDeleteWithoutRecovery so a re-created secret can be made immediately.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts",
+          "version": "repo-file-v1:sha256:e6af0d4349e50e279f387fd6e4c860776dd98de6f8bfb18f768c70242782e397"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5e2f50d249e44e7a9e95d416d183c9c",
+      "statement": "/agent-connect-data is a public path in middleware, so its authorization relies on the page's own session check and the signed token rather than middleware's session gate.",
+      "evidence": [
+        {
+          "resource": "repo://app/agent-connect-data/page.tsx",
+          "version": "repo-file-v1:sha256:42638071ac1d13855229932da9d1cee5b3bb15e3328693603efaa2a18189c239"
+        },
+        {
+          "resource": "repo://middleware.ts",
+          "version": "repo-file-v1:sha256:5b033e1b6b940bee531d513056eed93d5227649fcd6bc4cc7e1983b19cac3584"
+        }
+      ]
+    },
+    {
+      "id": "claim_882c81ab6d6c4435a61b4481db2f821c",
+      "statement": "Tokens are never logged. Auth logs carry only the subject, secret ID, or sanitized error message, and refresh outcomes are logged with status and duration fields.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts",
+          "version": "repo-file-v1:sha256:38b05e37c04569eb80b6396ad2fbdb2a7479a0fd95db0dfe3810fbcf5cde8b08"
+        },
+        {
+          "resource": "repo://lib/auth/agent-token-sync.ts",
+          "version": "repo-file-v1:sha256:36365bff88b6c9bd6f9067e94bd618ff1138f8098ce8b9b336e6968246f72e7b"
+        },
+        {
+          "resource": "repo://lib/auth/cognito-refresh.ts",
+          "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

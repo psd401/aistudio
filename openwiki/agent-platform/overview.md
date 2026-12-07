@@ -1,107 +1,149 @@
 ---
-type: Platform Overview
-title: Agent Platform & Skills System
-description: Extensible agent skill system with 39 domain-specific capabilities including media processing, private Drive delivery of agent-made files, harness delivery of files named in MEDIA reply lines, Google Workspace integration, Cedar governance, MCP tool exposure, email triage with content-first classification and rhetorical question guard, scheduled run silent reply, schedule failure streaks with one owner DM per streak, scheduled-post thread mapping, one-time credential entry links that keep user secrets out of chat, PSD Public Records (PRR) requests through each person's own token, and transport truncation awareness for K-12 AI assistants.
-tags: [agents, skills, mcp, workspace, governance]
-openwiki:
-  roles: [infrastructure, domain]
-  source_paths:
-    - lib/agent-workspace/drive-delivery.ts
-    - lib/agent-workspace/storage-broker.ts
-    - infra/agent-image/skills/psd-publish-file/publish.js
-    - infra/agent-image/skills/_shared/drive-deliverer.js
-    - infra/agent-image/skills/_shared/delivery-choice.js
-    - infra/agent-image/artifact_publisher.py
-    - infra/agent-image/skills/psd-image-gen/generate.js
-    - infra/agent-image/skills/psd-tts/scripts/synthesize.py
-    - infra/agent-image/skills/psd-hyperframes/render.js
-    - infra/hyperframes-render/handler.js
-    - infra/agent-image/skills/chat-chart/run.js
-    - infra/agent-image/skills/psd-morning-brief/run.js
-    - infra/agent-image/skills/psd-last30days/scripts/last30days.py
-    - lib/agent-schedules/validation.ts
-    - lib/agent-schedules/schedule-description.ts
-    - lib/agent-schedules/schedule-audit.ts
-    - scripts/audit-agent-schedules.ts
-    - infra/agent-image/skills/psd-schedules/common.js
-    - infra/lambdas/agent-cron/thread-session-map.ts
-    - infra/lambdas/agent-router/thread-session-map.ts
-    - infra/agent-image/skills/psd-atrium/SKILL.md
-    - infra/agent-image/skills/psd-html-artifact/SKILL.md
-    - infra/agent-image/skills/psd-workspace/SKILL.md
-    - infra/agent-image/skills/psd-workspace/common.js
-    - infra/agent-image/SOUL.md
-    - infra/agent-image/skills/psd-rules/SKILL.md
-    - lib/content/atrium-data-contract.ts
-    - lib/content/people-search.ts
-    - lib/agent-workspace/atrium-owner-operation.ts
-    - lib/agent-workspace/command-executor.ts
-    - lib/agent-github/command-executor.ts
-    - lib/agent-credentials/owner-operation-broker.ts
-    - lib/agents/platform-model.ts
-    - infra/agent-image/openclaw.json
-    - infra/database/schema/186-agent-sonnet-5-5-pricing.sql
-    - infra/agent-image/harness_adapter.py
-    - infra/agent-image/agentcore_wrapper.py
-    - infra/lambdas/agent-cron/index.ts
-    - lib/agent-workspace/credential-entry.ts
-    - lib/agent-credentials/name-grammar.ts
-    - actions/agent-credential-entry.actions.ts
-    - infra/agent-image/skills/psd-credentials/request_entry.js
-    - infra/agent-image/openclaw_aborted_hint.mjs
-    - infra/agent-image/openclaw_runtime_patch.mjs
-    - infra/agent-image/openclaw_patch_text.mjs
-    - infra/agent-image/skills/psd-prr/run.js
-    - app/api/agent/credentials/route.ts
-    - infra/lambdas/agent-cron/schedule-failure-notice.ts
-    - infra/agent-image/skills/psd-deep-research/research.js
-    - lib/ai/deep-research-budget.ts
-    - lib/ai/gemini-deep-research-service.ts
-  test_paths:
-    - tests/unit/lib/agent-credentials/prr-broker.test.ts
-    - infra/agent-image/skills/psd-prr/run.test.js
-    - infra/agent-image/test_aborted_run_hint.py
-    - tests/unit/agent-image-openclaw-runtime-patch.test.ts
-    - tests/unit/lib/agent-workspace/drive-delivery.test.ts
-    - tests/unit/lib/agent-workspace/storage-broker-drive-delivery.test.ts
-    - tests/unit/agent-image-drive-delivery-drift.test.ts
-    - infra/agent-image/skills/psd-publish-file/publish.test.js
-    - infra/agent-image/skills/_shared/delivery-choice.test.js
-    - infra/agent-image/skills/psd-hyperframes/render.test.js
-    - infra/agent-image/skills/chat-chart/run.test.js
-    - infra/agent-image/skills/psd-morning-brief/run.test.js
-    - infra/agent-image/test_tts_synthesize.py
-    - infra/agent-image/test_artifact_publisher.py
-    - infra/lambdas/agent-cron/thread-session-map.test.ts
-    - infra/lambdas/agent-router/thread-session-map.test.ts
-    - tests/e2e/atrium-sandbox-script-order.spec.ts
-    - tests/smoke/atrium-artifact-sandbox-host.smoke.ts
-    - tests/unit/lib/agent-workspace/command-executor.test.ts
-    - tests/unit/lib/agent-workspace/gmail-draft-helper.test.ts
-    - tests/unit/lib/agent-workspace/allowlist-doc-drift.test.ts
-    - infra/agent-image/skills/psd-workspace/common.test.js
-    - tests/unit/actions/agent-cost-projection.test.ts
-    - tests/unit/atrium-people-search.test.ts
-    - tests/unit/agent-atrium-owner-operation.test.ts
-    - lib/agents/__tests__/platform-model.test.ts
-    - infra/agent-image/test_harness_adapter.py
-    - tests/unit/agent-image-skill-scratch-dir.test.ts
-    - infra/lambdas/agent-cron/silent-scheduled-run.test.ts
-    - infra/agent-image/skills/psd-atrium/run.test.js
-    - tests/unit/agent-credential-entry.test.ts
-    - tests/unit/agent-consent-link-route.test.ts
-    - tests/smoke/agent-credential-entry-token.smoke.ts
-    - infra/agent-image/skills/psd-credentials/request_entry.test.js
-    - tests/unit/agent-deep-research-operation.test.ts
-    - tests/unit/lib/ai/deep-research-budget.test.ts
-    - tests/unit/lib/ai/gemini-deep-research-service.test.ts
-    - tests/unit/agent-credentials-route.test.ts
-    - infra/agent-image/skills/psd-deep-research/research.test.js
+type: "Reference"
+title: "Agent Platform Overview"
+openwiki_generated: true
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-07T08:19:19.671Z
+sources:
+  - id: openwiki-source-9eb2118e289a5f196075f52c
+    resource: repo://app/api/agent/credentials/route.ts
+  - id: openwiki-source-5f9c57d2acdd2f8bef79b293
+    resource: repo://app/api/agent/workspace-execute/route.ts
+  - id: openwiki-source-ed73496a18c78dbeb22ed7da
+    resource: repo://infra/agent-image/agentcore_wrapper.py
+  - id: openwiki-source-d3601add321d3b9684ca4d29
+    resource: repo://infra/agent-image/harness_adapter.py
+  - id: openwiki-source-762328e787f7a8d49eca9d5d
+    resource: repo://infra/agent-image/mantle_proxy.py
+  - id: openwiki-source-982d14881bf930754fdd9669
+    resource: repo://infra/agent-image/openclaw.json
+  - id: openwiki-source-889251d1e864b30b02b527b3
+    resource: repo://infra/agent-image/skills/_shared/agent-broker.js
+  - id: openwiki-source-fca74805b719539a3f4b73a2
+    resource: repo://infra/agent-image/skills/_shared/delivery-choice.js
+  - id: openwiki-source-f24c314ae0e6e63036d87de0
+    resource: repo://infra/agent-image/skills/psd-email-triage/lib.js
+  - id: openwiki-source-ea6512c4421e8921a4cd2433
+    resource: repo://infra/agent-image/skills/psd-email-triage/parity.test.js
+  - id: openwiki-source-5bf8c898e60de2377584cb3c
+    resource: repo://infra/agent-image/skills/psd-schedules/common.js
+  - id: openwiki-source-a25a7844edb7706eacee6dfd
+    resource: repo://infra/lambdas/agent-cron/index.ts
+  - id: openwiki-source-c0809bfdc31b49da4d73f263
+    resource: repo://infra/lambdas/agent-router/chat-text-budget.ts
+  - id: openwiki-source-160f379d4ffe09d91a691f0b
+    resource: repo://infra/lambdas/agent-router/index.ts
+  - id: openwiki-source-9bece529875c970837c8a639
+    resource: repo://infra/lambdas/agent-router/job-promotion.ts
+  - id: openwiki-source-7917e129e33aca1e4c2f4130
+    resource: repo://infra/lambdas/agent-triage-poll/agentcore.ts
+  - id: openwiki-source-37a1a5838c2248e2987d8bb6
+    resource: repo://infra/lambdas/agent-triage-poll/content-features.ts
+  - id: openwiki-source-6bc72660318ef070aa781daa
+    resource: repo://infra/lambdas/agent-triage-poll/dispatcher.ts
+  - id: openwiki-source-a8fd188722f0f278a30591a0
+    resource: repo://infra/lambdas/agent-triage-poll/llm.ts
+  - id: openwiki-source-0f0b1c08092dd50558e08a44
+    resource: repo://infra/lambdas/agent-triage-poll/worker.ts
+  - id: openwiki-source-4834d5941ffa93cc4affe022
+    resource: repo://lib/agent-credentials/owner-operation-broker.ts
+  - id: openwiki-source-b16a27412c5fbfcd1ffb9a00
+    resource: repo://lib/agent-workspace/command-executor.ts
+  - id: openwiki-source-21065bff7b066474d6606122
+    resource: repo://lib/agent-workspace/drive-delivery.ts
+  - id: openwiki-source-26e221b9d54a9988b9cdd426
+    resource: repo://tests/unit/lib/agent-credentials/prr-broker.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
 ---
 
-# Agent Platform
 
-AI Studio includes an agent platform that enables autonomous AI assistants to perform real work through a growing library of skills. The platform prioritizes security, auditability, and K-12-specific workflows.
+# Agent Platform Overview
+
+AI Studio includes an agent platform that lets autonomous AI assistants do real work through a library of skills. This page is the map: which runtime owns each step of a turn, how the web tier brokers privileged operations, how agent-made files reach people, and where the rules that shape agent replies live. Feature rules that have their own page are linked, not repeated.
+
+## Runtime Topology
+
+| Component | Source | Role |
+|-----------|--------|------|
+| Agent image | `infra/agent-image/` | Container run by the AgentCore Runtime. `agentcore_wrapper.py` defines the `@app.entrypoint` and hands each invocation to `OpenClawAdapter` in `harness_adapter.py`. `mantle_proxy.py` is the root-owned loopback relay on `127.0.0.1:18791` that carries model traffic and the fixed agent-broker routes to the web tier. Skills ship in `skills/`. |
+| Router Lambda | `infra/lambdas/agent-router/index.ts` | SQS-triggered handler for Google Chat records. Admits the sender, runs an observe-only guardrail check, invokes the AgentCore runtime with a SigV4-signed request, and sends the reply. Turns that time out or overflow are promoted to a job runner through ECS `RunTask`. |
+| Cron Lambda | `infra/lambdas/agent-cron/index.ts` | Invoked by EventBridge Scheduler with a compact schedule reference. It reloads the authoritative schedule row, claims the fire, invokes the runtime, and delivers the result to the owner. It also consumes job-runner stopped events and SQS reconciliation messages. |
+| Triage poll dispatcher | `infra/lambdas/agent-triage-poll/dispatcher.ts` | Runs on the 5-minute poll rule and the daily `learn` rule. It enqueues one message per enabled user, plus a `sweep` kick for stalled sweeps. It does no Gmail or model work itself. |
+| Triage worker | `infra/lambdas/agent-triage-poll/worker.ts` | SQS consumer over the FIFO work queue, one message group per user. It dispatches `poll`, `sweep`, and `learn` messages and drops work for users who are missing or disabled. |
+| Web-tier agent routes | `app/api/agent/*/route.ts` | Owner-bound handlers that the skills and the relay call. Sixteen routes are on the relay allowlist; `feedback`, `invocation-identity`, and `workspace-token` are not. The `model-proxy` directory has no route file in this checkout, although the relay forwards model requests to `/api/agent/model-proxy`. |
+
+The router, the cron Lambda, and the triage worker are separate deployables. The triage worker's `workspace-token.ts` is a copy of `lib/agent/workspace-token.ts` because the Lambda bundles independently.
+
+### Inbound Chat Message
+
+```mermaid
+flowchart TD
+    A["Google Chat message event"] --> B["Router SQS record"]
+    B --> C["processRecord admits the human sender"]
+    C --> D["ApplyGuardrail observes the input and never blocks"]
+    D --> E["invokeOwnerAgent sends a SigV4 request to AgentCore runtime invocations"]
+    E --> F["agentcore_wrapper entrypoint runs OpenClawAdapter process"]
+    F --> G["OpenClaw turn runs skills"]
+    G --> H["Skill posts to 127.0.0.1:18791 agent-broker"]
+    H --> I["mantle_proxy checks the fixed route allowlist and adds invocation authority"]
+    I --> J["Web-tier route under app/api/agent verifies the invocation"]
+    J --> K["Broker: owner-operation, workspace command, or storage broker"]
+    G --> L["Model calls go through the same relay to the web tier"]
+    F --> M["Final reply, with MEDIA files delivered privately"]
+    M --> N["sendGoogleChatResponse within the 32000 byte text budget"]
+```
+
+*Caption: the path of one interactive Chat turn. Scheduled and email-triage turns enter through the cron Lambda and the triage worker instead, and use the same runtime and relay.*
+
+Two details matter in this path. The router passes the request to the runtime with a per-invocation context token and request proof key, so the web tier can tell which owner a call belongs to. The guardrail check is an observation: its result is logged with a `GUARDRAIL_DENIAL` marker, and the turn is always allowed through.
+
+### Replies and Transport Limits
+
+- One Google Chat text message carries at most 32,000 bytes (`GOOGLE_CHAT_MESSAGE_BYTE_LIMIT` in `infra/lambdas/agent-router/chat-text-budget.ts`). The router truncates after the agent finishes, so the transcript can hold more text than the user received. The transport rules are in [Transport Truncation Awareness](#transport-truncation-awareness).
+- A scheduled turn that ends with the silent token `NO_REPLY` posts nothing; the harness honors that token only for scheduled sources. See [Scheduled Run Silent Reply](#scheduled-run-silent-reply-1853).
+- Models cannot call `ask_user`; it is in `tools.deny` in `infra/agent-image/openclaw.json`. See [OpenClaw Tool Policy](#openclaw-tool-policy).
+
+## Authority and Brokers
+
+Agents never hold the credentials they use. The skill calls a fixed route through the local relay, and the web tier does the privileged work under the owner's identity.
+
+| Broker | Route | Source | What it covers |
+|--------|-------|--------|----------------|
+| Relay | `127.0.0.1:18791/agent-broker/api/agent/*` | `infra/agent-image/mantle_proxy.py` (`ALLOWED_AGENT_BROKER_ROUTES`) | Only POST requests to the 16 allowlisted routes. It attaches root-only invocation authority headers and never returns a reusable credential. The skill-side `skills/_shared/agent-broker.js` keeps the same allowlist and refuses other routes before any network call. |
+| Owner-operation broker | `/api/agent/credentials` | `lib/agent-credentials/owner-operation-broker.ts` | Owner-scoped integrations: PSD data, Plaud, PRR (`PRR_ALLOWED_TOOLS`, twelve `psd_prr_*` tools), Freshservice, OpenAI image generation, and Deep Research. Reads the caller's own stored credential and returns only the upstream result. |
+| Workspace command broker | `/api/agent/workspace-execute` | `lib/agent-workspace/command-executor.ts` | Google Workspace CLI (`gws`) commands gated by an operation allowlist and scope checks. `agent` scope uses the agent account's delegated token; `user` scope uses the owner's own OAuth grant. The CLI runs in an empty temporary directory with a minimal environment. |
+| Storage broker | `/api/agent/workspace-storage` | `lib/agent-workspace/storage-broker.ts` | Workspace uploads, checkpoint finalization, public-artifact staging, and private Drive delivery. |
+
+Credential rules that sit on top of these brokers: the agent never asks a user to paste a secret into chat, and a one-time entry link stores it instead. See [Credential Entry](credential-entry.md). GitHub access follows the same owner-bound pattern, with read-only scheduled runs; see [GitHub Command Broker and Scheduled Read-Only Access](github-access.md).
+
+## File Delivery
+
+Every agent-made file is private to the requester by default. The skill uploads through the storage broker, and the broker creates the file in the agent account's Drive and shares it with the caller alone (`writer`). Public-by-link delivery needs an explicit `--to public --public-confirmed`, which the shared gate refuses otherwise. The deliverable type list and the destination gate are described in [Private File Delivery to Drive (#1885)](#private-file-delivery-to-drive-1885). A student record never goes to a public link; see [Fall i-Ready Student Report](iready-student-report.md) and the [personal-data gate](personal-data-gate.md).
+
+## Email Triage
+
+The `psd-email-triage` skill and the `agent-triage-poll` Lambda classify each new message content-first, with sender identity as the last signal, and never mark an address that cannot be proven automated as a publication. The runtime is fanned out through the dispatcher and worker described above. Full behavior is in [Email Triage Content-First Classification](#email-triage-content-first-classification-1855-1861).
+
+## Feature Rules With Their Own Pages
+
+- Scheduled runs (authoring, validation, read-back, audit): [Agent Schedules](agent-schedules.md)
+- Schedule failure streaks and owner notices: [Schedule Failure Streaks and Owner Notices](schedule-failure-notices.md)
+- GitHub command broker and read-only scheduled access: [GitHub Command Broker and Scheduled Read-Only Access](github-access.md)
+- One-time credential entry links that keep secrets out of chat: [Credential Entry](credential-entry.md)
+- Personal-data gate for public links, narration, and charts: [Personal-Data Gate](personal-data-gate.md)
+- Cognito token sync and the agent refresh-token mirror: [Cognito Refresh-Token Mirror](cognito-token-sync.md)
+- Fall i-Ready student report and its FERPA private-delivery rule: [Fall i-Ready Student Report](iready-student-report.md)
+
+## Parity Rules Across Runtimes
+
+Some logic exists twice: once on the server or in a Lambda, and once in a skill that runs inside the agent image, because the skill cannot import server code. Every such copy must stay in parity with its server counterpart, and the test that pins each pair is the one to run after an edit.
+
+- **Schedule validators.** `infra/agent-image/skills/psd-schedules/common.js` mirrors the cron and rate rules in `lib/agent-schedules/validation.ts`, as its comments name each function. Change both.
+- **Email triage content stage.** `infra/agent-image/skills/psd-email-triage/lib.js` duplicates `infra/lambdas/agent-triage-poll/content-features.ts` for `simulate`. `parity.test.js` enforces it; do not hand-edit `lib.js` ahead of the Lambda.
+- **PRR tool set.** `PRR_ALLOWED_TOOLS` in the owner-operation broker is the server list; the `psd-prr` skill table must name the same twelve tools (`run.test.js` and `prr-broker.test.ts` pin the boundary).
+- **Drive deliverable types.** `DRIVE_DELIVERY_CONTENT_TYPES` in `lib/agent-workspace/drive-delivery.ts` pairs with `DRIVE_DELIVERABLE_TYPES` in the skill's `drive-deliverer.js`, and `publish.js` mirrors the public list in `storage-broker.ts`. `tests/unit/agent-image-drive-delivery-drift.test.ts` fails on drift.
+- **WAF body rules.** These live in infrastructure (`infra/lib/frontend-stack-ecs.ts`), not in the skills. When a skill changes the body shape it sends to a web-tier agent route, check the WAF body rules in [Infrastructure Overview](../infrastructure/overview.md) in the same change.
 
 ## Agent Skills System
 
@@ -835,7 +877,7 @@ The skill initializer (`infra/lambdas/agent-skill-initializer/`) handles both re
 
 ## Credential Entry (#1887)
 
-When a skill needs a secret only the user holds, the agent does not ask for it in chat. `psd-credentials/request_entry.js` mints a 15-minute, single-use link through `POST /api/agent/consent-link` with `kind: "credential_entry"`. The user types the value into a password field at `/agent-connect-credential`, and the server action writes it through `AgentCredentialBroker.put`. The claim-before-write ordering, the nonce lifecycle, and the test matrix are documented in [Credential Entry](credential-entry.md). The agent-side rule that forbids asking for a paste is shared by `SOUL.md`, `USER.md`, and the `psd-credentials`, `psd-freshservice`, `psd-aistudio`, and `psd-github` skill docs.
+Agents never ask users to paste secrets into chat. A skill that needs a user-held secret sends a one-time entry link instead; the flow, nonce lifecycle, and tests are in [Credential Entry](credential-entry.md).
 
 ---
 
@@ -1090,6 +1132,13 @@ This was invisible to `ReplyIsTheAnswerOnly` tests for two years because `FakeGa
 
 **Source**: `/infra/agent-image/test_reply_replay.py`
 
+The `FusedChatFinalDoesNotOverrideTheTerminalSegment` suite validates that only the terminal segment is delivered, no narration block survives, the fusion signature is gone, clean finals still win, and a final equal to the accumulator is unchanged. The `TerminalSegmentPreferenceIsNarrow` suite validates the narrow trigger: a strict superset ending in the segment is trimmed; an equal string, a mid-string match, an empty accumulator, or empty chat text is returned as-is.
+
+```bash
+cd infra/agent-image && python -m pytest test_reply_replay.py::FusedChatFinalDoesNotOverrideTheTerminalSegment -v
+cd infra/agent-image && python -m pytest test_reply_replay.py::TerminalSegmentPreferenceIsNarrow -v
+```
+
 ---
 
 ## Transport Truncation Awareness
@@ -1245,32 +1294,6 @@ Read side (`agent-router`): `resolveOwnerConversationSessionId` runs only for ow
 **Validation**: `bun run test:lambda:cron` and `bun run test:lambda:router`. The two Lambdas carry duplicate `thread-session-map.ts` copies because they bundle independently. `thread-session-map.ts` is in the lockstep check in `infra/lambdas/agent-cron/chat-text-budget.lockstep.test.ts`, which compares the body after the header, so a key or TTL change must be made in both copies.
 
 **Historical rationale**: `docs/learnings/architecture/2026-10-14-best-effort-side-write-must-sit-outside-delivery-try-catch.md`, `docs/learnings/database/2026-10-14-dynamodb-ttl-is-not-a-retention-guarantee.md`, and `docs/learnings/security/2026-10-14-conversation-session-id-embeds-email-local-part.md`.
-
----
-
-## Fused Chat Final Recovery
-
-The `FusedChatFinalDoesNotOverrideTheTerminalSegment` test suite validates:
-
-- Only the terminal segment is delivered (not narration)
-- No narration blocks survive in the reply
-- The fusion signature is eliminated
-- Clean finals still win (gateway authoritative when not fused)
-- A final matching the accumulator is unchanged
-
-The `TerminalSegmentPreferenceIsNarrow` test suite validates the method's narrow trigger:
-
-- Strict superset ending in segment → trimmed
-- Equal string → untouched
-- Segment appearing mid-string → untouched
-- Empty accumulator → chat text wins
-- Empty chat text → returned as-is
-
-**Test Command**:
-```bash
-cd infra/agent-image && python -m pytest test_reply_replay.py::FusedChatFinalDoesNotOverrideTheTerminalSegment -v
-cd infra/agent-image && python -m pytest test_reply_replay.py::TerminalSegmentPreferenceIsNarrow -v
-```
 
 ---
 
@@ -1821,27 +1844,7 @@ sequenceDiagram
 
 ## Schedule Management
 
-**Source**: `/app/api/agent/schedules/route.ts`
-
-Schedule management routes use a **read/write split** for authorization:
-- **Read operations** (`list`, `runs`): Accept both `owner` and `scheduled` mode
-- **Write operations** (`create`, `update`, `delete`): Owner-only
-
-This allows scheduled runs to audit their own schedules without mutating them. A scheduled-mode turn that attempts `create`, `update`, or `delete` receives a 403 after the same cryptographic verification as owner-mode requests.
-
-The `SCHEDULED_READ_OPERATIONS` allowlist ensures new write operations default to owner-only rather than silently inheriting scheduled access.
-
-The GitHub broker applies the same split. A scheduled run may call `github-execute` only for the read-only `gh` commands, and a write is refused with 400 before the owner's token is read. See [GitHub Command Broker and Scheduled Read-Only Access](github-access.md).
-
-Expression validation (the EventBridge cron dialect rules), the `description` and `nextRuns` read-back that every schedule response carries, the duplicate and name refusals on create and update, and the read-only audit of stored schedules are documented in **[agent-schedules.md](agent-schedules.md)**. What happens when a schedule keeps failing (the run statuses, the `failing` marker on `list`, and the owner DM) is documented in **[schedule-failure-notices.md](schedule-failure-notices.md)**.
-
-### Scheduled Run Authoring Rules
-
-**Source**: `/infra/agent-image/skills/psd-schedules/SKILL.md`
-
-1. **Never hunt for the owner's own DM** — A scheduled run's reply IS the delivery. The platform delivers to the owner's Google Chat DM automatically; the model never chooses the destination and cannot change it. Prompts that instruct the agent to run `chat spaces.findDirectMessage` then `chat spaces list` then `chat +send` are dead code.
-
-2. **Posting to shared spaces is legitimate** — While DM hunting is forbidden, `chat +send` to a shared space (team room, project channel) is correct when the schedule intends to notify a group.
+Schedule routes (`app/api/agent/schedules/route.ts`) split reads from writes: `list` and `runs` accept owner and scheduled mode, while `create`, `update`, and `delete` are owner-only. The authoring, validation, and failure rules are on their own pages: [Agent Schedules](agent-schedules.md) and [Schedule Failure Streaks and Owner Notices](schedule-failure-notices.md). The one rule every scheduled prompt inherits is that a scheduled run's reply is the delivery, so it never searches for the owner's DM.
 
 ---
 
@@ -1959,8 +1962,5 @@ Skills are published and managed through:
 - **[app-features/overview.md](../app-features/overview.md)** — Features agents interact with
 - **[api-integration/overview.md](../api-integration/overview.md)** — External API access
 - **[infrastructure/overview.md](../infrastructure/overview.md)** — Agent infrastructure deployment
-ucture deployment
-s/overview.md)** — Features agents interact with
-- **[api-integration/overview.md](../api-integration/overview.md)** — External API access
-- **[infrastructure/overview.md](../infrastructure/overview.md)** — Agent infrastructure deployment
-ucture deployment
+- **[infrastructure/google-workload-identity.md](../infrastructure/google-workload-identity.md)** — Keyless Google auth used by the Lambdas and the mint path
+- **[quickstart.md](../quickstart.md)** — Entry point for the wider wiki

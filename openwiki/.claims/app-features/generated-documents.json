@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:6cb0ef1d0a22f1b94fe99bd0d46e08861856429b1671ae6230b5c3500b591164",
+  "claims": [
+    {
+      "id": "claim_256c4b3672b6467da5389cb144dda17b",
+      "statement": "generate_document is listed in DIRECT_RENDER_TOOL_NAMES alongside show_chart, search_graph_nodes, propose_decision and commit_decision, so its download card renders outside the collapsed Tool Actions group and the streaming layer treats a turn that ends after it as answered rather than empty.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/tools/tool-group.tsx",
+          "version": "repo-file-v1:sha256:8b13827458d7eff2a4be97bd6a745257af021abf17b49b0251f81c465dc06eaa"
+        },
+        {
+          "resource": "repo://lib/streaming/provider-adapters/base-adapter.ts",
+          "version": "repo-file-v1:sha256:2793d174857acb5a4e6d96541825bf649bb0b5b56dddc08174083befa347d4bc"
+        },
+        {
+          "resource": "repo://lib/tools/direct-render-tools.ts",
+          "version": "repo-file-v1:sha256:4a3f4bd8b50b078129ae157fbb6c6c81fe7785d8113275ae0e0989a962cbca73"
+        }
+      ]
+    },
+    {
+      "id": "claim_6963ca5272ba4c7eb314ca53d07c3c13",
+      "statement": "The chat binding of generateDocument stores a conversation-scoped document under v2/nexus-documents/{conversationId}/{requestId}/{filename} and returns an app-relative downloadPath under /api/nexus/documents/ instead of a presigned S3 URL; only documents without a conversationId are presigned for one hour.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/document-generation-service.ts",
+          "version": "repo-file-v1:sha256:e086e29e9ffce775194584176d1ca5cc5bf67cb689cf8cb099040650a1b1ce76"
+        }
+      ]
+    },
+    {
+      "id": "claim_df497c4c1c924860b1ed55a04a03e70c",
+      "statement": "createDocumentCreateTool takes userId and conversationId only from the server-side input built from the authenticated request, and the test suite verifies that model-supplied userId and conversationId values are ignored.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/document-create-tool.ts",
+          "version": "repo-file-v1:sha256:57b65a134f04eafbf8ff369718a1b68e8e273cf6c56c822f13b5893f50be937d"
+        },
+        {
+          "resource": "repo://tests/unit/lib/tools/document-create-tool.test.ts",
+          "version": "repo-file-v1:sha256:09476838bc061d0316f14071268b2318877886f1d72d4b6124066aeb5dd772c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_373cd15cb81b4952adc73c50e57bc7bf",
+      "statement": "The generate_document tool never returns a presigned S3 URL to the model: its result exposes only downloadUrl (the authenticated path) and omits downloadUrl when the service provides no download path.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/document-create-tool.ts",
+          "version": "repo-file-v1:sha256:57b65a134f04eafbf8ff369718a1b68e8e273cf6c56c822f13b5893f50be937d"
+        },
+        {
+          "resource": "repo://tests/unit/lib/tools/document-create-tool.test.ts",
+          "version": "repo-file-v1:sha256:09476838bc061d0316f14071268b2318877886f1d72d4b6124066aeb5dd772c1"
+        }
+      ]
+    },
+    {
+      "id": "claim_307a34923a7643e08fcb1d5e0de3d984",
+      "statement": "Tool failures in generate_document (unsupported format, empty body, or a thrown generation error) are returned as { ok: false, error } data rather than thrown, so the turn continues and the model can explain the failure.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/document-create-contract.ts",
+          "version": "repo-file-v1:sha256:ed6d39224b7c05b340967be8c935bde3abd93f025f3151071ee06bf1602175a0"
+        },
+        {
+          "resource": "repo://lib/tools/document-create-tool.ts",
+          "version": "repo-file-v1:sha256:57b65a134f04eafbf8ff369718a1b68e8e273cf6c56c822f13b5893f50be937d"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6e01a6dd36d46f4a9a114efa7b4f2f7",
+      "statement": "generateDocument rejects a conversationId that is not a canonical UUID before writing to S3, because the download route later uses that segment as a database lookup key.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/document-generation-service.ts",
+          "version": "repo-file-v1:sha256:e086e29e9ffce775194584176d1ca5cc5bf67cb689cf8cb099040650a1b1ce76"
+        }
+      ]
+    },
+    {
+      "id": "claim_257f42f68b054841ac2e51877ebfdd24",
+      "statement": "isConversationScopedDocumentKey accepts a key only when it is exactly three segments under v2/nexus-documents/: a UUID conversation id, a request segment of word characters and hyphens up to 32 characters, and a basename with a short lowercase extension; conversationIdFromDocumentKey derives the owner id from the key alone.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/document-generation-service.ts",
+          "version": "repo-file-v1:sha256:e086e29e9ffce775194584176d1ca5cc5bf67cb689cf8cb099040650a1b1ce76"
+        },
+        {
+          "resource": "repo://tests/unit/nexus-document-download-route.test.ts",
+          "version": "repo-file-v1:sha256:39427e420a3f3ebc5ee48e4d888f1cd5d4e45b0f6f3d49dc2a839c847d477728"
+        }
+      ]
+    },
+    {
+      "id": "claim_740ba53dfe97427e8396d899efe6d036",
+      "statement": "The download route requires an authenticated application user (401 without a session or user), validates the key shape before any database or S3 call, and checks ownership with getConversationById(conversationId, userId); a non-owner receives 404 and never the object bytes, so existence is not revealed.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/nexus-document-download-route.test.ts",
+          "version": "repo-file-v1:sha256:39427e420a3f3ebc5ee48e4d888f1cd5d4e45b0f6f3d49dc2a839c847d477728"
+        }
+      ]
+    },
+    {
+      "id": "claim_caae9d0ca0c642feb7c89fa8cf35ec51",
+      "statement": "The download route serves objects as attachments with the advertised filename, Cache-Control private no-store and X-Content-Type-Options nosniff; generated .html is served as text/plain, refuses objects over 50 MB with 413, and returns 502 without echoing upstream errors on unexpected storage failures.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/nexus-document-download-route.test.ts",
+          "version": "repo-file-v1:sha256:39427e420a3f3ebc5ee48e4d888f1cd5d4e45b0f6f3d49dc2a839c847d477728"
+        }
+      ]
+    },
+    {
+      "id": "claim_719073bb513e4b759bf628f35a9e4462",
+      "statement": "safeDownloadHref accepts a download href only when it starts with /api/nexus/documents/ and contains neither // nor a backslash, so a persisted or tampered tool result cannot turn the card into an off-site or javascript: link.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/tools/document-download-ui.tsx",
+          "version": "repo-file-v1:sha256:f35d6165b7590d5bad6386a38c63109d0322f42966fd0549e90491103737087f"
+        },
+        {
+          "resource": "repo://tests/unit/nexus-document-download-card.test.tsx",
+          "version": "repo-file-v1:sha256:af53d8a3af7fec0174f93b3e8b7f22f58ccabe7eeb770015e2f3b638abb87494"
+        }
+      ]
+    },
+    {
+      "id": "claim_7b55cbaf0a3845e98ebffb20d4055cb9",
+      "statement": "The download card resolves to pending, failed or ready from the part status and tool result; a successful result without a valid href or filename is shown as a failed state rather than a dead link.",
+      "evidence": [
+        {
+          "resource": "repo://app/(protected)/nexus/_components/tools/document-download-ui.tsx",
+          "version": "repo-file-v1:sha256:f35d6165b7590d5bad6386a38c63109d0322f42966fd0549e90491103737087f"
+        }
+      ]
+    },
+    {
+      "id": "claim_658920ebcd7a4eb2add2fc53644dc358",
+      "statement": "The generate_document tool is attached to Nexus chat only when the skill pin allows it: attachNexusBuiltInTools sets it from documentCreateAllowed, an empty pin allows it, and built-in tools are assigned after connector or workspace tools so they cannot be overridden by a same-named tool.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts",
+          "version": "repo-file-v1:sha256:4cf7d6a0c329e7543487b2c6fdeb93cf3124358eb976d9c6463fee91e4e97c54"
+        },
+        {
+          "resource": "repo://lib/tools/document-create-tool.ts",
+          "version": "repo-file-v1:sha256:57b65a134f04eafbf8ff369718a1b68e8e273cf6c56c822f13b5893f50be937d"
+        }
+      ]
+    },
+    {
+      "id": "claim_d058f5cc98ff4afc96208ac35f65c030",
+      "statement": "PDF rendering sanitizes text for the WinAnsi-only Helvetica font by transliterating known characters and replacing any remaining unencodable character with '?', so one unsupported character does not fail the PDF; XLSX worksheet names are sanitized separately from the title because Excel rejects forbidden characters.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/document-generation-service.ts",
+          "version": "repo-file-v1:sha256:e086e29e9ffce775194584176d1ca5cc5bf67cb689cf8cb099040650a1b1ce76"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fa37814ff8e494c8628029a1dd188bc",
+      "statement": "Deleting a Nexus conversation's storage removes every object under the v2/nexus-documents/<conversationId>/ prefix, so the writer's key layout is part of the retention contract.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/retention-policy.test.ts",
+          "version": "repo-file-v1:sha256:22c3b4d6847f400f950152102241c72c4095d23642fc1a8b5f394df6a229873f"
+        },
+        {
+          "resource": "repo://infra/lambdas/nexus-conversation-retention/sweep.ts",
+          "version": "repo-file-v1:sha256:41dfd3734955eacc0a0b3973a522948b4f0bcb5d9d421c187777a13e7e2f5869"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

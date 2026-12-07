@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c6ff757e089c8848a00bc7e1f839e123ad01441b0111d53f44eb7569b796808e",
+  "claims": [
+    {
+      "id": "claim_63cdce48bca9497dad139fd7109554f0",
+      "statement": "The root `bun run test` script runs Jest with jest.config.js, which uses a jsdom environment, loads jest.setup.js and tests/setup.ts, and excludes tests/e2e and most of infra/ (only infra/lambdas/agent-triage-poll/__tests__ is kept).",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.js",
+          "version": "repo-file-v1:sha256:e242aaaf8f0122f8a2c1fa1b5c825086a981f61bc004d88c5c02b423b51f9eb1"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        }
+      ]
+    },
+    {
+      "id": "claim_975441e80e8a42dab55ac3b035655322",
+      "statement": "`bun run test:ci` runs Jest with jest.config.ci.js, which excludes tests/performance in addition to tests/e2e and infra, so performance tests stay out of the CI test gate.",
+      "evidence": [
+        {
+          "resource": "repo://jest.config.ci.js",
+          "version": "repo-file-v1:sha256:8178ce13f40f68bee475dd3b215c0ebefd7d335f91c1646549a5513476f46422"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        }
+      ]
+    },
+    {
+      "id": "claim_f395ec3cc7334a649d3050709516da9f",
+      "statement": "The Playwright config points testDir at tests/e2e, takes baseURL from PLAYWRIGHT_BASE_URL with a fallback to http://localhost:3000, retries failed tests twice, and uses a single worker when CI is set.",
+      "evidence": [
+        {
+          "resource": "repo://playwright.config.ts",
+          "version": "repo-file-v1:sha256:0033b7471db59c310c17c94e4973f1360b4269c6aa1f7226b44ec2204eb06429"
+        }
+      ]
+    },
+    {
+      "id": "claim_4cae667a9071435b8eca9961174e8716",
+      "statement": "Guard E2E specs (capability-api-guards, capability-layout-guards and *.guard.spec.ts files) run unauthenticated, assert 401 responses or redirects, and need no authentication environment variables.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/e2e-authenticated-testing.md",
+          "version": "repo-file-v1:sha256:cefb3f1649d4259f440230e9b3ecedd2b661e3ec022e40d975d35f628c56aa06"
+        },
+        {
+          "resource": "repo://playwright.config.ts",
+          "version": "repo-file-v1:sha256:0033b7471db59c310c17c94e4973f1360b4269c6aa1f7226b44ec2204eb06429"
+        },
+        {
+          "resource": "repo://tests/e2e/capability-api-guards.spec.ts#L1-L50",
+          "version": "repo-lines-v1:sha256:84ec5e6f848277c3c2593cc4301af4eefdc916b6c04355380ebf8066d1c1b402:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNzg3ZGYzZWUzOWQ1N2VlZTc2YjA2MTEwYmRlMWMyMWUzZmI5MmY1ZWZjOGRlMTE3OTY2ZDJjMGZiMzY4Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjM2RlOGU5NTA2MDZjNTNkZDU2ZjNkNmIyNDczODRiMjQ3MjhiNTQ3YjU5YzFlMmZjYTEzZmY3MGZkNTExMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZTAzYzExNDE2MjNjNzU3ZDY4N2JhYTkyYmE5NDdhM2NlODVkNWM5OWE5NmU2YjczZjhlMDhhYjY3N2FhZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_637a898c25644a40bc55cf369afc5c04",
+      "statement": "Functional E2E specs are skipped unless PLAYWRIGHT_AUTH_ENABLED is 'true'; when enabled they mint a seeded session with tests/e2e/helpers/session-auth.ts and need AUTH_SECRET and a host dev server on port 3100 whose secret matches the minted cookie.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/e2e-authenticated-testing.md",
+          "version": "repo-file-v1:sha256:cefb3f1649d4259f440230e9b3ecedd2b661e3ec022e40d975d35f628c56aa06"
+        },
+        {
+          "resource": "repo://tests/e2e/capability-functional.spec.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:c20867fc02a4321ce9a88906ddcb157d69a486be937bc2d28f6d3b563ebc634c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1OGFjYjk5ZDE3MDA2MTFhMThiZTYwOTRiYjkyNTNjYmRlMmMxZmIwNDQ0MDQ1YzU1MmM3NDgxY2E0NGE0MzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4N2RhMzVjZjJkMDE0MzFkNWIzZmM2MmQ2OWI2MzcwNjJmZjJhNGVjNjBlYzIyNjVmNWExOWJjZDFlMjM1NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmNzE3M2VhMzgyMzFjY2FjOTY5ZWE1ZWFjOTMxZDE2NmRlYThlZWY0MjYxYzMyYTYxMzA2OGE5MzlmNTllNGQifQ"
+        },
+        {
+          "resource": "repo://tests/e2e/helpers/session-auth.ts#L1-L80",
+          "version": "repo-lines-v1:sha256:849a13ab436d2ad2bcf67853dd7041f4ba7d71d2031071887d8e2f40d182288f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5YTAyYTM2OGRhODNiYmJjNzI2OGJjMjIwZTlkNzAzN2VjY2I0Mjk5NWFkMGEzNjhiY2JjYWEyY2FlYWQwM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwYjhkY2E3OWFhODM1YmJiZTYzMmZkNzcwMGUwNjE4NGNhZjBiMzU5ZTQ3ZDRhY2JjMGRmNWI0M2I1N2Q4Y2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4ZDM3YzUwNzlhNTQ5MzY4NzA4MWQ1N2UyODM2NjMyOTA0ZGY5MGQ3MzMyODJmN2U0OGY3ODg3NDU1ZmFlOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dcdbd89187f8436aa6a6c716e6f195c6",
+      "statement": "The session helper mints a NextAuth JWT cookie named authjs.session-token with a 12-hour tokenLifetimeMs and injects it with context.addCookies; without the full lifetime, auth refresh against Cognito fails and the request returns 401.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/e2e-authenticated-testing.md",
+          "version": "repo-file-v1:sha256:cefb3f1649d4259f440230e9b3ecedd2b661e3ec022e40d975d35f628c56aa06"
+        },
+        {
+          "resource": "repo://tests/e2e/helpers/session-auth.ts#L1-L107",
+          "version": "repo-lines-v1:sha256:c439feed99827fa44b58e09985067829f5b6ad3430cb6727273a8ccb81f4560b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlOWEwMmEzNjhkYTgzYmJiYzcyNjhiYzIyMGU5ZDcwMzdlY2NiNDI5OTVhZDBhMzY4YmNiY2FhMmNhZWFkMDNiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f218a59034247669576b5bcbd979add",
+      "statement": "global-setup.ts writes storage state for the seeded admin and staff sessions when PLAYWRIGHT_AUTH_ENABLED is set and warms the dev routes in a browser when PLAYWRIGHT_WARM=1.",
+      "evidence": [
+        {
+          "resource": "repo://tests/e2e/global-setup.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:a4eac6c69bd4171c4e49e05d5e72a0fbe937b897b8b76be1487a473b67890f07:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNWU5YzQ4OTFlYTQ1ZWJiYzE4ODMxMDdlOWJiZjdkN2UxMmJhZDY4NmYzOGEzNDkyY2QwNmFmMjQ0Y2U1YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxZTEyYTQ0ODE2YTE5NzY2NWExNDk2OWRlMzgwZDUzZDRjYTY1MzMyOGVmNTAxYTU1NmIwOWY1YTZiNDlkMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmNjNjMWEwMmMzY2M4MzQwY2M1NTY5YjFmN2Y5Y2Y4NTAzMDBiMDBhZDUyOTg1YTI1ZGEyMjUwMzkyNzAyOGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd9f6076d5b948a484538a4f314e3988",
+      "statement": "Playwright specs that call live AI providers are excluded when E2E_EXCLUDE_EXTERNAL is set, using a filename regex in playwright.config.ts.",
+      "evidence": [
+        {
+          "resource": "repo://playwright.config.ts",
+          "version": "repo-file-v1:sha256:0033b7471db59c310c17c94e4973f1360b4269c6aa1f7226b44ec2204eb06429"
+        }
+      ]
+    },
+    {
+      "id": "claim_e842e421b40c4e0ba5d280984282b780",
+      "statement": "The full authenticated E2E suite runs locally through scripts/test/e2e-local.sh (`bun run test:e2e:local`), which starts or reuses a worktree-owned dev server on port 3100, seeds data, warms routes, and exits without running in CI.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        },
+        {
+          "resource": "repo://scripts/test/e2e-local.sh#L1-L60",
+          "version": "repo-lines-v1:sha256:25a8da7ec52652e29c83d1a14b6abd7315aa67cd0ef2587c43747524a49f56cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMmYxMzJiYjhiNTQzNzhjY2M4MGE4ZDM3NTM2OTc5ODQ5ZmM5YWQ4YjQ2NmE3ODlhNjhmZTFmMTZhNDMyZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNTBlOTJlYWViZmRlN2VmYzVjYzFlZDYyM2IwNmJjOWY5ODdjM2E4MWE1NWUzNmRjMGFlYzBlNzNjYTUyNWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca3db60831b54f30852c5fb429ddbad3",
+      "statement": "The committed pre-push hook runs the local E2E runner before pushes, skips delete-only pushes, and honors SKIP_E2E=1 as a per-push bypass.",
+      "evidence": [
+        {
+          "resource": "repo://.githooks/pre-push#L1-L40",
+          "version": "repo-lines-v1:sha256:adab6f1c318caca3df53c084fc4975cdcb15028573df3ba5a02b57b7c61ed994:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMmFiZTNkYWFkZGM1NDBiNzY4OTk5NmQwYWRjYTc3ZDRlMWMzOTY4NjU5MjExY2QzZDE5ZjVjMTI3ZTg4YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlY2NmYWQ4MzQ5NjRjODdmMDE5MzNkMmNlNzA0NzQ1YmFmMzU4N2ZkY2M0YzM3NGNlZDNhMDI5MzNlMjA5NzcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b9d5c2da50c4891920888b47d972a0d",
+      "statement": "The GitHub CI workflow runs Jest through `bun run test:ci`, the Atrium and other Bun smokes, the skill and Lambda Bun test scripts, and the infra test job, but contains no Playwright E2E step.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L140-L170",
+          "version": "repo-lines-v1:sha256:bfc291c810a07893c0b7f81a98e8635f6460dd3a3378715b91c80c17087876a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTE4NDIxMGY2NmJmZjI3MWViOGY0OWYwZTY5ZTlmODEzZTZkMmU0NTRlYTEzNzEwZmZhNTc4ZWYwMTYyYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NzAyZmFjNTM4OThmZDc3NmQ0Yjg3M2ZjNWM1OWI2ODAzNGI3ZjViMmYxY2UzZGY4N2UwNWY2NDAxZjZmNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzN2U5ODBkNTIxMDA1NDhmZTJlMDZhOGE3MmFlZmMzMzRlOThiMjlkYjIyZmFiZDY5NDg5NjAzNjQzNGNmMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwOThmM2IxMzI5Y2RjYmEzYzdlZDY3MDk3NDQ3NGM0OTNjYjJkNWY4NWYxYzQ0NjQ4NmZiZDNjYmYyNjY1NmUifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml#L206-L226",
+          "version": "repo-lines-v1:sha256:672d269a4aa36316fbb2b8b395a8d35d7ce0fc2582e1105281f44a43532175f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2ZhZmM2N2Y0YzFhZWQxMGY2NjQ5NWVhZTZiZmViNDQ5OGZhZGNiYmRiOWE2NDQwMzNmNWE2NTdhY2E4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MzJmNzk3MWFjMzIxNTBiMTk3ODI3YmU0ZjE1YzgyOTlmYjg0MDRlZDY3YjEyZDZiZDA2NWE4NjI1YWQyZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYzhlMmFhMWE4OWM1Mzg2NDc1Njc1MjQyMmQ3ODQxNjEzOGFlMmM1ODZmYzIwZGQzZTcwNWJlOWFmZmM4YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxN2NhNjE2ZDFkY2Q1ZjgwNjc4ODczYjU5ODM4YTk2NTZhNDE2YzMzMzlkYmRhYmU1ZTJjMzk3YTNjNDJlOTkifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml#L640-L652",
+          "version": "repo-lines-v1:sha256:c57ed66c8eab4f43c30dfc71640d1cef86caf3f6b7e7c942e9aea0fde0dc331e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNjcwNjAyN2ZjMzljMDE2M2FjNTU1OTdlMmU5OGEzYTE2NTVkYzViMmI3NTEzNmVjYzczNjg3MGU1MmUzNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwM2FmNzE2NDViMGQ0MjQ0YzJiOWQ5MDM4MmMyOGE3ZTEwNWE4YzJmNzMwZWU0OTBmM2IxNGI4Yjc2MTJkOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMTIwNzg1ODlhZTA3NDNiYmRjNmU0YzY3NmI0MjU3NzlmNmZiN2YwMGM0MDRjM2ExNjQwNTA0Y2UwNTgwMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NGZhYjNiMmYyYWJmZWY2MDk0MDc1YWEwOGQzNGQ5MjBiMGE4MTkxNjFjYTlhMGZmMDUyYjE4NzIzOWMwMDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_175edcd0d86c46f4872ab5033f093450",
+      "statement": "New user-facing features and user-visible bug fixes require E2E coverage per docs/guides/TESTING.md, covering a happy path, an auth gate, and one error case; refactors without behavior change and docs/config-only changes do not require new E2E tests.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/TESTING.md",
+          "version": "repo-file-v1:sha256:6bdd49a5b8e715639b888dbe3788df5826873c6599e3f449019c7163348510a6"
+        }
+      ]
+    },
+    {
+      "id": "claim_5522871aa2ea4751b6a4978080dd28b5",
+      "statement": "The infra/lambdas/agent-router Lambda has its own package.json, and CI runs `bun install --frozen-lockfile` in that directory before `bun run test:lambda:router`, because the root test script does not install its dependencies.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L74-L80",
+          "version": "repo-lines-v1:sha256:67ed8c1e2e1958ef996e1568efda55a76e7b8aa3b7da69b5bd794b592688e182:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEzNmRjNmMyODFmMGY2MWIzNjRmY2U5YTBhYzcwMGJhNmEwZTE0Y2VlMzk0MTBhNTdlOTNjOTA5NmE1NTRkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjIwYzc5NTMxNWMyNzVhYzkzODZmNjg2NzMyNWU3NWY2NzE2M2VlOTUwYmNlNmRhZTBhNzcwNDJjYTliZDY5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWFlNTNjZjAxMWI2M2Y0NGMxOTJlY2U0MTE5ZGE5ZmZkNjY1NzNiNTU5YWEzYmVhNDJlOTFhZjU1MjFhMGYwNCJ9"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/package.json",
+          "version": "repo-file-v1:sha256:012801644486f39ec80cf9284ca919b04878f9342b12870725b0b019b2e36ee0"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc648b78b6194e3a9733da6840fe9bb6",
+      "statement": "Lambda and skill Bun tests run through root scripts that change into each component directory and run `bun test` (or node --test for psd-workflows), and the Python observances extraction tests run through `uv run ... unittest`.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        }
+      ]
+    },
+    {
+      "id": "claim_d84de9f730824bb792592eb93c732f00",
+      "statement": "Infra CDK tests run from the infra workspace with `bun run test` (`jest --runInBand`) using infra/jest.config.js with SWC transforms, and must run serially because CDK synthesis stages Lambda assets into shared directories.",
+      "evidence": [
+        {
+          "resource": "repo://infra/jest.config.js#L1-L40",
+          "version": "repo-lines-v1:sha256:a7d33ad59ddac30c01a1584985b4d1e7a181c4cb3fafcf10d439811899208fe2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3MzY2ZTNmODc4NGE1ODJkYWY2OWEzNGYxZDcwNjY2MGNiMDg1ODk3MWI3YmFlY2Q5YzBhYTRmZDM1ZTY4OTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4N2EzYmE0OTM1OWY0ZjZlMTZkYTljNmVjY2E4NzYzNGMzZjY5N2VhODc5YzM3NDcwMjg1MjNlZDk0YmI4MTMifQ"
+        },
+        {
+          "resource": "repo://infra/package.json",
+          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+        }
+      ]
+    },
+    {
+      "id": "claim_d80db6d83cef4b7eb73b3f52823c1a34",
+      "statement": "Smoke tests under tests/smoke are standalone Bun scripts run with `bun run test:smoke:<name>`; the DB-backed smokes require a local Postgres DATABASE_URL with DB_SSL=false and seeded fixtures.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        },
+        {
+          "resource": "repo://tests/smoke/atrium-visibility-reference.smoke.ts#L1-L15",
+          "version": "repo-lines-v1:sha256:3a79c3db4b8d299545ed721a716cfecfa48d2665778d57fdb4d8c829e1fd51bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YzdjY2UwYTcwYjM0ZWZhM2FlMzgwZWExMjA2ZTRmZjAwMzNmZjJmNzZlN2M2ZGZlNGNlM2Y3ZGNkMDg2MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1MTUyMTY5NzJkOGE5ZjlmOWY5ZWFlYzQyZTE1YWJjNWZkZDE3M2JlNjZiNzBjNzVlZjk0OWU3MGJkNDZjZDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_82337b3031d24d9b998a2bdb05f3d0fe",
+      "statement": "The security headers test in tests/security runs under Jest with a Node environment and exercises the Next.js middleware export.",
+      "evidence": [
+        {
+          "resource": "repo://tests/security/security-headers.test.ts#L1-L25",
+          "version": "repo-lines-v1:sha256:6bfd5bad7d4161691c6a6ee78e773ecf4089464b6d2022bd45b8295e84b248bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2YjBmZTI5NTgxMjIzYTFjYzMwNDk5OTRlZjAxYWRlMmQwZGYxZGJjNzBmYmE4M2VlZTU3YzgyN2M5OGRjOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZDIxNDdiODYyMDRlNjAzZGVkZTZjZDY5YmEyMTI1MDkwMGZhNmM4MzA2ZDUzZmFmMmRmNWFiMDFlYzhkZjIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}
