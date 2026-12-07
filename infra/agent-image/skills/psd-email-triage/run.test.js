@@ -30,7 +30,7 @@ lib.updateRow = mock(async (_user, attrs) => {
 
 const run = require('./run');
 
-const USER = 'hagelk@psd401.net';
+const USER = 'examplea@psd401.net';
 
 function baseRow(over = {}) {
   return {

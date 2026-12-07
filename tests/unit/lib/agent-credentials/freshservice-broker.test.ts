@@ -35,7 +35,7 @@ jest.mock("@/lib/agent-credentials/broker", () => {
 
 import { executeFreshserviceOperation } from "@/lib/agent-credentials/owner-operation-broker"
 
-const OWNER = { ownerEmail: "hagelk@psd401.net", sessionId: "sess-1" }
+const OWNER = { ownerEmail: "examplea@psd401.net", sessionId: "sess-1" }
 
 /**
  * Build a Response with headers that are actually readable.

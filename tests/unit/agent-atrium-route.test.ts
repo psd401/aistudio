@@ -226,7 +226,7 @@ describe("POST /api/agent/atrium — people lookup (#1860)", () => {
       request({
         method: "GET",
         path: "/_people",
-        query: { query: "mondryj@psd401.net" },
+        query: { query: "examplej@psd401.net" },
       })
     )
 
@@ -235,7 +235,7 @@ describe("POST /api/agent/atrium — people lookup (#1860)", () => {
       expect.objectContaining({
         method: "GET",
         path: "/_people",
-        query: { query: "mondryj@psd401.net" },
+        query: { query: "examplej@psd401.net" },
         // The lookup runs as the SIGNED owner, never a caller-named one.
         ownerEmail: "owner@psd401.net",
       })
@@ -245,7 +245,7 @@ describe("POST /api/agent/atrium — people lookup (#1860)", () => {
   it("refuses the lookup without signed authority", async () => {
     context = null
     const response = await POST(
-      request({ method: "GET", path: "/_people", query: { query: "mondryj" } })
+      request({ method: "GET", path: "/_people", query: { query: "examplej" } })
     )
     expect(response.status).toBe(403)
     expect(executeOwnerAtriumOperationMock).not.toHaveBeenCalled()
@@ -271,7 +271,7 @@ describe("POST /api/agent/atrium — people lookup (#1860)", () => {
       request({
         method: "GET",
         path: "/_people",
-        query: { query: "mondryj", limit: "500", redirect: "https://x.example" },
+        query: { query: "examplej", limit: "500", redirect: "https://x.example" },
       })
     )
     expect(response.status).toBe(400)

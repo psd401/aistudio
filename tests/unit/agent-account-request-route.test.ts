@@ -7,7 +7,7 @@
  * broker-not-configured -> 503.
  */
 
-let contextOwner: string | null = "hagelk@psd401.net"
+let contextOwner: string | null = "examplea@psd401.net"
 jest.mock("@/lib/agent-workspace/invocation-context", () => ({
   verifyAgentInvocationContext: jest.fn(async () =>
     contextOwner
@@ -32,7 +32,7 @@ jest.mock("@/lib/agent-workspace/dwd-token-broker", () => {
   class InvalidOwnerError extends Error {}
   return {
     mintAgentWorkspaceToken: (...a: unknown[]) => mintMock(...a),
-    deriveAgentEmail: jest.fn(() => "agnt_hagelk@psd401.net"),
+    deriveAgentEmail: jest.fn(() => "agnt_examplea@psd401.net"),
     loadBrokerConfig: jest.fn(async () => ({ allowedDomain: "psd401.net" })),
     AccountNotProvisionedError,
     BrokerNotConfiguredError,
@@ -59,7 +59,7 @@ function req(body: unknown): NextRequest {
 }
 
 beforeEach(() => {
-  contextOwner = "hagelk@psd401.net"
+  contextOwner = "examplea@psd401.net"
   mintMock.mockReset()
   ensureRowMock.mockClear()
   ensureRowMock.mockResolvedValue({ written: true })
@@ -98,7 +98,7 @@ describe("POST /api/agent/account-request", () => {
   })
 
   it('returns {status:"active"} when the probe mints a token (account exists)', async () => {
-    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_hagelk@psd401.net" })
+    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_examplea@psd401.net" })
     const res = await POST(req({}))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ status: "active" })
@@ -106,11 +106,11 @@ describe("POST /api/agent/account-request", () => {
   })
 
   it('writes to the sheet and returns {status:"requested"} when not provisioned', async () => {
-    mintMock.mockRejectedValue(new AccountNotProvisionedError("agnt_hagelk@psd401.net"))
+    mintMock.mockRejectedValue(new AccountNotProvisionedError("agnt_examplea@psd401.net"))
     const res = await POST(req({}))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ status: "requested" })
-    expect(ensureRowMock).toHaveBeenCalledWith("hagelk", expect.anything())
+    expect(ensureRowMock).toHaveBeenCalledWith("examplea", expect.anything())
   })
 
   it("503s when the broker is not configured", async () => {

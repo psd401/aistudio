@@ -51,7 +51,7 @@ test.describe('Agent Connect (Canva) — authenticated owner gate', () => {
 test.describe('Agent Consent Link API — canva kind auth gate', () => {
   test('POST /api/agent/consent-link without signed context returns 403', async ({ request }) => {
     const resp = await request.post('/api/agent/consent-link', {
-      data: { ownerEmail: 'hagelk@psd401.net', kind: 'canva' },
+      data: { ownerEmail: 'examplea@psd401.net', kind: 'canva' },
     })
     expect(resp.status()).toBe(403)
   })
@@ -59,7 +59,7 @@ test.describe('Agent Consent Link API — canva kind auth gate', () => {
   test('POST /api/agent/consent-link with a legacy bearer still returns 403', async ({ request }) => {
     const resp = await request.post('/api/agent/consent-link', {
       headers: { Authorization: 'Bearer not-the-real-key' },
-      data: { ownerEmail: 'hagelk@psd401.net', kind: 'canva' },
+      data: { ownerEmail: 'examplea@psd401.net', kind: 'canva' },
     })
     expect(resp.status()).toBe(403)
   })

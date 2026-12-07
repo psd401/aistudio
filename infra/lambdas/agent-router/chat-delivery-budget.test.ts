@@ -244,7 +244,7 @@ describe('durable outbox accepts everything the primary path accepted', () => {
     {
       name: 'shared-space job reply',
       reply: formatJobChatResponse(
-        { isDM: false, displayName: 'Kris Hagel' },
+        { isDM: false, displayName: 'Alex Example' },
         'c'.repeat(40_000)
       ),
     },

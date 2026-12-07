@@ -99,15 +99,15 @@ describe("mint-client — Lambda mode (AGENT_MINT_LAMBDA_NAME set)", () => {
   })
 
   it("invokes the mint Lambda for a token and NEVER runs WIF in-process", async () => {
-    lambdaReplies({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_hagelk@psd401.net" })
-    const minted = await mintAgentWorkspaceTokenViaBoundary("hagelk@psd401.net")
-    expect(minted).toEqual({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_hagelk@psd401.net" })
+    lambdaReplies({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_examplea@psd401.net" })
+    const minted = await mintAgentWorkspaceTokenViaBoundary("examplea@psd401.net")
+    expect(minted).toEqual({ accessToken: "ya29.at", expiresAt: "2026-07-15T01:00:00Z", agentEmail: "agnt_examplea@psd401.net" })
     // The isolated Lambda was invoked with the right FunctionName + RequestResponse.
     const p = sentPayload()
     expect(p.FunctionName).toBe("psd-agent-mint-dev")
     expect(p.InvocationType).toBe("RequestResponse")
     expect(p.op).toBe("mint-token")
-    expect(p.ownerEmail).toBe("hagelk@psd401.net")
+    expect(p.ownerEmail).toBe("examplea@psd401.net")
     // CRITICAL: the in-process broker (WIF/signJwt) did NOT run.
     expect(mintMock).not.toHaveBeenCalled()
   })
@@ -125,12 +125,12 @@ describe("mint-client — Lambda mode (AGENT_MINT_LAMBDA_NAME set)", () => {
 
   it("reconstructs BrokerNotConfiguredError from a BROKER_NOT_CONFIGURED reply", async () => {
     lambdaReplies({ error: "missing GCP config", code: "BROKER_NOT_CONFIGURED" })
-    await expect(mintAgentWorkspaceTokenViaBoundary("hagelk@psd401.net")).rejects.toBeInstanceOf(BrokerNotConfiguredError)
+    await expect(mintAgentWorkspaceTokenViaBoundary("examplea@psd401.net")).rejects.toBeInstanceOf(BrokerNotConfiguredError)
   })
 
   it("throws a generic Error when the Lambda itself failed (FunctionError)", async () => {
     sendMock.mockResolvedValue({ FunctionError: "Unhandled", Payload: Buffer.from('{"errorMessage":"boom"}') })
-    await expect(mintAgentWorkspaceTokenViaBoundary("hagelk@psd401.net")).rejects.toThrow(/FunctionError/)
+    await expect(mintAgentWorkspaceTokenViaBoundary("examplea@psd401.net")).rejects.toThrow(/FunctionError/)
   })
 
   it("invokes the mint Lambda for provisioning and NEVER writes the sheet in-process", async () => {
@@ -156,10 +156,10 @@ describe("mint-client — in-process fallback (env unset)", () => {
   })
 
   it("runs the broker in-process and never touches the Lambda SDK", async () => {
-    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_hagelk@psd401.net" })
-    const minted = await mintAgentWorkspaceTokenViaBoundary("hagelk@psd401.net")
-    expect(minted).toEqual({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_hagelk@psd401.net" })
-    expect(mintMock).toHaveBeenCalledWith("hagelk@psd401.net")
+    mintMock.mockResolvedValue({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_examplea@psd401.net" })
+    const minted = await mintAgentWorkspaceTokenViaBoundary("examplea@psd401.net")
+    expect(minted).toEqual({ accessToken: "t", expiresAt: "x", agentEmail: "agnt_examplea@psd401.net" })
+    expect(mintMock).toHaveBeenCalledWith("examplea@psd401.net")
     expect(invokeCommandMock).not.toHaveBeenCalled()
     expect(lambdaClientCtor).not.toHaveBeenCalled()
   })

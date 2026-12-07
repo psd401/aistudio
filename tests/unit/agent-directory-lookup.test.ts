@@ -26,7 +26,7 @@ import {
   type FetchLike,
 } from "@/lib/agent-workspace/directory-lookup"
 
-const OWNER = "agnt_hagelk@psd401.net"
+const OWNER = "agnt_examplea@psd401.net"
 
 beforeEach(() => {
   __clearDirectoryCache()
@@ -88,7 +88,7 @@ describe("resolveEmail", () => {
     const fetchImpl = stubFetch(() => ({
       body: {
         people: [
-          person("116", "Kris Hagel", "hagelk@psd401.net", {
+          person("116", "Alex Example", "examplea@psd401.net", {
             title: "Chief",
             department: "Multiple Locations",
             name: "Peninsula School District",
@@ -96,10 +96,10 @@ describe("resolveEmail", () => {
         ],
       },
     }))
-    const r = await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    const r = await resolveEmail("examplea@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
     expect(r.found).toBe(true)
     if (!r.found) throw new Error("unreachable")
-    expect(r.displayName).toBe("Kris Hagel")
+    expect(r.displayName).toBe("Alex Example")
     expect(r.title).toBe("Chief")
     expect(r.department).toBe("Multiple Locations")
   })
@@ -111,12 +111,12 @@ describe("resolveEmail", () => {
     const fetchImpl = stubFetch(() => ({
       body: {
         people: [
-          person("1", "Kristen Hagelin", "hagelink@psd401.net"),
-          person("2", "Kris Hagelund", "hagelund@psd401.net"),
+          person("1", "Alexa Exampleton", "exampletona@psd401.net"),
+          person("2", "Alex Examplegard", "examplegard@psd401.net"),
         ],
       },
     }))
-    const r = await resolveEmail("hagel@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    const r = await resolveEmail("example@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
     expect(r.found).toBe(false)
     if (r.found) throw new Error("unreachable")
     expect(r.reason).toBe("no exact address match")
@@ -127,24 +127,24 @@ describe("resolveEmail", () => {
     // pre-name-change address), and those are exactly what a human hands the
     // agent. Matching only the primary would report found:false for someone
     // Google already returned correctly.
-    const rec = person("116", "Kris Hagel", "hagelk@psd401.net")
+    const rec = person("116", "Alex Example", "examplea@psd401.net")
     rec.emailAddresses.push({
       metadata: { primary: false },
-      value: "kris.hagel@psd401.net",
+      value: "alex.example@psd401.net",
     })
     const fetchImpl = stubFetch(() => ({ body: { people: [rec] } }))
-    const r = await resolveEmail("kris.hagel@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    const r = await resolveEmail("alex.example@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
     expect(r.found).toBe(true)
     if (!r.found) throw new Error("unreachable")
-    expect(r.email).toBe("hagelk@psd401.net")
-    expect(r.matchedAlias).toBe("kris.hagel@psd401.net")
+    expect(r.email).toBe("examplea@psd401.net")
+    expect(r.matchedAlias).toBe("alex.example@psd401.net")
   })
 
   it("keeps the exact-match rule when widening to aliases", async () => {
     const other = person("2", "Someone Else", "else@psd401.net")
     other.emailAddresses.push({ metadata: { primary: false }, value: "se@psd401.net" })
     const fetchImpl = stubFetch(() => ({ body: { people: [other] } }))
-    const r = await resolveEmail("hagel@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    const r = await resolveEmail("example@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
     expect(r.found).toBe(false)
   })
 
@@ -163,7 +163,7 @@ describe("resolveEmail", () => {
 describe("resolvePersonId", () => {
   it("resolves a Chat users/{id} via people.get", async () => {
     const fetchImpl = stubFetch(() => ({
-      body: person("116264913639920976203", "Kris Hagel", "hagelk@psd401.net"),
+      body: person("116264913639920976203", "Alex Example", "examplea@psd401.net"),
     }))
     const r = await resolvePersonId("users/116264913639920976203", "tok", { fetchImpl, ownerKey: OWNER })
     expect(r.found).toBe(true)
@@ -242,20 +242,20 @@ describe("error classification", () => {
 describe("caching", () => {
   it("serves a repeat lookup without calling the API", async () => {
     const fetchImpl = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
-    await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
-    const second = await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    const second = await resolveEmail("examplea@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
     expect(second.cached).toBe(true)
     expect(fetchImpl.calls.length).toBe(1)
   })
 
   it("honours noCache", async () => {
     const fetchImpl = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
-    await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
-    await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl, noCache: true })
+    await resolveEmail("examplea@psd401.net", "tok", { fetchImpl, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", "tok", { fetchImpl, noCache: true })
     expect(fetchImpl.calls.length).toBe(2)
   })
 
@@ -288,14 +288,14 @@ describe("caching", () => {
       return "tok"
     }
     const fetchImpl = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
 
-    await resolveEmail("hagelk@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
     expect(mints).toBe(1)
 
-    await resolveEmail("hagelk@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
-    await resolveEmail("hagelk@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", mintToken, { fetchImpl, ownerKey: OWNER })
     expect(mints).toBe(1)
     expect(fetchImpl.calls.length).toBe(1)
   })
@@ -318,16 +318,16 @@ describe("caching", () => {
     // The operational point of laziness: an outage in the mint boundary must
     // not take down lookups the cache can already answer.
     const fetchImpl = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
-    await resolveEmail("hagelk@psd401.net", async () => "tok", {
+    await resolveEmail("examplea@psd401.net", async () => "tok", {
       fetchImpl,
       ownerKey: OWNER,
     })
     const brokenMint = async () => {
       throw new Error("mint lambda unavailable")
     }
-    const cached = await resolveEmail("hagelk@psd401.net", brokenMint, {
+    const cached = await resolveEmail("examplea@psd401.net", brokenMint, {
       fetchImpl,
       ownerKey: OWNER,
     })
@@ -345,11 +345,11 @@ describe("caching", () => {
     // It is also a regression created by moving the cache server-side: the
     // previous per-container cache was partitioned by construction.
     const fetchA = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
     const fetchB = stubFetch(() => ({ body: { people: [] } }))
 
-    const a = await resolveEmail("hagelk@psd401.net", "tok-a", {
+    const a = await resolveEmail("examplea@psd401.net", "tok-a", {
       fetchImpl: fetchA,
       ownerKey: "agnt_owner-a@psd401.net",
     })
@@ -357,7 +357,7 @@ describe("caching", () => {
 
     // Owner B has no visibility of that person. B must get their OWN answer,
     // which means B's token has to be used — not A's cached hit.
-    const b = await resolveEmail("hagelk@psd401.net", "tok-b", {
+    const b = await resolveEmail("examplea@psd401.net", "tok-b", {
       fetchImpl: fetchB,
       ownerKey: "agnt_owner-b@psd401.net",
     })
@@ -387,20 +387,20 @@ describe("caching", () => {
   it("skips caching entirely when there is no owner to partition by", async () => {
     // Fails closed: no shared fallback bucket.
     const fetchImpl = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
-    await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl })
-    const second = await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl })
+    await resolveEmail("examplea@psd401.net", "tok", { fetchImpl })
+    const second = await resolveEmail("examplea@psd401.net", "tok", { fetchImpl })
     expect(second.cached).toBeUndefined()
     expect(fetchImpl.calls.length).toBe(2)
   })
 
   it("does not collide email and id lookups", async () => {
     const fetchEmail = stubFetch(() => ({
-      body: { people: [person("116", "Kris Hagel", "hagelk@psd401.net")] },
+      body: { people: [person("116", "Alex Example", "examplea@psd401.net")] },
     }))
     const fetchId = stubFetch(() => ({ body: person("999", "Someone Else", "else@psd401.net") }))
-    await resolveEmail("hagelk@psd401.net", "tok", { fetchImpl: fetchEmail, ownerKey: OWNER })
+    await resolveEmail("examplea@psd401.net", "tok", { fetchImpl: fetchEmail, ownerKey: OWNER })
     const byId = await resolvePersonId("users/999", "tok", { fetchImpl: fetchId, ownerKey: OWNER })
     expect(byId.found).toBe(true)
     if (!byId.found) throw new Error("unreachable")
@@ -442,7 +442,7 @@ describe("shapePerson", () => {
 
 describe("normalizeEmail", () => {
   it("lowercases and trims a real address", () => {
-    expect(normalizeEmail("  HagelK@PSD401.net ")).toBe("hagelk@psd401.net")
+    expect(normalizeEmail("  ExampleA@PSD401.net ")).toBe("examplea@psd401.net")
     expect(normalizeEmail("a.b@sub.psd401.net")).toBe("a.b@sub.psd401.net")
   })
 
