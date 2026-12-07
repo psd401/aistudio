@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a9c75f0fc03ce037d9882dd597f5107a39139fe83531cce491097562d6fef3d5",
+  "claims": [
+    {
+      "id": "claim_7071346ba64a4093a322f4a3a7218b81",
+      "statement": "toSchedulerExpression tries wrapped cron(...), rate(...), and at(...) forms first, then falls back to normalizeUnwrappedCron, which accepts only 5- or 6-field cron and expands a 5-field form by appending a * year.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/validation.ts",
+          "version": "repo-file-v1:sha256:4f88b6257399948db196cb8127731216eb4b6e1dff91611f8dc85e0289790425"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c8509c942d44d4e82c6111cf4d395b0",
+      "statement": "The server validator rejects an unwrapped 6-field cron whose sixth field is not a 4-digit year or *, and rejects a seconds-first shape (field 6 is *, field 3 an hour-sized number, and neither day field is ?) because EventBridge takes no seconds field.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/validation.ts",
+          "version": "repo-file-v1:sha256:4f88b6257399948db196cb8127731216eb4b6e1dff91611f8dc85e0289790425"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedules-cron-domains.test.ts",
+          "version": "repo-file-v1:sha256:7c62e2c7d81352f1e2dafa4ce43bb23c30966b7455eb1bd91a666a0082ad3535"
+        }
+      ]
+    },
+    {
+      "id": "claim_1fa830821d6e4f1ba1dc51ac4dd39e87",
+      "statement": "The server validator rejects numeric day-of-week values and requires day names (SUN..SAT), because EventBridge numbers days 1=SUN while ordinary cron numbers 0=SUN, so a numeric range silently runs on the wrong days.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/validation.ts",
+          "version": "repo-file-v1:sha256:4f88b6257399948db196cb8127731216eb4b6e1dff91611f8dc85e0289790425"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedules-cron-domains.test.ts",
+          "version": "repo-file-v1:sha256:7c62e2c7d81352f1e2dafa4ce43bb23c30966b7455eb1bd91a666a0082ad3535"
+        }
+      ]
+    },
+    {
+      "id": "claim_428c2fb186874987b6f3281263198e38",
+      "statement": "Cron expressions must use ? in exactly one of day-of-month or day-of-week, enforced for both unwrapped input and hand-wrapped cron(...) input, and rate(...) expressions faster than every 5 minutes are rejected with no upper bound on rate.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/validation.ts",
+          "version": "repo-file-v1:sha256:4f88b6257399948db196cb8127731216eb4b6e1dff91611f8dc85e0289790425"
+        }
+      ]
+    },
+    {
+      "id": "claim_11eb1aa7631044c3bf617c8fab569fb8",
+      "statement": "The skill validator in infra/agent-image/skills/psd-schedules/common.js duplicates the server cron rules (seconds-first rejection, year field, named day-of-week, numeric domains, ? exclusivity) with no automated sync; a validation fix must be ported to both files and both suites run (bunx jest --silent agent-schedules and bun run test:skill:schedules).",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/common.js",
+          "version": "repo-file-v1:sha256:0922710067cc87d8129e7f5881001c127c7769524338c105007c0f2557050b86"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/validation.ts",
+          "version": "repo-file-v1:sha256:4f88b6257399948db196cb8127731216eb4b6e1dff91611f8dc85e0289790425"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+        }
+      ]
+    },
+    {
+      "id": "claim_567f85b1c2174d3688b4d120eddb16fa",
+      "statement": "publicSchedule returns schedulerExpression, a plain-language description, and nextRuns for every schedule, and nextRuns is forced to an empty list when the schedule is disabled so the platform never promises executions EventBridge will not perform.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a57c69343fe4baea0a766e4fddd826e",
+      "statement": "Create and update return publicSchedule with the run-health defaults (consecutiveFailures 0, failing false) because only list computes failure streaks; an agent must call list to learn whether a schedule is failing.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dba97ac14154468a061eadad31e9425",
+      "statement": "list computes lastRunStatus, consecutiveFailures, and failing from run history, and if either the last-run query or the failure-streak query fails, both run fields degrade together so a failing streak is never reported as zero beside a failed last run.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_6870cd49e2364b1bbb15ab6d37118a71",
+      "statement": "describeScheduleExpression computes fire times directly from EventBridge's dialect using Intl for timezone offsets, searches at most about five years, anchors rate(...) on the record's updatedAt, and drops occurrences outside the Date range instead of throwing.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/schedule-description.ts",
+          "version": "repo-file-v1:sha256:59e76cc4d93fa13407f046d18504c32637b748f1aab1a3c9cb20199992437102"
+        }
+      ]
+    },
+    {
+      "id": "claim_5921fd5fa9994aa1870f8b6a69908ca6",
+      "statement": "A create or update that would make an enabled schedule a duplicate of another enabled schedule is refused with possible_duplicate unless confirmNew is set; the match requires the same schedulerExpression, the same timezone, the same first 200 normalized prompt characters, and a different name.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_3bd8f74a5fc049f69894f3dd858e58e0",
+      "statement": "The duplicate check runs after reconcileOwnerMetadata and before any EventBridge or DynamoDB write, so a refusal leaves nothing to roll back; it is best-effort because create reads a snapshot and takes no owner-level lock.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a7da0a3b41c4b878d9651051476f0dc",
+      "statement": "An update is refused as a possible duplicate only when it becomes a running job (enables a disabled schedule, or changes the cadence, timezone, or prompt of an enabled one); a rename alone is never refused.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedules-service.test.ts",
+          "version": "repo-file-v1:sha256:3e62ff6c427c8656d9d8ed689a6c158b4031899b6674a38b3d41b0cb8bc2e40b"
+        }
+      ]
+    },
+    {
+      "id": "claim_90549198ba994d6b8a4e11899a1edfab",
+      "statement": "confirmNew skips only the duplicate check on create and update; it does not clear a name conflict because the name guard remains part of the create transaction.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/schedules/route.ts",
+          "version": "repo-file-v1:sha256:efc29b30d1841bdda590d329dc11938ceeb8516772638b791fc1a3b09e49509e"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_598824ab126e43268d6a8ef6a371c66b",
+      "statement": "On create, a failed name-guard item in the TransactWrite CancellationReasons is classified as name_conflict with the existing schedule id from a consistent read of the guard row, a failed quota item is classified as quota exceeded (429), and an unreadable guard probe is reported as a sync error rather than quota.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedules-service.test.ts",
+          "version": "repo-file-v1:sha256:3e62ff6c427c8656d9d8ed689a6c158b4031899b6674a38b3d41b0cb8bc2e40b"
+        }
+      ]
+    },
+    {
+      "id": "claim_23b13ce20ba14c98829356dcbf78a519",
+      "statement": "A rename on update that collides with a taken name is not mapped to name_conflict: updateWhileLocked's name-guard and record TransactWrite has no cancellation handling, so the route's generic branch returns HTTP 502 Schedule operation failed without a code or existing id.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/schedules/route.ts",
+          "version": "repo-file-v1:sha256:efc29b30d1841bdda590d329dc11938ceeb8516772638b791fc1a3b09e49509e"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d58563b0d254b60bec779a125091bb2",
+      "statement": "The route turns AgentScheduleConflictError into HTTP 409 with the machine-readable details (code and existing id) merged into the body and error written last, turns quota errors into 429, and turns unmapped failures into 502; scheduled-mode turns may only list and read runs, while create, update, and delete require owner mode.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/agent/schedules/route.ts",
+          "version": "repo-file-v1:sha256:efc29b30d1841bdda590d329dc11938ceeb8516772638b791fc1a3b09e49509e"
+        }
+      ]
+    },
+    {
+      "id": "claim_2b4a5f61a7de4a6fb55116f8a1d34d44",
+      "statement": "The skill's common.js surfaces the refusal code and existing schedule id from a 409 body, and create.js and update.js forward --confirm-new as confirmNew; SKILL.md tells the agent to list before creating, to update the schedule a 409 names, and never to use --confirm-new to bypass an error.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/SKILL.md",
+          "version": "repo-file-v1:sha256:4dbe02d0f825382c5f413614e93f082fbd8565225caf046bf91b75a61fa647d3"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/common.js",
+          "version": "repo-file-v1:sha256:0922710067cc87d8129e7f5881001c127c7769524338c105007c0f2557050b86"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-schedules/create.js",
+          "version": "repo-file-v1:sha256:18e40dbb52ea80f391d97b2971270638fc90a86281ea4c53cd8801c9950cb59c"
+        }
+      ]
+    },
+    {
+      "id": "claim_f71189684fab462ca2efbd96a3f7d596",
+      "statement": "auditSchedule is pure: it reports numeric day-of-week (ignoring #n and L ordinals) and name-versus-cadence mismatches for cron expressions, suggests a named or shifted replacement, and returns null for rate(...) and at(...); the cadence words monthly, quarterly, and yearly suppress the daily-name check.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-schedules/schedule-audit.ts",
+          "version": "repo-file-v1:sha256:1f34b9ca07e3d21adc55cad640c7a763c10ac65e136f769d4ba804cec2e8e03d"
+        },
+        {
+          "resource": "repo://tests/unit/agent-schedules-audit.test.ts",
+          "version": "repo-file-v1:sha256:bbfbe97dd16b3b9119acc620b554b577158af2bae577d765a2e99c026b2013c2"
+        }
+      ]
+    },
+    {
+      "id": "claim_8caa08c9e69b4949b56d7f5abdec544c",
+      "statement": "The audit script scans the schedules table read-only, audits enabled schedules by default (--all includes disabled, --json prints machine-readable output), requires AGENT_SCHEDULES_TABLE, and never writes to DynamoDB or EventBridge.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/audit-agent-schedules.ts",
+          "version": "repo-file-v1:sha256:0f70847d209fa97bcf6ac5c4c2381133e2a3815779cfe83b80fecdf2201cd24c"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

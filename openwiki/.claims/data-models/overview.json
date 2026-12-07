@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:e8348f4838700b4d2d2f2e31fb451232675b875b0b9420115ffbac92f1a2a194",
+  "claims": [
+    {
+      "id": "claim_bd3768a759704b7f8604a3f3af5c9761",
+      "statement": "The application connects to Aurora PostgreSQL through a lazily created postgres.js client wrapped by Drizzle; the exported db is a Proxy that initializes the pool on first property access so Next.js static builds do not open connections.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e540c17839148249435cf31d637dd44",
+      "statement": "The default pool allows 20 connections per container (overridable via DB_MAX_CONNECTIONS), with a 20 second idle timeout, a one hour max lifetime for credential rotation, and a 60 second default statement timeout outside production that is disabled in production.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_37e1fe7870ba4075b189252fa3f9728c",
+      "statement": "Advisory-lock session work uses a separate, non-retrying postgres.js client capped at 4 connections by default and at most 8 when configured, so session-scoped PostgreSQL primitives stay on one backend connection.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef7b8eeadfc24155aeeb58ad908b71a9",
+      "statement": "executeTransaction wraps db.transaction with retry, circuit-breaker logging and a pool deadline; because the whole transaction callback is re-executed on transient failures, it must contain only database work through tx, and side effects such as emails, external API calls, S3 writes or queue publishes must run after commit.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1291e291b8a43cba8606d6772baf07b",
+      "statement": "Callers must not nest db.transaction() inside executeQuery(); they use executeTransaction(async (tx) => ...) directly, as the helper's documentation states.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_745433fbffe34bd89a1e23cb10e6c506",
+      "statement": "A wedged pool, where queries exceed their pool deadline without reaching a connection, is discarded by rebuildWedgedPool, which the pool guard triggers; rebuilds are rate-limited to one per 60 seconds and the old client is closed with a 5 second timeout.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_73ea6a8bf8df4cfa82b721e2108e88b9",
+      "statement": "Drizzle wraps driver failures in Failed query messages, so describeQueryErrorCause in lib/db/query-error.ts is used to surface the SQLSTATE code, constraint and table for logging without raw row values.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/query-error.ts",
+          "version": "repo-file-v1:sha256:3d1798260a5007cc93854991275b38bf5e44719a4c098794c434fdf10e74581f"
+        }
+      ]
+    },
+    {
+      "id": "claim_688b18d6fb3144fbbaf1080913f526be",
+      "statement": "Clearable Drizzle .set() fields must be assigned with ?? null, because Drizzle drops undefined values and a cleared field would otherwise silently keep its old value; content-service applies this to cover gradient and icon.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/content/content-service.ts",
+          "version": "repo-file-v1:sha256:b61fd591e9d0a0fc79f83d89c4abcefa75a9472471f7dc0edbf8cf70bda0520a"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca67bcc7d6f94162b547724cef7e8ca2",
+      "statement": "The Drizzle schema is organized as a barrel export in lib/db/schema/index.ts over per-table files in lib/db/schema/tables, and drizzle.config.ts points drizzle-kit at that barrel with the PostgreSQL dialect and strict mode.",
+      "evidence": [
+        {
+          "resource": "repo://drizzle.config.ts",
+          "version": "repo-file-v1:sha256:efb27dd9fe1b99dbb3937e4bc58f1d9b5bd55d60194b24bf253b53bf7ad7681f"
+        },
+        {
+          "resource": "repo://lib/db/schema/index.ts",
+          "version": "repo-file-v1:sha256:98270fc75715cb8d1a2e5cb77e0213c7b303567902cdcbae94dcdce8a394d4f5"
+        }
+      ]
+    },
+    {
+      "id": "claim_4eebdc56a78444b799d188bf05e82b7f",
+      "statement": "Nexus conversations carry a nullable workspace_object_id that references content_objects with ON DELETE SET NULL; the SQL foreign key and partial index are added by migration 183, and the Drizzle column omits .references() to avoid an import cycle.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/183-nexus-workspace-chat-iteration.sql",
+          "version": "repo-file-v1:sha256:c71b31b5056bddf85ac57d66453b9ec80dabee4bd2385241e0ac3c629fff47c0"
+        },
+        {
+          "resource": "repo://lib/db/schema/tables/nexus-conversations.ts",
+          "version": "repo-file-v1:sha256:7696df2b952b4d9cbe1c341059d39f9e3ec9ce2b280b27b818b4971c494edeca"
+        }
+      ]
+    },
+    {
+      "id": "claim_51d8f54a88bd4d4099692d1cdb28d9cd",
+      "statement": "Each agent_scheduled_runs row is keyed by a unique fire_key where not null, and owner_notified_at records the single run of a failure streak that carried the owner notice; a partial index covers the streak-deciding statuses success, error and deferred.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/schema/tables/agent-scheduled-runs.ts",
+          "version": "repo-file-v1:sha256:206d308d4f6f360d14097ca66def7ebaba309557b4463b933b7a7d3639773069"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e0a81036e2043a09d529ff57a241e02",
+      "statement": "OAuth client rows carry per-client access_token_ttl (default 900 seconds) and refresh_token_ttl (default 86400 seconds), and oauth_access_tokens and oauth_refresh_tokens track tokens for revocation and rotation.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/053-oauth-provider-tables.sql",
+          "version": "repo-file-v1:sha256:3d775389cc03ab48fc8326f93750a2ce3f41415296bca791e17efdfda3d97ecc"
+        },
+        {
+          "resource": "repo://lib/db/schema/tables/oauth-clients.ts",
+          "version": "repo-file-v1:sha256:49a9e9324972a9f0d329261fe1ee573603384cd15d0c57ec39c98f125344770e"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e428a1d168e4006bacc1b61a5a72855",
+      "statement": "Repository items track two separate states: lifecycle_status (active, unavailable, expired, deleting, deleted) and processing_status, whose allowed values include cancelled after migration 168.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/168-repository-item-cancelled-status.sql",
+          "version": "repo-file-v1:sha256:1d51bb06e64d8ac5bff2bad676bfd3305b86d39a6d20f798802074e4d9fdda98"
+        },
+        {
+          "resource": "repo://lib/db/schema/tables/repository-items.ts",
+          "version": "repo-file-v1:sha256:8a629e74fabfdb34eec8b1e0213c0da8b8664b1dffdff7431037644daede1d4f"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a60e5a792c2465383dfb01a065528a7",
+      "statement": "Migration files 001 through 005 are immutable baseline files listed as initialSetupFiles, new migrations must be numbered 010 or higher, and every new schema file must be appended to migrationFiles in infra/database/migrations.json.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://infra/database/migrations.json",
+          "version": "repo-file-v1:sha256:0b11ecaa1121537d770c3004f5452d8c81d47b33b5707de232450f16c523f342"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a150f7c2a68411b85f0ca05fb413aee",
+      "statement": "The migration manifest is the single source of truth for which SQL runs: a unit test fails if a non-rollback schema file on disk is not registered, if a listed file is missing from the directory, or if a file is listed twice.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/db-migration-manifest.test.ts",
+          "version": "repo-file-v1:sha256:a3c393715083d5e88ab27ad91eaa18d4be903b88104c9106c31ad4da992a5a4b"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9fa3683bbfd449cbcdf7d47768a5078",
+      "statement": "Tables with an updated_at column need a PostgreSQL BEFORE UPDATE trigger that calls update_updated_at_column(), a function defined in migration 017; several migrations, such as 085, 096, 116 and 157, attach it as a single statement.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/017-add-user-roles-updated-at.sql",
+          "version": "repo-file-v1:sha256:6029ae678d71064e3d2982ebfabc2ff4d909ae0fe6204a1a734065371dcbc382"
+        },
+        {
+          "resource": "repo://infra/database/schema/085-atrium-content.sql",
+          "version": "repo-file-v1:sha256:d1a65c4afb2275e09149157c68c8b97d8bc73704154aee211caf59ce89d5ae2a"
+        },
+        {
+          "resource": "repo://infra/database/schema/157-rooms.sql",
+          "version": "repo-file-v1:sha256:c0bb966878324b4e68cc815061d689a207d1f15571cba4aa2932a2568ee9965a"
+        }
+      ]
+    },
+    {
+      "id": "claim_f74459cbc7c44be7bc34998abacd8cda",
+      "statement": "In CI, migrations numbered below 116 are replayed with ON_ERROR_STOP=0 as a historical bootstrap, while migrations from 116 onward run with ON_ERROR_STOP=1 as strict PR gates.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:dad0049660ee5e96d4516042731f6700b608a34af3965f31f7f2afebc32df720"
+        }
+      ]
+    },
+    {
+      "id": "claim_224123b28c0143b3bd781e88a8917708",
+      "statement": "The roles table is seeded by migration 005 with administrator, staff and student roles.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/005-initial-data.sql",
+          "version": "repo-file-v1:sha256:5ef07229ff385a5f0ee344e980af5848c8bd81d0aa2645694bfc87e5219a4311"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

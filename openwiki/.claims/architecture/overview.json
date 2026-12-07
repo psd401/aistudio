@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3ffc609840ad0aec2f6e9376a2ad4eaf6f2bc5ebedd52797d34481db6c80cfe6",
+  "claims": [
+    {
+      "id": "claim_87494320a9fc4c7682dbdbe0a5fbefa0",
+      "statement": "ActionState<T> is a discriminated union on isSuccess: the success variant carries message and data: T, and the failure variant carries message, an optional error, data as never, and an optional approvalRequired flag used for pending-approval outcomes rather than hard failures.",
+      "evidence": [
+        {
+          "resource": "repo://types/actions-types.ts#L1-L22",
+          "version": "repo-lines-v1:sha256:844357e0c651e0c88cbe4b788522e96d849320eb90a8453380033a1ca4e65088:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMjZkMTcxYmFhOTI4NWRkZmU5NTA5YmNjYjYwMjdiYjY3NGUzOThkNzRmYTZjOGY1NTU1YTIyMjFkZGM5YzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NDkxZDhlMTM5OTJkOGM2MjkwYjQyYTE0MTUxNjhiMTA0MzNmNmMwNTI0YTg1OTAwNmY5Y2JiZjE4NzI4MTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0d29414895f4352be4c6774c116c684",
+      "statement": "Most exported server actions in actions/ return ActionState<T> built with the createSuccess and handleError helpers from lib/error-utils.ts, and each action creates a request ID and scoped logger; this is a convention, not enforced uniformly across actions/.",
+      "evidence": [
+        {
+          "resource": "repo://actions/agent-credential-entry.actions.ts#L18-L52",
+          "version": "repo-lines-v1:sha256:dbfea37d4ed0ab0722dd7521075954f8a65f1a4ef4e0c8fee254bc55d756adb9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MTg0MDQxYmNhOGI2YjZkZTRjYTUzOGZkYjI4NDIxYjI5NTI5MGMyNTU4YmQ2ZTc4NGFiNDk1ZDgyNjM5NmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1OWUyZmZmZjU3MjQxMWI1N2RkZmVkNjY1YjM3ZTcwZGU4Y2EzNzBhZWIxY2UzYTRjZmQ0NmFhZGU4MDU1NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://lib/error-utils.ts#L598-L598",
+          "version": "repo-lines-v1:sha256:3fa0078b5db7ef293451dc841563ac2310cca598653906496ba175ebc4171311:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZhMDA3OGI1ZGI3ZWYyOTM0NTFkYzg0MTU2M2FjMjMxMGNjYTU5ODY1MzkwNjQ5NmJhMTc1ZWJjNDE3MTMxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ZhMDA3OGI1ZGI3ZWYyOTM0NTFkYzg0MTU2M2FjMjMxMGNjYTU5ODY1MzkwNjQ5NmJhMTc1ZWJjNDE3MTMxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWJkN2Y3NmI4N2RiNTdlNWIwMzI2N2ViODRlOTU5OWRlMjU0Yjc1ZGQ1NmExYWJjYTliZjllMGYwMTIwYjAxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjI0YzQ2OTliZGI0ZTBhM2E4MGM4NTcyYzIyYWM2MWQxY2Y3N2Q2ZDY3M2FhNzRkZmM3YTJmNTM5MmZiOTlmZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8133e8d8a98a4c70af4ac198a00785e3",
+      "statement": "middleware.ts wraps the authMiddleware exported from auth.ts and, for each request, passes public paths and static assets through, returns a 401 JSON response for unauthenticated /api requests, and redirects unauthenticated page requests to /api/auth/signin.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts#L476-L476",
+          "version": "repo-lines-v1:sha256:96a8282e0adcb68d58fb89b743ca3af57310d93d0719045e17049ae8cca6f3c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZhODI4MmUwYWRjYjY4ZDU4ZmI4OWI3NDNjYTNhZjU3MzEwZDkzZDA3MTkwNDVlMTcwNDlhZThjY2E2ZjNjNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTZhODI4MmUwYWRjYjY4ZDU4ZmI4OWI3NDNjYTNhZjU3MzEwZDkzZDA3MTkwNDVlMTcwNDlhZThjY2E2ZjNjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODk2Zjg5OTdlNjkwNzUxM2ZhMDcwMGFjMzcxNGJkYThmMmQ3ODNlNDAwYjA4NjlkM2Y2OWM5MjkyM2JkYWJlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTllYzg4MWMzOTVkMjc0MDJkYTg2ODA0ZDNlYjczMzQxY2M5MDBmZmQ5ZTU0NTZkNjRjOGE0NWMxNGNmYjhmZiJ9"
+        },
+        {
+          "resource": "repo://middleware.ts#L149-L205",
+          "version": "repo-lines-v1:sha256:235cdc309206956823bad98f75cf7d5ad198720b7ba14877abbe1efd4a29d1a3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNzI2N2VkZDFiMDYwZTlmYjBlNTAxYjk3ZDY1Yzg3ZmM1M2VmNmFkZjNkOGQzYmFkZDk0NWU4NWFjNGJlYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3Y2I5ODdkYWM2MzExMmQ3ZjA0NDc5MGJhMjVhMmEwNDI1OGI1ODAzODI4ZjcwOGFlNTVmYzdiMmU4ZTczYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5NGZjMGMxNzNkMWVjM2ZjNTAxZDdkZmE5Mjg1NTAxYzUyN2NmYjQ3MTI1ODNkYTNjYzM2MTgwNTY2YjRiZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwYzQyZDkwMGE5MTU2ZDM2YmYzNDM4MjkxMWNiZjg1ZWM4ZTcwMmYzMTE4NTRmOWNhZGRlYWE3Nzg4MjgwNmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f7e2a2f768746fc9ad8e2010b6fce07",
+      "statement": "Code reachable from middleware.ts, auth.ts, and lib/auth/token-refresh-client.ts must not import @/lib/logger (winston), @aws-sdk/* packages, node:* builtins, or @/actions/* modules; the Edge-safe logger is @/lib/auth/edge-logger, and this invariant is enforced by a static import-graph unit test.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/edge-runtime-boundaries.md",
+          "version": "repo-file-v1:sha256:4b33a0392dc746840c68908fef620893c9300552c9eade968c3991397cd86e05"
+        },
+        {
+          "resource": "repo://lib/auth/edge-logger.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:48d7f99bce37f4bb5b29fbfeed237b9d34c2b3a67a7f11622e8a17336b83862c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2ZDUxMDg3YmRiNTZiNTY5Y2I4ZTJhODcxZWU2ZjUxZDQ1MDA3OGFmMjg3ZGFlM2MyODhhZTlkNzA3M2RjMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4ZDIwMDIwYTU3YTAzMjljNzhmMDI1NGQxMGE3NGQ4MTEwMTJkYTM2ZWViY2ViMGExNjhjNjdkNzEwY2I2NzcifQ"
+        },
+        {
+          "resource": "repo://tests/unit/lib/auth/edge-refresh-boundary.test.ts#L43-L75",
+          "version": "repo-lines-v1:sha256:23cef717e300a3003bbb1103a71f59a8a62469372392865bc9c45e68fd29a26f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlYjNiNzBjMDFmYjBiYzc2MmI3YWYwNjk5MzUxYTUwNzZiYzM1MWZhZTRiNTY1NzU4NzU2ZTI4Yjc5YjAxNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOWM2MTRlMDYwYTI1NDFlODg1MmVhN2QzZGE3ZWY4ODlmNjAxMTJkZjBkOThhM2U4MjczNTQ1ZTIxOWQxNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ODllOWY4ZjhhYzRkNjc3NmFmNmVlN2I2ZWQ2YjdjNzI3MzdiNGU4MzU5MmRlN2VkNjU1ZTdjNTBkZWZiOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5MTQ2MDQ4NDY4NWNlZjFkNThiYTYxODY1ZDc0YWMxMTMyOTVhZGI5NTBlYjJiMTU4MDc2Y2E2ZWVmOWFmOGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1306b635150d42de8fea464aa95a02ff",
+      "statement": "auth.ts has one allowlisted Node-reaching edge: a lazy dynamic import of @/lib/auth/agent-token-sync (which pulls in the winston logger) that is skipped on Edge by an EdgeRuntime check, and the test fails if that guard is removed.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:60d19e2a713874cca24afeb975dc6d9f2e8b0e7f1ceba73eb3750c96b5b6dd02:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZDlhODBhNDM4N2VmMWY0NzRmYzIyYTRmMjI4OGE4MDc1YTRmYjIyMjVhNTMyMTNlMTliNjBhNjRlYmFiYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4NDQ3MTRiNzFlZjE2YTc4MjI5ZjNkOTE5MWUxMmJmODJjMzIwZjMzZTQ4YmZmNjYyNjgzMjQxYmQyNDNmNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNGEzYzQ2ZDE3NGVhZDQ1Y2I4NzNjZTVjZjcxNmY2YmQ2OThkOTdjYTFlMjZlY2JmYjRmNDk5YzdmYzBmZmYifQ"
+        },
+        {
+          "resource": "repo://tests/unit/lib/auth/edge-refresh-boundary.test.ts#L78-L87",
+          "version": "repo-lines-v1:sha256:a6668633f31ce3e06a3dba9c60239edbb0135766c13d532a139f49e89f0b7bbe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZWM2ZmZkOTVmNDBhYWE0OTZjMzIyYzIwZTQxOWZhNzllNmNjNGFjNDQ1ZTkwNDhlNzUzYjY3ZmE2NjNhYzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MTk4ZjdkZjMxZTM4NDVhZjA5ZWJkMGE1NTZjNjk2MWVkY2U1YWFmOGYyZjY2NjI2MDIwODQ1YTVmYTk2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiN2QzMTdlMGFkYjNjZmU1ODEyOTUxYWU1YjMyZGUxN2IzN2E1MGQyYmE3NmI0NzNlZmM1OTNmZjA5YmFiY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlMzJmZDVhZTI4N2VmOWY2MTMwN2NjYzdjYzc1ZDk5NzFhZmNlMjRkMTBhNmU4Njk1MzA4ZjJiMTI4NWUwMDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_47972904656848a982041b2d0491a62b",
+      "statement": "A dynamic import with a static specifier is still bundled into the importing runtime's chunk, so await import() does not create a runtime boundary; crossing into Node requires a real HTTP hop to a nodejs Route Handler or Edge-primitive reimplementation.",
+      "evidence": [
+        {
+          "resource": "repo://docs/guides/edge-runtime-boundaries.md",
+          "version": "repo-file-v1:sha256:4b33a0392dc746840c68908fef620893c9300552c9eade968c3991397cd86e05"
+        }
+      ]
+    },
+    {
+      "id": "claim_58a9c35f00c94bcdbe8f1e6f7784f4fd",
+      "statement": "Critical database rule: multi-statement atomic work must use executeTransaction(); db.transaction() must never be nested inside executeQuery(), and transaction callbacks are retried on transient failure so they must contain only idempotent database work.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts#L640-L670",
+          "version": "repo-lines-v1:sha256:0c8973c3a728fd7cc228219b0f347e3e5ec249d6214362677ef7eab83bf7d6be:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZjliMjM1MmMwMDY4NTUxMmQ3N2ExM2ZiMjU2NDVjYjVjMDA4Y2RmOTI2N2U0OWQ2YjU2NzA5OTc2ODhlNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyNmVjNGZlMDQyNDUyMGNmMTgyZDY1MzgxNWRlMjExZDdlYzdhZjBjYjY4ZmM4Njk4MWEzYjk2ODY4ZjhkYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNzQ2NGVjODg5MjVkMTY4NDAyNDZjYTU3MzI1YTAzOTE1YjcxZDMwYjQ4OTVjMmFkMTVlNjExNDE3Yjk2YjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5a2966ce2ce40d399d7f554c36d7d69",
+      "statement": "Some existing modules still nest db.transaction inside executeQuery (for example updateUserRoles in lib/db/drizzle/user-roles.ts and reorderChainPrompts in lib/db/drizzle/chain-prompts.ts), contrary to the documented rule, so new code must not copy that pattern.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle/chain-prompts.ts#L371-L380",
+          "version": "repo-lines-v1:sha256:7e35dbfe1daf175f19c431305757783cee637577e15d97d6c8c6367f79357d18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwN2IyY2YwZGJlNTZhYTczNjliOGJjZWY5ZmU5MTkwYjc5OTE3YTZjMzNhNDlkMDk4Njk0ZDA2OGYyZDdhYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkNzQyZTU1ODY0NjAxYTViZTg3OTA4MzIxNWUzYTUxMmJiNTgxMWE3NzhiOTE4NjAwZWMwOWMzNzI5MzlhMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMjk5ZTg0MTQ3ZWNhZDgzM2I0ZTY1NDJhNDg5MTFjY2M3ZDg5N2U0MDNmNDU2MjhjZmZiNmRhNjg5NDg2NzIifQ"
+        },
+        {
+          "resource": "repo://lib/db/drizzle/user-roles.ts#L176-L200",
+          "version": "repo-lines-v1:sha256:aa3b77c2a4315382b6a21ff36f05cdce7a2ad4c93991babf1cb27ab1173caf8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZWRhMzQzMmMwOWYwODQwZGE5NmQ3ZGM3OTM4ZjM1ZmU5YzU3NzA0NTkxMjk0ZGFhYjk5NTE3YTEwNGU3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZmU1MTk2MmNiOTRhYzQ1NDQwOWFjZjc5NTA4Y2Y2NTQwMWVlZGQyMDliM2UzN2IzNWRiMTcwZmI5YzdjYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyNzQ0ZDkxMjNiMjdjNGQxYjRkZjhlZjFmY2JlNzAwMGI2YmJjMmJhMjI4YTc1OTk4Y2I2ZDE5YmYyMmZlOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5ZDdlYmNiOWVjMjkwODcxMzczOGEwNjhhYTJhN2I1OTNiMDE2NWQ4NTk1MGIxODU1OTBlOTdiMjRmYmIzMmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_40a7fe0a611a49f3adfe1249a5bb0aea",
+      "statement": "executeQuery and executeTransaction in lib/db/drizzle-client.ts wrap work in retry with backoff and a per-attempt pool deadline; the default deadline is 90 seconds for queries (DB_QUERY_DEADLINE_MS) and 300 seconds for transactions (DB_TX_DEADLINE_MS), and expiry rejects with a non-retryable DbPoolDeadlineError.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_df0100a91f9b463c8cf4d1922cbc1653",
+      "statement": "withUnretriedDatabaseSession reserves one postgres.js connection for session-scoped primitives such as advisory locks, and its callbacks and transactions (explicit BEGIN/COMMIT/ROLLBACK on the same backend) are never retried.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_b375c789e96e472b8d032a6544102832",
+      "statement": "The database client is a lazily created postgres.js pool exposed through a Proxy named db, and closeDatabase ends the query and advisory-session pools; a wedged pool can be rebuilt by the pool guard at most once per 60 seconds.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts",
+          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff432a98a63241b2ae52b2f8f2558e93",
+      "statement": "createProviderModel in lib/ai/provider-factory.ts lowercases the provider name and dispatches to OpenAI, Google (Vertex or Gemini key), Amazon Bedrock (with GPT model IDs routed to the Responses API client), Azure OpenAI, and Latimer; any other value throws a validation error.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/provider-factory.ts#L19-L56",
+          "version": "repo-lines-v1:sha256:301dd60b64f2a4e07fba743c237d4fe9d87d72a0510e9ffee644084b01c4e008:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNmQ3MGY2ZDJkYTdlNDVlOTMwODEwY2JiMjEwNmZkNGE4OTc2YjRlMzQ3YjIzMTM2NTZhYjBmYzEwZmQ0Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4ZGQxZDc4NzA4NDE1NmExOWQ2NmFiMmY3Yzg4ZjNhMWYzNTM2NzAzMTk2Nzg2OGQ5MTBlYmQ3MThmYTMwNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgifQ"
+        },
+        {
+          "resource": "repo://lib/ai/provider-factory.ts#L72-L100",
+          "version": "repo-lines-v1:sha256:984e4c47bd45f45875286681f689462f10866d13fd69c953451a950a2cf4bc61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMzVkMThkMjg0YWUxN2EzODE1NzQyMDU3MmFhYWMzYzg4MDg4NGE1MWYxYTZmNDIyZWNiYWI3ZDU2YjkyZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYjc0ODRjZjY5MTM3NWQ1MTE0NGQzMjRmNDczMjVhYzJjZDljMzQyZWQ5NmI5MDU4NDk5MGVmYzI1Y2MxNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0ODg2ODM3ZTZlZjBmYmEyYzNlMjI0M2MzODU3ODQzODBhOWU0M2UwY2EyZGRkOTc5ODM1NGY4ZmNlMGM3NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlMWU0NDM3ZjBiNGIwYzM1NjQ3NjNiMDQzZGFhNTdkYzlmNjhlYzg0OTc3Nzk3MzJiYzA4OTIzMTEwNzE2MTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_80c5f42c8ccc415092b7559bc9691dfb",
+      "statement": "createProviderModelWithCapabilities resolves a provider adapter from the registry in lib/streaming/provider-adapters/index.ts and returns the model with its ProviderCapabilities, and NexusProviderFactory uses it to create Nexus models.",
+      "evidence": [
+        {
+          "resource": "repo://lib/ai/provider-factory.ts#L191-L215",
+          "version": "repo-lines-v1:sha256:76a82b2a85c4c1b4670d2bc90ea73c1737e4a5ad6af88a5a5db895fd0260abc7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjZmIyYTgwMTJmYTFhZGVjM2UyMDIzZDQ1YTdlMDM2ZDVkMDZmNGIzNGM1Y2E2YmVlZWZhZjk1NGZkODcwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4NzYyMzZlOTQzMjk2YTgxMjQyZWM0MDY5ZWNlNGMxYjdjMDRkNDAxN2Y5YTIzYTYyNWY0NTE0ZDU4ODkyOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ZTdiZjU3MDA0NWYzNzc4NDU1MGY5Yjc1Y2VjMDFmNGMzZDI5NmI3MWI3Nzc3YzhlMGU3YzU1MTRhNTg4N2MifQ"
+        },
+        {
+          "resource": "repo://lib/streaming/nexus/nexus-provider-factory.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:c54a6297ee37e7fe646286682b3f539c9ece8ae6a0b0b9c56d3fd4f0cb9021dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwZmE3MjdhZjNiOWY3Y2NkNDQ4YzY4YWNiNjUwNGVkYzA4ZjA5MTdlNmQ3Mjc1Y2IyMGUzZThiYjJjNzYzNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZWU3Y2M2MGVlMDMzYjA0ZThkMjdhMzViM2JhMDFhZDVlOThlZmMxYTA3M2Y3ZjU3ZWE3ZDg4NTg3MDE1ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzOWM0ZjcwZmMyZmM3ZjUwMGZkZTBmNGY0OTdlYjA3NDhkZDA3OGNkYzEzOTZkNjAxZTFiOWI2Njg5MzRhNjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_45be32b5fab34ed3a89c009f88da9df3",
+      "statement": "The provider adapter registry maps the amazon-bedrock provider to ClaudeAdapter, so the streaming adapter for Bedrock is Claude-oriented.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/provider-adapters/index.ts#L9-L16",
+          "version": "repo-lines-v1:sha256:49e3c29ec4875338f13e2048f782a6d700fc169b246dc32ccd85d198801cc113:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRjNmMwYTJmNDIxMzk4NjVkMjZlNmEzY2I5MzJiMWQ1MmRiMzRjY2JjZGJiZjc1OWMyYmY0ZjI4Y2ZlMjAzNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGMzZTMzOGNlYzI2NmZiMzdiNzhhNmI4ZWU2ODdlZTkzYWE4MGVjNjM0M2MwNDcyYjAzYWE5ZjFmZTNjNWNjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI1ZWY4MDM4NTE3MGEzMTlkNjM4MzIxNDY0Mzc1MmY4NzgwNjZhMWVlYzVjMWFjN2Q4NTlhMzRiNWM3NzBiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjE1M2ZlOGE2N2EwYzE2NWZjMmVlYTYxYWMyMWE1MTA2NTc3YWIxYzdjN2JjMTM3MjMxMDA4NzdjZDdlNDA3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9db3cbf012c14eccbb4fa3cefb46eb05",
+      "statement": "getSetting in lib/settings-manager.ts reads the database first and falls back to the same-named environment variable; cache entries have a 5-minute TTL with stale-while-revalidate, failed refreshes retry after 30 seconds, and in AWS Lambda Bedrock credential keys bypass the cache and ignore environment variables so IAM role credentials are used.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle/settings.ts#L86-L100",
+          "version": "repo-lines-v1:sha256:78884ad06d482f5f1673fac90dbdc86a21664afb21ee94790830305e3207a580:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NjI3NDRkNzExM2EzYzRlOTAyMjE0NmQ4N2MzMGI5NzgxMTJlYzY3N2YxYWM2ZDdmNzkzMzhiY2UyNzQ2MjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0ODkxMWU0NWYxZmMyNWI5MTVkNjVkYTk0ZDY5MTAxNDMwMGQzMTc3M2YzMmVjZmFhMDQ0M2U0NjRhYWY4NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2NzVmNTQ1ZDFhMWZlMTA2NmY1YzJiMWFkNjc2MWNkOTRiYjZjNTJjMTNmYmNmMjIyZDgxNTQ1YWJiNmZkNTEifQ"
+        },
+        {
+          "resource": "repo://lib/settings-manager.ts#L104-L165",
+          "version": "repo-lines-v1:sha256:b4647ccffa8031b355a7d1b4c8407403d6bac8aed1919e88ea3be0c8a15a7457:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4NTVjNjExOTY2MGM2MTRkMjg1NTU0ZTUxNzY5MDY2ZTk0ZmNiNzVmZjIxNWNjYzJmYTZiNDgzOGIxODc1NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhODRiZDdlMzc3OTRkMGYwMDk4YTljNTU2ZDRlYzJjNTEzMjQ5ZGMxMmQxZjlkNjFiNjUxODE3OWU3YTI2MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYjNmMDg1OGUxZmNhYzAxZTk4M2U3NThkYjA1YmI2OGJhZTdkYjAwNWMzOWU2YzRkMmU5NTZiZjM0YTAyZTcifQ"
+        },
+        {
+          "resource": "repo://lib/settings-manager.ts#L26-L40",
+          "version": "repo-lines-v1:sha256:270908a6a93e62927c80fa12be9a461ce9ce38611561d33c5cb215eb9cf82b8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhM2M0MzEzZWE0YzJkMzgxNDg1YjMzYTdiMzFmNGExM2UwOTRlOTUxOTRhODVkYjczN2U5NjFiZmEzZjY4MTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmYmZjNDE1OTIyZTM1OTAzM2YxODdhY2Q1YWQxNzU1MGQwMTQ5MWI3NDM2ODA3Yjc1NGFkNjkzMzAwNjcxZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzZjI1MWNhMjI0ODBjNDVlZWJmZmMxZDI4Y2JiNjUwMTBlMGMzMjgyZjkyNjFkODMzYTkyMDMzZmI5NTI0Y2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1MzE4Mjg5MjhiZTVlNTIyNGY0ZjcyMjQ4NDg2MWUxYWJlODExM2Y0NWUyYjRhYmU3NjMwMTRlNzg0MGRlMmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_47c3f500031f41bf8cb13e9eb4d8abf5",
+      "statement": "instrumentation.ts runs its startup work only when NEXT_RUNTIME is nodejs: it registers SIGTERM and SIGINT handlers that flush Atrium collab rooms before closing the database pools, warms the connection pool without blocking startup, verifies deployment schema readiness, and syncs the capability and tool catalog manifests with advisory locks.",
+      "evidence": [
+        {
+          "resource": "repo://instrumentation.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:ffbd1f7ed3177f786f5e05dcf5b12eac1467081f80b38c41229e5df30d391347:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzNThkZWY0ZDk1ZTc4MTk4YTgwZWJjM2FiOGUxYjdlYmYyNTA5MTk5NjZmNzQxMGQyNDU4NmQwMmIzOTk4ZWQifQ"
+        },
+        {
+          "resource": "repo://instrumentation.ts#L190-L257",
+          "version": "repo-lines-v1:sha256:6f65b9520d96f75b93f1335420422e165fa6c3d707e70b2f9985aa4d53b2c927:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5YjI5MzEzOTk4NTRiZDkxNjEzNDMwM2NhNDlkYjcxZjIzZDBlNjA0ODQ2ZjkxZmM2NTRhOWU5OTY1NjMxZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyYzllYWRlYjQ5NTI2ZWJmMTRhMzZiNTEzOGIyMmE1MzYyOWM2ZDZiOGQxMjIzNDYwNzgwNTFmZWJhYTU1ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_12a58d654eeb4df0aa5da381ff03cce6",
+      "statement": "/api/healthz reports unhealthy while the process-local deployment schema readiness status is not ready, and the ECS service uses /api/healthz as its ALB health check path, so tasks do not receive traffic until required migrations are present.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/healthz/route.ts#L20-L35",
+          "version": "repo-lines-v1:sha256:a974d5a63944a2594bbaaad056f36410e8e98957f5bce551a76edba414d065b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1M2QyMTM0YjI5YzUxNDFhOGQyYzgyZmM5MmNlYWIxODUwN2VjOGNiNGY0NWYwN2I4YzE3YzE5NzBjYWY0OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZmYxYTNmZWI0OThlZGM5NDQ4MWVlZTkwZDI0OTZhMDVmNDI1NmFkNmIyMTk1OGQ0ZTgwYWVhZTdjMDE0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmY2E1MWZmOGQ3ZTI4MWEwZGJlMmQ4MjRjZDZmNDk3NDQwYzA0MDRmNTg4N2U4N2FiN2U1MTAyMGQ3ZGQxN2YifQ"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1345-L1352",
+          "version": "repo-lines-v1:sha256:64e7fe1cf69c25bdbd07dd9a37e5479e03c08e7a0eefb0460cc3a60fa593ac15:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdkZTY2ODQyYjZjZWVjNjUwODgxY2IwOGMwMGUwMWQ4MzkwM2E2NjVhNjM4MTBjNDRhM2RhYTdlYjIyOThmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI5N2U3YTQ1NDc1MGMwNGMzNDA0OGFhMzRkOWNlNjViNzUzYzM5MWI3NjAzODVmOGRhMDdkNmFjMTYyMDgzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU1NDE2YzMxNWNlNTc5MTg1OGM0YTYzZmM2OTQ0OTM5MGY2MjU4NDc3NjFjODdiY2E4MTQzZTA4Y2MzMThiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDczMzQ2NjViYzFmNjIzOGRiN2Q3OThkNTg3OWE1ZjY3MDI4ZDY4Zjc4ZWVlMmI3M2VhNjdjZjkzYzQ3NzcxNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f22f5f699a845f0a158dc201d26f21d",
+      "statement": "server.ts is a custom Node server that handles WebSocket upgrades for voice at /api/nexus/voice (64 KB payload limit) and Atrium collaboration at /api/atrium-collab (16 MB limit), and in production rejects upgrades whose Origin header is missing or not allowed with HTTP 403.",
+      "evidence": [
+        {
+          "resource": "repo://server.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:f805d002a0fe2780eed42fa8653265d482c4b3df082d89f0b325fa7045b773d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzYTU2MTEzNWEyN2JhMjIyMTljM2RkYWE0YWY3MWYyZjgxZTUyMmExMGZiNjM3YWIxNDVlYzIxNGM5MzQyYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjZWJiMTk5MjM5ZDA1NGRmYWMxNDJmYThjYzAzOTcwZmM2OTRjMWEyYTcxYjA0ZGU4ZjNmNmE5N2UwYTc3NTIifQ"
+        },
+        {
+          "resource": "repo://server.ts#L95-L125",
+          "version": "repo-lines-v1:sha256:4c293d14bc831d4164cdd1a2c1813d4a68c4be4b69c49767ebad094b5abbcaa5:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYmRhZjllODdkNTNhNWE5YjQ2MmYyNDk3ZWU5YzdlZWE2NWMzNGM3NDZlYTJiYTBlY2ZmMTRjNDc1NTVmODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzU1MmFiNTcxNDk0YjM5OWIxODE5OTYyMmRiZTNiMzgyNmViNjFmY2QxZjc0Y2ZiMTJhYmNmODhlNGY3MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMTE5YzI3M2Q4Zjg0ZjBlM2FjOGUyMWQxZDY1YWM1MDY3MzliMTU1OGU4MDNhMGZhN2NlNjJkMWE4MGEyYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmMzE3MTIzOTYwNzA5MWZkOGYzNDliNTcwOGM5YTQ3YjEzNjg0NjY2OWRkN2JkMWIzNmY3MGM1MGVjNzk0ODUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4b38f9ce5cc3447ab690112203431aaa",
+      "statement": "The Content-Security-Policy is built in middleware.ts rather than next.config.mjs so that frame-src can include the runtime-configured Atrium artifact sandbox origin, and the policy is set on every response.",
+      "evidence": [
+        {
+          "resource": "repo://middleware.ts#L186-L192",
+          "version": "repo-lines-v1:sha256:d9ef06f29a37c175f9dadf950f25ef7fd3af1bef866cc0564f155f645e172710:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQyNDQ3N2Y1MGEwMjI2MzM3MDZmNzFjNGE4MmExMGUwNTNiMWRlZTY0NjdiYjE3MzMyNGU3ZThjNmU3YmNmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzFhMTE2M2ZlZmMxYTFkNmNlZmNkZmYxYTAyNzU0ODcwMTFiNTE5NmI5NGI3ZjhkODhkN2YyNzVkYjBiOTU4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBkYzYwY2VhMTllZjI4M2RmYzkyNmE2YzA1Y2Y5MGZhMzgwNGRhY2MyMzIzMWZiN2FlZDUyNjA2MmRkNjY4MSJ9"
+        },
+        {
+          "resource": "repo://middleware.ts#L40-L62",
+          "version": "repo-lines-v1:sha256:59b0dd93b7cd1fadf984d3af5e35d6df5e38a65da1d1859858be9732b0596564:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhOWQ5NDE3MTc0NmZkMGJkY2IxNDU2ZGFkYzJmYzU1MGY1NzliOGEzYjE4ODlmNTA4NDdmOWFkZGFkZDIyMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MmFmZGQ5NTYyNGM1ZmU0NDJjNmNiNWM2MmYzMWIyZDk1NGNhNDljYjcyODQwNjJlZDIxNmFjNDVmNmRhMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1NWYwM2IzODk5MWQwMDgxODA3YjY4Y2MwYzVmMTI3YzYwZDJkYjNlMTdkYzRhNjg1ZTUwNzQxZmZlYmRhYTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxZTVjOGIzZDIwMWQ1ZTg4NjRlMzAyZTY5NGY2MjE0Mjk1MTcxM2NmOGQ5OTI2NGZiZTYxMDBmZWNhODE1OTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b8813d8d282342e78b755535c5ffbe35",
+      "statement": "The application is built with Next.js output standalone, packaged in a Dockerfile, and deployed as an ECS Fargate service (FARGATE and FARGATE_SPOT capacity providers) behind an Application Load Balancer, backed by an Aurora Serverless v2 cluster.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1478-L1516",
+          "version": "repo-lines-v1:sha256:77aafcb744b04128c246b4cbec139ee965cd67c8c0da679148f17a34e306d289:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2JlN2JmYzViYmVhMmUwODQ5MDFjMmVlMjU5YmNkZWEyNDM5ODM1YWYyOTYzZDY5YzFkMTg2NDk5NzVjMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMDJiMTNhMjEzMTRkYTQ1Yzc5ZGFhYjE5ZjQ2YzRjNTQwYjRmMWQ4ZWIxZTc5MTUxNmZkYzg2OTdiYWM4MzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MDNkMmVmMjM5ZDBkNDJmNzUwZGIzZWM1OTM3MDIzYzc4ODM2YmM2NDA5NzI5MmRlYWE3NDlkYmQwZjAzYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4M2NhMzI0ZjQ3YmNkMWQ1YWEyMzI4N2Q2ZWYxOGQ3YTUzYTBjNGYxMGE5N2VjMTY4ZGIwMmMzNzEzZTYwZTkifQ"
+        },
+        {
+          "resource": "repo://infra/lib/database-stack.ts#L224-L242",
+          "version": "repo-lines-v1:sha256:3a5cb1f79ba967c959a0a0132298a0041b7e097a085d30e8eb54b0a49c69187d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5OGMzZDdiYzhkYzVkMDBmMTYzYzk4YmRiOWY2NzQwMjM4YTJiMzc3NDZhYWQxZGIxOTk4MTgzMTVmNjZlOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MDBlMDMzMDNlNzEwMjhhZjA2NmMzMWQxYmUzMjU5YzNjOWMyMTc1MmIxOWMxNGY4MGIwMzFlZTA4YzRiYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhOGRlY2NiN2MyNzQyZTZmNmYwODJkODYyYjIyNGNiZjFiMjkxOWU0YWNkMmU5ZjIzNzNhY2IzNzg3OTRlZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZmViNzQ3MTI2NzFiZjU3YmI3YmI0MGYwYzUwYjlhNjU4NzhkMzY3MWZkOGQzOWI0OTAwOGQ2MTI4YjY5M2IifQ"
+        },
+        {
+          "resource": "repo://next.config.mjs#L45-L45",
+          "version": "repo-lines-v1:sha256:37d2d52ffa1a163799791b51d1daaf49c62c14c24f8d103ab9af5a76b5b65799:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkMmQ1MmZmYTFhMTYzNzk5NzkxYjUxZDFkYWFmNDljNjJjMTRjMjRmOGQxMDNhYjlhZjVhNzZiNWI2NTc5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdkMmQ1MmZmYTFhMTYzNzk5NzkxYjUxZDFkYWFmNDljNjJjMTRjMjRmOGQxMDNhYjlhZjVhNzZiNWI2NTc5OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQxZTc0MWVlNWJhNmU2ZGExNDUzZWFlNDQ1ZWY2MTgyM2U1YjcwMWExOWYxZjRiMmRiNDEzMmFkNGI3ZmQ1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDc4MzU0ZDBiZTNhNGY2YzAwNTA4OWQ3MGJhYmY5MmQzYzc4NjNjNjgyNGM0ODMyMThmNWNlMzRhOTM3NjMxOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b6b429ae97c64f8cbb399c610c3751f8",
+      "statement": "The chat route app/api/nexus/chat/route.ts hands streaming to unifiedStreamingService in lib/streaming rather than calling model providers directly.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts#L765-L765",
+          "version": "repo-lines-v1:sha256:378c5ffa3ec1506f57e44945319f5715ef0b0a125a578720e07edffdc91bfef6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4YzVmZmEzZWMxNTA2ZjU3ZTQ0OTQ1MzE5ZjU3MTVlZjBiMGExMjVhNTc4NzIwZTA3ZWRmZmRjOTFiZmVmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4YzVmZmEzZWMxNTA2ZjU3ZTQ0OTQ1MzE5ZjU3MTVlZjBiMGExMjVhNTc4NzIwZTA3ZWRmZmRjOTFiZmVmNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjEyNDc5NDg4ZTkwMDQ3NDc2ZjZhNzVkMmVkYWNjN2U2ZmYzZjU1ZDUzODU1NzcwYjY2Zjk1YmFlMDVkNWRiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjc1NDNmOTJlODA2NGIyMjdjMzZlZGZhYzliMWM2YzAyNmI0ZjFlMTBhOWVmY2ZhZTJhYzQyNDY0NTIxNmI1YyJ9"
+        },
+        {
+          "resource": "repo://app/api/nexus/chat/route.ts#L8-L8",
+          "version": "repo-lines-v1:sha256:0b9f5ef3eaf3df8c2f4affeda62512329cc72ee1fd2c8049a77f8b4095b24c16:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI5ZjVlZjNlYWYzZGY4YzJmNGFmZmVkYTYyNTEyMzI5Y2M3MmVlMWZkMmM4MDQ5YTc3ZjhiNDA5NWIyNGMxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI5ZjVlZjNlYWYzZGY4YzJmNGFmZmVkYTYyNTEyMzI5Y2M3MmVlMWZkMmM4MDQ5YTc3ZjhiNDA5NWIyNGMxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2QxNTUwZjgxYmI3YTFkMmM3YzNiZmY0MjQwZjVkMzYwNjkxYjg1ZjE1MThhYmM5MjQyMDZlNzgxODUxZDM0YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDhiZmE3ZmNkMjFmMTcxNDRmOGM2ZjJhZjViNTg0Y2Y3Nzg4N2QzNTk1MDRjOTY3OTRlOGI1ODQxODJlZGJiMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2b26697435f4290ab79daf915de41ae",
+      "statement": "User roles are student, staff, and administrator, ordered in a role hierarchy used for access checks.",
+      "evidence": [
+        {
+          "resource": "repo://utils/roles.ts#L10-L14",
+          "version": "repo-lines-v1:sha256:726646a73fa816bdb7c2b79b6758e48211a58a0bc20c1d41ac825c627286390e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzU4MTA0NDdkMGI4ODA1MGE5NDlmMmY1NmVhOWQyNDQ4YWNhZGMyYWRiYmUyYTIyYjBmZjcxOWQxYzQ2YTVkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2EyOTE2MjlmMjFhNGIwOTc4NjkyYTJhZmFiMWU4ZDNjMGE4MjQ1MjJkZTIyMTAxYjkwYTQwOTY3NjdiMTgyMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGQ5MTE1NzU5OWJhMDk3Y2UwYTY0ODU0MmZkMWU0NWIzMTZjODQzYWUzMDQ5NDk1M2U0ZTZkY2YwNWVmNTBiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzRmZGFmNGUzZTJmYWUzODdhY2JmOTY3MTllODM2YmZjZDk3NjM2YmQyMTk4MGZiMDRkMDhhNDMzYTYzNzgxMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ce420a1ad63848f0abe179940455aff3",
+      "statement": "NextAuth session lifetime is set from SESSION_MAX_AGE through resolveSessionMaxAge, which falls back to 24 hours when the value is missing, non-numeric, or non-positive, using a JWT session strategy with Cognito as the identity provider.",
+      "evidence": [
+        {
+          "resource": "repo://auth.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:a0e0b6d55aa8c23d6147e42d87603def5419644bd1491000777c59c2d1ca1fa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzZDlhODBhNDM4N2VmMWY0NzRmYzIyYTRmMjI4OGE4MDc1YTRmYjIyMjVhNTMyMTNlMTliNjBhNjRlYmFiYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NTU5YmE2ZDA1NjRmODFhYjA0ZjQzNmZlNDEwNzNmZmIzZDEyNDkwODZiZGFjOWY1MjVkMmE0ZjczMWRjYjYifQ"
+        },
+        {
+          "resource": "repo://auth.ts#L393-L400",
+          "version": "repo-lines-v1:sha256:4539f58a5b1d9afece74eaf717c15b5007d2ae8e9d580e13fe4c50150bdc4fae:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmM3MmVjOTFkM2EzOGFmNDFjMzY1ZjQ2OTlkZjZjNmJhMGZmYjY3YzYxNTBkMjFiOWQxZTExMDZmZTA3YTBiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmZmYjI1NzM2ZDJjZWM1NmE0NDlkYWZiNjg1YmEwNmIyM2M4ZWQzZWQ0ZTM4NzZhYmJlNDg3M2EzMjcyZjFmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWM4N2QzMTBlMGEyOWQxZWI3ZmZjNDM3ZmY0NjM4OTA4YmM4ZjQwMTJkODMyM2UyNWRkYzc4OTQ5ZDI4ZGVkYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_475f8d3c0e664b7d937ec8522ac19ee6",
+      "statement": "Application logging uses lib/logger.ts, where AsyncLocalStorage is loaded from node:async_hooks only when the EdgeRuntime global is absent, and log output is sanitized before writing.",
+      "evidence": [
+        {
+          "resource": "repo://lib/logger.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:120bc2a3dd82b78f408b5046f585b15527f84b2c80db67367ce44f549d7b081c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYWNmYmM4MmI1ZmZlNmYzNzYxZTMyNmViNzg4OWRjMTQ2NWMzNzBjZjA3Yjg3Y2MwN2VjNDhhNDE3OTYwYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MzVhYmM2YzZiNWMwYjQzNGI3ODVmZDRiZWE3ZWZhYTM3MDU3NmNlZTExOWRmYTY1ZjFmOGIzODE5ZTFlZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

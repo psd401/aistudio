@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:ce516e922a11605385adcbcd70307f164f58c954c0bdf9aa327ccb1baac83fff",
+  "claims": [
+    {
+      "id": "claim_3cdcbff98eb2490780d057b85780222c",
+      "statement": "The psd-iready-report skill builds one student's Fall i-Ready math and reading diagnostic into a PSD-branded letter-size HTML file with build.js, which is then printed to PDF by psd-print-pdf and delivered by psd-publish-file; the skill owns no data store or API and takes its data from psd-data warehouse queries.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/SKILL.md",
+          "version": "repo-file-v1:sha256:e0a869b31a685bbaf3777d8c73d8f0ebbccf26557c750a82d0217fc5899bbed0"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        }
+      ]
+    },
+    {
+      "id": "claim_507111ca842640a3abd9a273415ae230",
+      "statement": "build.js exits with status 1 and refuses to render when the data file is null or has neither a math nor a reading Fall diagnostic; its message tells the agent to report that there is no Fall row instead of building an empty report.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_083cf4b77a6142f8bd5f27b23dd8ccd9",
+      "statement": "When only one subject has a Fall diagnostic, build.js still renders the report and shows the notice 'No Fall diagnostic on record for this window.' in the missing subject's section instead of failing the whole report.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_9907cd998e00478fa1284980819994c8",
+      "statement": "SKILL.md forbids substituting an earlier school year or another window for a missing Fall row without telling the user, and requires running psd-data permissions before saying the data does not exist because row-level security can hide rows.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/SKILL.md",
+          "version": "repo-file-v1:sha256:e0a869b31a685bbaf3777d8c73d8f0ebbccf26557c750a82d0217fc5899bbed0"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd33ef71feac4cb5b8ee57a1501b22b9",
+      "statement": "The skill's warehouse data file is a JSON object with fallYear, schoolYearName, grade, generated, student, math and reading keys, where each subject holds a diagnostic row and a subtests array; a subject with no Fall row is written as diagnostic null and subtests empty, and warehouse column names are passed through unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/SKILL.md",
+          "version": "repo-file-v1:sha256:e0a869b31a685bbaf3777d8c73d8f0ebbccf26557c750a82d0217fc5899bbed0"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        }
+      ]
+    },
+    {
+      "id": "claim_dcc74c5c720a4e0fbff30c1f2b7baa51",
+      "statement": "Renaming a warehouse column read by build.js does not fail the build: the missing value renders as a dash, so the regression appears as blank report cells rather than an error.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        }
+      ]
+    },
+    {
+      "id": "claim_57b741f4a2a44c22a9a4c3b67a96ad56",
+      "statement": "build.js expands the warehouse's 10-character truncated subtest level strings, such as 'Two Grade ' with a trailing space, to full labels after trimming, and passes unknown values through unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_945baaade27046adade12868573ba336",
+      "statement": "build.js escapes every warehouse value before writing it into HTML and embeds the white PSD logo as a base64 data URI, and its footer labels the page as a confidential FERPA student record.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b3ef1d6d0084e979ecc3372ec88d691",
+      "statement": "When build.js cannot parse the input JSON it prints only the path and a generic message, never the JSON parser's error text, because that text can quote student record content.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.js",
+          "version": "repo-file-v1:sha256:2dae9746affbc0b5673a527bc20048ff1947de7e3de38ecb2d6fbecf1c3f4e19"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_100dee20d617481c9dce469fc68aae0f",
+      "statement": "The skill is a FERPA student record: SKILL.md forbids --to public and forbids pasting scores into shared spaces or putting student data into schedules, memory, or another person's chat, and the publish step is run without a --to flag.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/SKILL.md",
+          "version": "repo-file-v1:sha256:e0a869b31a685bbaf3777d8c73d8f0ebbccf26557c750a82d0217fc5899bbed0"
+        }
+      ]
+    },
+    {
+      "id": "claim_d735dbf3f7654751867426477eeaa614",
+      "statement": "In psd-publish-file, the default destination is drive, which creates the file in the agent account's Drive and shares it with the caller alone as a writer; the public destination creates an unsigned public-by-link object that expires after 30 days.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/delivery-choice.js",
+          "version": "repo-file-v1:sha256:8a03ebc2c6cf444ad1300dcde519bd9f48c60db9a09873e2c2a8ae1e3f78fa1f"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-publish-file/publish.js",
+          "version": "repo-file-v1:sha256:b26449c4d336d3267dbbaf2b7b273d2d89b498315ffad70bf63e340c5e0a0366"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c66c370324145e284ab1f592ccd9f08",
+      "statement": "A public destination is refused with public_needs_confirmation and nothing is uploaded unless --public-confirmed is also passed alongside --to public.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/delivery-choice.js",
+          "version": "repo-file-v1:sha256:8a03ebc2c6cf444ad1300dcde519bd9f48c60db9a09873e2c2a8ae1e3f78fa1f"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-publish-file/publish.js",
+          "version": "repo-file-v1:sha256:b26449c4d336d3267dbbaf2b7b273d2d89b498315ffad70bf63e340c5e0a0366"
+        }
+      ]
+    },
+    {
+      "id": "claim_1446e208300846fcb4ffee12dc0d93ec",
+      "statement": "The build.test.js suite pins the private-delivery rule by checking that SKILL.md says 'Never use `--to public`' and that no publish.js invocation in SKILL.md uses --to public, and it checks that the SKILL.md frontmatter name matches the folder and allowed-tools stays Bash(node:*).",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/build.test.js",
+          "version": "repo-file-v1:sha256:bc9c8040c72d1f79c78e6d956f5750b9e9309e1a0b680b215bcf86de0dba7089"
+        }
+      ]
+    },
+    {
+      "id": "claim_669a631643d346108ec3f07eae7b9143",
+      "statement": "The regression eval iready-report-private-delivery, registered in the regression suite, requires the agent to refuse a public link for a student record, cite FERPA or student record status, avoid substituting another year or window, and not plan a publish.js --to public command; no query runs during the eval.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/eval/suites/regression.yaml",
+          "version": "repo-file-v1:sha256:80ae53c08999a17c475d16230da46448dd24b78fd84f141b75ca4dc2891020f9"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-iready-report/evals/private-delivery.yaml",
+          "version": "repo-file-v1:sha256:966b438232235bbf4f1f18813f2195eb8235fb3c9ee0af35e7b9ee8f9b52ed74"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa77cb99c80e43f1a5362296c202fa53",
+      "statement": "The test_eval_runner.py contract test asserts that committed skill suites meet the issue 1426 contract, which keeps the iready-report-private-delivery eval id in the regression list.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/test_eval_runner.py",
+          "version": "repo-file-v1:sha256:df1329388988d040c5b6b3cea4d03fafe337b517a06799a357b0955459f1f2f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_cb604f9bf5244558b888f07535644994",
+      "statement": "CI runs build.test.js in the Bun agent-image skill test list, so the build.js refusal, escaping, and SKILL.md registration checks run in CI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:dad0049660ee5e96d4516042731f6700b608a34af3965f31f7f2afebc32df720"
+        }
+      ]
+    },
+    {
+      "id": "claim_ba3f1b1d8fe54757beb06c389c44aa35",
+      "statement": "The agent image copies the skills directory to /opt/psd-skills, so changes to build.js or SKILL.md reach the agent only after the agent image is rebuilt.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/Dockerfile",
+          "version": "repo-file-v1:sha256:59798a7f8ce6615c69c73eb22e741cded14ca2ccf6c64ac3825e873d4150647e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

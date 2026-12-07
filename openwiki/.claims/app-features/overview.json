@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a9edfd50016141a94e2de81f2a3f2ed47ae50dfc41be134f9b9f7db52576307d",
+  "claims": [
+    {
+      "id": "claim_ea54f02944364d1286679c38a8b84d32",
+      "statement": "AI Studio separates three authorization axes: capabilities gate UI features for signed-in humans via hasCapabilityAccess, scopes gate programmatic API-key and MCP calls via requireScope, and resource grants restrict individual model, assistant, or skill instances; the axes must not be merged.",
+      "evidence": [
+        {
+          "resource": "repo://docs/architecture/capabilities-and-scopes.md#L1-L40",
+          "version": "repo-lines-v1:sha256:1ec9b55f99a75c217dc2191fd3b7072f9ac4fd004b4a4d3b7dd474819434e42c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWQ5MzBlNThjY2I1ZmQ3NzYxMTAzMTM5NjVjNWNjZGM3YmNjZjMyMzQ5MGRhM2IzZjAxYjQyOGVhNTY3NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZTVjMThkYzBiOTE4MDUzZDRhZTE3ODlkOTFlYTg3ZGE0MWQ2YTRjNTEwMmIwZjY2Mjc3YzdmNjU1YjlkNjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3NmU3MDQ2MDIzOWEwZTU0NjQ2Yzg5YzRjMzIxOWU0ZTNjZmViNjk0ODRjZjBlMGMzZjg3NTBjNTYxZTA5MzAifQ"
+        },
+        {
+          "resource": "repo://lib/capabilities/manifest.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:664bd0aa0ba75976a37d5800c1e6512661f1065300e2594d075523e14f820003:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkM2NlM2FkNjFhMGI0ZTNmNzM5YzViZWNiZTE2YzUxMWE2OTBjZjQ2NDgwOWY2ODY0YTNhMWI2MDYyZGZiNjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMDNhN2M1MmU3Njc2NDk5NTBkZGZkZDBhODU3OTk2MDIzZWEzYzVhMDQ2MzVkMDkzM2QyYzIyZGQ4NzU3YWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7c5aabcfdd8246e183c8d332ab55899c",
+      "statement": "Repository MCP write tools repositories_create and repositories_add_item require their OAuth scope and additionally re-check the caller's live knowledge-repositories capability inside the handler, because OAuth token scopes come from the grant rather than the holder's roles.",
+      "evidence": [
+        {
+          "resource": "repo://lib/mcp/repository-tool-handlers.ts#L1-L28",
+          "version": "repo-lines-v1:sha256:9d796e756637c543784ed8ba1166d7792ffa450edb14514cb88225d0b59dc188:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMGI4MzJlYmFhMTMyOGM5ZjBlMmE3MDFhYThkZmNmN2ZiN2I2ZWYwMTMwYzNhYzA2YThlMTZjMDQwMGRlMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0OGYwNGY3Y2U2NWNjNWVmY2Q1Y2FlMmRlZGM4NTNmZmQxMDgxMjA4ZTNkMDdlNzYwZDBjOTdiZWZlMjIxZGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dff2cf1e43c4655b247f7106dc6f476",
+      "statement": "Repositories created through the repositories_create MCP tool are owned by the caller and private (isPublic false); widening visibility is left to a human action in Repository Manager.",
+      "evidence": [
+        {
+          "resource": "repo://lib/mcp/repository-tool-handlers.ts",
+          "version": "repo-file-v1:sha256:e8873bf9825ff17da9ae0d0f3ecb69cabace86fd34fb44fdd46b35cb9fe5a510"
+        }
+      ]
+    },
+    {
+      "id": "claim_79aae1acaf6a4d5b8f0a4037fa211f89",
+      "statement": "repositories_create and repositories_add_item are MCP-only catalog entries bound to repositories:create and repositories:write respectively, and both are marked destructive so agent loops confirm before writing; there is no REST create-repository route.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/catalog/manifest.ts#L165-L190",
+          "version": "repo-lines-v1:sha256:f7598bd41cf98c822bde4a62197012958ba973e3b6ed3387792dde3f2aede9e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiOTBhODdhNmI4OWExZmMxODVlYmI4OGQ3ZmUyNWNlNTc3MTRmNWU5Yjk3NjQwYzg3ZGJlNzAxYzk5MDA3Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhN2Q0YWRiMDQ1YjhjODA0YTkzZmQ3YzVmZDc4NDE5MDczNDhhOTZkMzRhNWU4MDQzNjk4YzkzMGMyMTg5ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5N2MzNWVjNWMyYWNmMzdkNWIzMzg3Njg1ZjlmODZiNzEzN2FlMDk1ZmM4Y2QyNDNhYTMwNGZmYmU1ODM4YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5NjlhY2JhOWY4ZjlmNGUwMzJiMDc2NGVmM2I1MmU1YjE5ODNiN2YxMmNlYWE1NTRmZTUwMWE4NDJjYWU0MzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1a36f85b58bd4bc2b4c2817c9a79b73f",
+      "statement": "Repository upload reservation enforces four quota kinds (active-session-count, active-session-bytes, ephemeral-storage-bytes, ephemeral-repository-count), and a denial throws RepositoryUploadQuotaExceededError carrying code REPOSITORY_UPLOAD_QUOTA_EXCEEDED and httpStatus 429 with a non-disclosing message.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/content-platform/upload-service.ts#L115-L170",
+          "version": "repo-lines-v1:sha256:7c84884c07a97ad83e8aed39135ba5111edb316cbbebec5af7a101ed1b57ce8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMTg3ZjdhN2Q5MDA0NmZhMzgwMjBkMmU5MTJjMjc0YTZlN2JjNDBlYmY2YmNhNTQ3YjQ3ZjFjNjBhMmNhZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0MzJjMTlhY2VlZTBjNjc1MDFkOWMxMDI5ZDZiNDVmMGZhZWFkOGU0MjQ1OGEzODRhN2YyMjRiMjVkOTk3ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmZjliZmEwMjQ4YmI5ZTVhMjQzNzhiZGMyODg5MjQyNzcwN2FiY2MyNWJiM2I5YjQ1OTBhN2QzMjk0ZTVlNzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_568555f9531d471693293148253b2b5d",
+      "statement": "Upload quota checks run inside a single database transaction in reserveUploadSession, so concurrent reservations cannot both pass against a stale usage count.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/content-platform/upload-service.ts#L678-L700",
+          "version": "repo-lines-v1:sha256:570f4c9bcac27bbd1f60d02c5140b26781f4bb1893cca90805780dd82f45c060:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MTZmNjQ1YjQ5MzkwYzI0OTBiMGViNGZmZTM2Nzc0YmM4ODZiMWJiYjhmNzhjZDZmNTRhYWU2OTFlYmQwMjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliY2E2ZWZkNDkzZTNjMDE3MzU5Mzg4YzIwNzVmOWY3MWRlNTk4NmM2YWNkMTk2NDIzOTU2NGQ4ZTcwODFjOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmOTExOTc4YTJmZjI2N2YxNjEwNGQ5YTYyZTNjN2Q5ZGIyMGU4YjEwMDdlYTU5ZmZlODNkZTU0NzMxZTg3MjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1451561e2b7648aba8c5145d5bc9844b",
+      "statement": "Repository uploads use a single presigned PUT for files up to 10 MiB and multipart upload otherwise, with parts of at least 5 MiB, at most 100 parts per initiation, and sessions that expire after one hour.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/content-platform/upload-service.ts#L115-L125",
+          "version": "repo-lines-v1:sha256:1f9a86c9573cb6ee2d9f010293c00216c5b1ca5349d581ae1cfe565014607b7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNzBkYTg2OWNmNWZiMDIwMDBmYTNmYjY4YjRlNjcwY2E1ZDk2OGM3ODVlZGZhMzk3MzBiYTFjOGYwM2NlNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0MzJjMTlhY2VlZTBjNjc1MDFkOWMxMDI5ZDZiNDVmMGZhZWFkOGU0MjQ1OGEzODRhN2YyMjRiMjVkOTk3ZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzMzg5NTEzMjUxMmY1YTA2OWVmOTg0NzRlYjkwMTYxYWUxMTFiMThmODE1YTJkOTA2MzM4Y2U1YzMwYTJlZTUifQ"
+        },
+        {
+          "resource": "repo://lib/repositories/content-platform/upload-service.ts#L750-L760",
+          "version": "repo-lines-v1:sha256:46d2bb49c1acb5a4936af812f050b28c24a98c5f7f8f487c953aaf666825438d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhY2FjZmYzMzgzNzViMGZmNDg5NjMxYjU0N2MxNjVjZDNmNDFhNGE0ZjliYmMwMjc5Y2JhNTU0MTM2MGZhYTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmOWRmNzc2Mzg0M2RkYWZiMTFlYTNjMGI1ZjUwNDA1Njg2ODU5MWM5MzU0Mzk0NzNjYzBmNDZiODQ5NjZiZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwOWFlNjU3NTFlYTcyYTliM2I4N2U3ODVkNmIxZDAxYzYxNGEzMjg5ZjgyNjc0MjIzNjcxMDcxOWIxZjgxNjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1NmYwN2Q5MjBmYThjOGEzMzdiMTIxZTE0ZTk3ZjAxODBhMTdmY2NhNzViODVjOWE3MjJiZDlkNjMzMjRkZDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c3106ad0b8e04877a3918048e37003c6",
+      "statement": "The effective upload size limit is the smaller of CONTENT_MAX_FILE_SIZE_GB (default 10 GiB) and the processor-specific limit: PDF 500 MB, Office 100 MB, image 50 MB, or the media-hours bound for audio and video.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/content-platform/config.ts#L84-L100",
+          "version": "repo-lines-v1:sha256:83cd45ade2db62a0417275adb5fea7042bbbc9663f207afabf0b62f581aa93ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMGE3M2ZjZjQ4YzcyY2IxYjliZTk3NWY0NjMzNjRlMzEyMzUzNmUzYWNiNDJjMTA1ZTM1NThlMzFjNTBiMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWY1MzU0YWVkOGNhOTIxZDZkZDdjOTBkY2I5ZmQ0NTU3Y2I5NTlkYzc0YTliOTQ5ODkzNjlhZDFhMDIxZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOTQ3ZjE2MjkwYjZlMzZlMGYzY2Y3MDM5OTIyZDYxZGMzZDBkMWUxZTI0NmEzYzE1ZWE5NTk1NjdiYmY3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3ZGU0ZDA3MDMwZjJmZTQ0ODQ0MTcwNzFhZDg1MDc4OGM4NTEyMDExNzAyZGE0MzMxZmIxYzkxNTYxZjAwZDUifQ"
+        },
+        {
+          "resource": "repo://lib/repositories/content-platform/upload-service.ts",
+          "version": "repo-file-v1:sha256:834c96609cfa9d279892bf442e9c4b5259c227e033860d0debe0db0b69fb3b85"
+        }
+      ]
+    },
+    {
+      "id": "claim_9fbb7040872e4db0bb6b8aabe46a0a4b",
+      "statement": "Completing a canonical upload registers a version and a pending processing job in the database first; the job is then sent to the processing SQS queue, and the scheduled dispatcher is the recovery path if that send fails.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/content-platform/dispatch-service.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:b8e6c5551df1865a23acf7dbb7d2edd65720c31062dc813b5656b6dcba33376c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZWU1MzZkYWE1MzFhZmNmZjZhYzczZGUzMGMwYzczMDEyNjU0Mjc1YTc4MTAzMWJlMWI3NWI4YzhjMzI3MDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhMmYxOTI1ZWMwOGVmZDgwNTA2MDBiNzA5NTU5YTgzZDg1YjdlMTFhODhlNmVjODA4NTg5M2ZmMDRmNTk4OTgifQ"
+        },
+        {
+          "resource": "repo://lib/repositories/content-platform/ingestion-service.ts#L99-L110",
+          "version": "repo-lines-v1:sha256:9b1d81a65a82647aaf4ca8e59114f83fb575ef9bd83583e9cb2bdcfefbedb837:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMzdmYmYyYWFkZDc2YTJhNDk0NWNlNjVhNTRlY2VhYmI1ZjI3ZmE2NGFjYjk0YWYxN2FlMTIxZjAzYjg5NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNGFkZTA2YmZjZDg5NWRjMjZlMmJhZmQ1ODJmZTU3OWVkYzA4NzQyYTAwYmFkZGEzY2Y1MTViZjEwMmRjNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5OTk3NTE0MjdmYTUzMmVhYjhjODFkZWYyYTg2NzRhODVlMTRkZDNiNzFmMjgzZGI5ZjM5YTRjMjk1NzY0MzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliOGZiYjcyYjliMzU4YTE5M2NlZTNiMzM3MDM1MjI5YmVjYTU1NDFjZjRkZTg5NDQwMmMzYzgyMDZlZTQwNDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2680089bf9ea4a3880d9252eef66c340",
+      "statement": "Repository readiness is derived into empty, processing, searchable, degraded, disconnected, unavailable, or failed; empty repositories pass the search gate, searchable and degraded pass, and processing, failed, disconnected, and unavailable block, so the gate fails closed on incomplete or revoked indexes.",
+      "evidence": [
+        {
+          "resource": "repo://lib/repositories/readiness-service.ts",
+          "version": "repo-file-v1:sha256:6da9399eb41f31ca16931db1f8bc85fc09f95d185a2807854f7179ab1a9aaf1d"
+        },
+        {
+          "resource": "repo://lib/repositories/readiness-service.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:cc608b0f79ed0650423b5a8ce66ba347056f382f10f5881254eac01d30c915ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NzY5MTVmNzcwZjA5YmNiZmIwZDU3ODI1NDJhMGJiNTg2YmM5ZTAzZjdjNmY0Njc0ZWZlMDUyYWUwZDBjYzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMyNTI4MDY0ZTk1OWFjZjczODIyNjgyM2FiOTdjOTUwZmI0ZWE3ZThjMGM2NDFhMTIwNDZhZjg0NjY4ZjA2ODYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e69c23af70d745e3ac0a1f04c5ffe30c",
+      "statement": "Creating a Nexus project provisions a private durable repository with zero items; because it is empty it binds without gating the chat turn.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/projects/project-service.ts#L70-L100",
+          "version": "repo-lines-v1:sha256:b691d59dd109d91458512baa47af1bb0804e93bc59a57930941764f77a28ca67:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZTI5OGEyYmZhOWNhYTEyNDAyMTMzZTMyZjBmZGQxMmI1YzM1MDFjN2U0ZjZiOTE0ZjY1MzRmZDQ4NzE5NTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwOWYyMDc2NzFmZmZiMjNmOTk1ZWM1ODAwMTIxN2MzMTlhN2U0Zjk3Y2VjNzc5YTMyNWZhMDg4NDJiZjJkZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwNDY3MGFkZjRhNDkwN2ViOTNiNzQzYmE4YjVjYWM2ODI1NzdhNWJiMzQ2MGZkZGQ4YmQ1MmFmMmY0MjQ0ZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxZDY5ODlmMGE4MGE4MmI1OWMzYzliOWEyNTAxYWE2YzFkOGMwYzM4MzdiNmNlNWIzOGNhOWU2YTQ4ZTZlZjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57f9d6a0b60541dfb1a6a7a053348168",
+      "statement": "The per-turn Nexus step budget is WEB_FETCH_MAX_STEPS (3) when no multi-step tools are active, 10 (DEFAULT_MAX_STEPS) for other multi-step tool chains, and 20 (WORKSPACE_MAX_STEPS) when workspace content tools are bound.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/chat-step-budget.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:67aa13afa1d53279fe1b330f24a24e565147abd0f127b9c35b231cee647fd424:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf1a9f85d33e4e99b90a5f9c7953802f",
+      "statement": "Nexus router mode is read from NEXUS_ROUTER_MODE; off uses legacy selection and throws when the client fallback model is deleted, while shadow and active substitute a routable model for a stale fallback and log a warning.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/model-router/config.ts#L12-L25",
+          "version": "repo-lines-v1:sha256:b167a6c7975ca17a7c855a7e25f45ef953d6c9f01d2eb46f973d363545f073e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMDU5MTdiMTRjMGNiMTg2MWEyZWEwMTAyYzdkMTk3ZjgyZjQwYzYwMDE3NTI1OTRhY2Q3MThkYjRlOWFhMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlNGQyODA3ZThiNGNhMGI5MmZhOTZjMDJiOTY1MGMzODNkMTFhMzcyZjNhODY5MTM4OTk0ZmI4NjBhZGM2OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwNmYzYWE5ZmU5YzI4MzYyYjg4YmQ3ZDIzYjQwYTcyYjg1NWNjMjk0ZjA1YTc0NDc2N2JjYTg3MDY4NGY4ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGEwMGE1NjA5YjhkNjZkN2UzYTFkNDI1ZjBlMTE3MjY5ZDQyNGRlN2VhMjFkMDcxYzg1NThjZWM4NGUyYjUifQ"
+        },
+        {
+          "resource": "repo://lib/nexus/model-router/router.ts#L985-L1053",
+          "version": "repo-lines-v1:sha256:c2975684f66acdb2f44a80ff85fc168a9815a72b2f5ebf20c775cc065caffe5d:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzNDBmOWFhODRjOWZlZTAwMjZiMDIwZWVhNjljODk2N2NmMzU4NTY3YmJkNjcwZjk2NjQ1YWQ2MzI3Njc5OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2OGJlMWUwMTFjYWVjNDA4MWY3YzVmNjRlODRlMDNkNmQzOTJlOGVlYjNlY2Y2MzEzY2YyMmZmNWNmYTJjNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0add7ec424e0496eaee0cc14354c8422",
+      "statement": "The stale-fallback substitute prefers medium-tier candidates for the requested Advanced family, then config auto medium, then medium-tier anthropic, openai, and google candidates, then remaining text models, excluding image-generation and Deep Research models.",
+      "evidence": [
+        {
+          "resource": "repo://lib/nexus/model-router/router.ts#L960-L982",
+          "version": "repo-lines-v1:sha256:fd12ec7be2e016c632b46d4db286952eeca47b0b15dd113275fecdbca2df0738:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmNGJmMzU2MmRmMDc2ZGVkYmZmZDlmMjViYjk1ZDFhNTNjYzUwYTJlYjFmYjI4YTEwNTQ0NTNkZmFjODI1YTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyNjBhYzA5M2FlNTczYWJjOWFkOGQxZWEwNWM2ZTViMjU4MTk1YTQzMzc4NWZmYTU0OTM4ZDcyYmIwNmY3ZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhZTgzYzU1NDBjNzg5ZWI5NTVkOGRkNWNkNWNhNWUzOGVhMjJmYmUxZjk4ZWZhMzQwYWFhY2RjMjBiMmMyNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzZiNjc3YTI3NjhjMGRjYTdhMzVjMDBjZTFiNzRhMTAyOGY1NWIyZGM1YTg5MTk5N2Y2YzVmNzJiMDRkZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dd6b41f29784f5fa5f8033cf1043da4",
+      "statement": "Assistant Architect executions start in createCoordinatedAssistantExecution, which locks the assistant row, rejects graphs with zero or more than 20 prompts, applies the optional hourly agent rate cap, and inserts a running toolExecutions row with a deadlineAt derived from the agent or assistant timeout clamped to the platform ceiling.",
+      "evidence": [
+        {
+          "resource": "repo://lib/assistant-architect/execution-coordinator.ts#L19-L40",
+          "version": "repo-lines-v1:sha256:2b66f7d353e85b3d4e3e4263f0da8a77ea19b6e658219ff349cab48d0f75299c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOTg4MTE3YTU3YTczOTY3YWRhMTNiMDRhOGY2ZjgzYTZkYzIxNmRhOTM5N2YzZTcwNjY0NTg5YjNmZWY1MWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZDVhN2E3ZTMwMWUxNTM3Y2ExNmUwZGVhMTgzYTljYzMyYTdlZTE5NGEwOGRkZjhkZjJiZDc5YjhiNGQ4NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyODIzMGVkNmUwYWQzMDIyMGRhYmZmZmNlZjg1YTlhMWFkM2ZmZTUyMjdlY2Q4MjIwZmUzNTE2YWM1MGU3NzUifQ"
+        },
+        {
+          "resource": "repo://lib/assistant-architect/execution-coordinator.ts#L310-L410",
+          "version": "repo-lines-v1:sha256:810aa4869d5d714af253ada9d93e6cb980addc8ee6041fbd06db9bbcebd7b635:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4MDYzNThmMTUzNThjYjI5Nzk5N2E5OGUwY2U4ZTUwMGE4MDdlZTg5ZDhhZWNjNWUzNjBiYjUwY2U5ZTQ2NDRhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3OGEwN2FjMDAxYzc1YzNjNTI3YTVkZjgxMTU5ZTIzYmU4NDAzMDgzMDcxZTEyZmE5OTczZmQ0MzhmODQ2NTI0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0OGRmMWNhMDBiMGJjNTNkMmRmMmFjN2U5Y2QzMDM1YWI4MzA0ZjQ4YmEyYTQ2MjAxOGUwMWQ3MGQwMDZjMmQ2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiODQ5ZDhkODc2YmIyMzVkNjhjMWNmZmQzMzY1MmIzZGViY2UzMzc2ZDY4NTdkZmIwYmRiOGU2M2ZlYjhjNDc2In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_a515c8084d2a484ca7cfea5b46f0171d",
+      "statement": "settleCoordinatedAssistantExecution transitions an execution row to completed or failed only while it is still pending or running, so a settled row is never rewritten.",
+      "evidence": [
+        {
+          "resource": "repo://lib/assistant-architect/execution-coordinator.ts#L418-L446",
+          "version": "repo-lines-v1:sha256:226a4e93cb45556078a484882cba37d5bd8dcaf71e41de93ac5d9bee8a2cc455:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNDlkNTBkM2IzNzdmMmI3ODQwMTFhNzM4ZTg4NTYxMTFkMWZiZWE2ZjIyYTRlMWY5MDBmNGYyNzViOGJjZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0MGM1ZDNkYzNhNzczMDc5M2M4OTI3OTQ4YjU1OTY2NDIwN2Y3OWJhODc3NzNjMjE1MDA0NDMxOTYyZmQ0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d8ea5949f8ab4c1892babb41a1e857d1",
+      "statement": "Importing or updating an assistant marks active executions past their deadline plus a 60-second grace as failed with the message 'Execution expired before assistant update'.",
+      "evidence": [
+        {
+          "resource": "repo://lib/assistant-architect/execution-coordinator.ts#L34-L36",
+          "version": "repo-lines-v1:sha256:3faaa3408962b1ece70954121a692064815e3e89e7b75b5beeaac095fb4c8416:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODMyYjI3NDA3MjUwMjY0MWVlMjZhNWNmM2YwMDU0MGM5NDZhNWY3YjdiMWVkM2VjYTllMDdhZmJiYTYzNTIxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdjMGRhODQyODAxN2I3NmI3NjJhNmExMDYzODE5MTY0OWFmY2YwN2Y0OWI3YjA3NWNhMTljODZkNTc3MzcyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZjNjI4M2M0M2Y4Yjk3OTFkZTBmYzVhYTY2ODEyYjgyZjU4OWIzMzcwMjU1YzE3MTM0ZjlhNGYzNjE5OGYyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjVkZDNlZWJhMTRkZGVjMzc2M2U1NzFhN2E3MGY0YWRlNmJjZDA1NGViNzRmZmU2MzMwOTg5MjMzYTcyMjM1OCJ9"
+        },
+        {
+          "resource": "repo://lib/assistant-architect/import-service.ts#L615-L655",
+          "version": "repo-lines-v1:sha256:a66e7b969696d328aaa305768fc2fcb56b92dd8efc0ab03c48e655cba4966082:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDY4ZDVhOTU5MzhiNGE5NmYzZTNkNDViYjIzODdmYzhkOWIyZjY5MjM0MDI4OTMxOWIxMTlmYWNjZjJiZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyZWY1MzJjODI1NDcxMmUzMzFjMTVlYmYzODU2YTJjYjlmNzJhZDkzOGZhZTMzNGFmOGYyMDQ4ODAwOGEyZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlNDk1YmM0YTVlM2RkMThhYzQ0YmNlZjUyZDQ4ODQ4ZTc4ODFkYjljMWQxYzA0YmZiYjMxNjY2MGZmNmY2OTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5dd8da49f2b34aee8a46ab50a75705a3",
+      "statement": "The Assistant Architect UI is gated by the code-managed capability assistant-architect, which defaults to the administrator and staff roles on first insert.",
+      "evidence": [
+        {
+          "resource": "repo://lib/capabilities/manifest.ts#L66-L72",
+          "version": "repo-lines-v1:sha256:c06bf18156fd144b664cf68f7ebd76257a7c38d8744054e865d783b787d0cd09:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjExMWYyMzlhYzY1YzlmZWNkNGY3OTc1ZDRlZTBjNjc3YjU4YThlYTY3ODUyZWEyNWQyNzkyMzkyNTE4ZDJmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjExMWYyMzlhYzY1YzlmZWNkNGY3OTc1ZDRlZTBjNjc3YjU4YThlYTY3ODUyZWEyNWQyNzkyMzkyNTE4ZDJmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGMxNGUxNGQ2ZjRhODNjNmEwNTYyZWU5ODU0OGQ0ZDg2ZGI0MzM2MjNkYWRhMDViNDcxYzZkYTA1MTFmMDhhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2E2ZTcxMjc2NmZkOWIwYzczZGUzNDgzZjlkZmQzOWM2ZTZmOWJjMzM3YTlkYjEzMGZiZDllMTBjMTc4NDBlNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f01c61ebfc8469b8a06cf171e0c54d9",
+      "statement": "Atrium visibility levels are private, group, internal, and public.",
+      "evidence": [
+        {
+          "resource": "repo://lib/content/types.ts#L39-L39",
+          "version": "repo-lines-v1:sha256:26312d46fdf48b64bc7ba67fe06da0950a8d762b6897153b195aaa6b4b91d203:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYzMTJkNDZmZGY0OGI2NGJjN2JhNjdmZTA2ZGEwOTUwYThkNzYyYjY4OTcxNTNiMTk1YWFhNmI0YjkxZDIwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjYzMTJkNDZmZGY0OGI2NGJjN2JhNjdmZTA2ZGEwOTUwYThkNzYyYjY4OTcxNTNiMTk1YWFhNmI0YjkxZDIwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGJhNmI5M2NhOTJmNzYwNzFkZTE3YjI2ODU4OWY2NTY4N2MzMWEwNDM2NWI2MDg0MWEwMzQ5MWFjNDljN2IxZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzJhNGJjYTcyMDYyMGIxNGVlMzAxOTE0YTVkY2Y3OTVjYWQzMTIxZTdjZGI5MjJjZjU1YjRjNmZhZjZjZDk2ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fbb0d644311845109a3987293bd8ee7d",
+      "statement": "Atrium content created in a collection starts private unless the request explicitly names a level; a public level without the publish-public permission is downgraded to private with publicWidenRequested set.",
+      "evidence": [
+        {
+          "resource": "repo://lib/content/content-service.ts#L580-L605",
+          "version": "repo-lines-v1:sha256:47ef1e60c283f83193e71479a7c2b592104c5cbf9bf0c7b10ef562558cc95e9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1Y2RjNThmNzcyYTRiMGVhNjdiZTJjYzAxZGVlZTRmNTg5MTM0N2ZlMGJkYzM1MDVlYzg5MDEzZmIxNGMxODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNWMwMzQzZmY3YmI1N2JmYWNjZTA1ZDVkNTdkYzljYzdkOGUwMzJmYmIwM2IzMWYzZGY1M2JjNTg1OThkODAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca976e58d336403da45b34e521f9da85",
+      "statement": "Atrium grant targets validate user and group existence before storing: user IDs above the int4 maximum are rejected before the database, and group matching compares lower(group_email) on both sides.",
+      "evidence": [
+        {
+          "resource": "repo://lib/content/grant-targets.ts#L105-L115",
+          "version": "repo-lines-v1:sha256:0bffdab7c976bc7d9c49e5086ff756a9b8546a19451db9fc18af09935fd9ce3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyNTM0MmMxZDU3YWJiMWVkYmZkOGU4MTZmZTFjMjUxM2M5ZmVlNjkwYTJlODY3ZDZkM2YxOTE0N2ZmNTczMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4YTAzNmZjZDA2NWRmMjQyM2YxMWRhMjc5YTYxZGFhNTE1NjZhZjM4YmQzNGUzMWFlZGE2YzZhNjdhM2QyYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkOTlkNjA0YjUxYzVhYjBmMjhmZjYxZTFhNzExMTAxMmU2NTE5NTFkMWNlMGZlZGY5NTJkODk2YmJiZDlkMGMifQ"
+        },
+        {
+          "resource": "repo://lib/content/grant-targets.ts#L51-L51",
+          "version": "repo-lines-v1:sha256:ae8782dfb53a2b900fd8a190d5daebfc0f23ca9ab1e0a3133e3b56f2ba9c3d26:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU4NzgyZGZiNTNhMmI5MDBmZDhhMTkwZDVkYWViZmMwZjIzY2E5YWIxZTBhMzEzM2UzYjU2ZjJiYTljM2QyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU4NzgyZGZiNTNhMmI5MDBmZDhhMTkwZDVkYWViZmMwZjIzY2E5YWIxZTBhMzEzM2UzYjU2ZjJiYTljM2QyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTJjY2M4MTFkOWFlNGJlMjVlYTZhZDI4MzAzODBkMTE2ZjNlZTMzN2Q5MDBiMmZiMWY3NWFmMmVkY2QxNzJiNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI5MWI5ZmJiY2ZmZDA2ZWE3ZDc5ZGZiMWRkMmRjMTA3YmZiMTNiMDRlMGI4OGZkNjc3N2E0YzE4OTFkZDdkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_22f79b3e789344a395f6e70f77b36175",
+      "statement": "The Atrium artifact data bridge enforces one shared set of numeric limits: default limit 200, maximum limit 2000, maximum offset 1,000,000, maximum SQL 8000 characters, 6 concurrent data requests with 32 outstanding, a 30-second server budget, and a 45-second client timeout.",
+      "evidence": [
+        {
+          "resource": "repo://components/atrium/ArtifactSandbox.tsx#L170-L180",
+          "version": "repo-lines-v1:sha256:478a31051631bd1ec96297ba6be60a8db1d0995013235459dc4ba2dbb8d80688:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmNzc2NDQzYTE0NWUyOTA1YmI2MDhiZTcyNzVjMWY0NGFkZGViMThjMzU2MDZlMmE4N2YwNDVlOTJiYThjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhYWE0YWNjNmVhYmJlZDUyNTJhODMzN2RjYjQyOTM3ZGU3YzczY2Q4NDgwZGRkOGU0ODA5MWNkMGZhNmY1NzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZTgzNTJkMzBmODg1MDkyMWJjNTlhZWFmMGUzZGM5YTM4MzFlZDQ0MGZjZmFhMmRiYTg4Yjg3MTU2NjJjMTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwN2NjY2I3ZTFlODM0MmIzZmY3NjI2Zjg1NTI0Nzc0YThlMTliYjBhYmQ4ZGU4YTZjNDQ1NDRiNWYwM2YyYWYifQ"
+        },
+        {
+          "resource": "repo://lib/content/artifact-query-limits.ts#L1-L76",
+          "version": "repo-lines-v1:sha256:eabea702ae2f4d4c5bdd27d70965af54378eb33aff6819d44d1f16bcca09c55a:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMTQ4NGVjZWFjOTJjOTQwZTNlMjc1M2EzZTdlZjJjYzFlYjAyZjYxZmYyMTM1OWVlMmY0ZmViMWU3NDAzYjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c02b88f6bb4448df8f8ecc8cf821e471",
+      "statement": "The Atrium workspace panel has a minimum width of 380 pixels.",
+      "evidence": [
+        {
+          "resource": "repo://lib/atrium/workspace-panel-width.ts#L30-L35",
+          "version": "repo-lines-v1:sha256:04e9d3ad908ccb02cdc7fc5a6e15cf50cd095cf566f5edd1c2928fe6562271d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDM3YjlmZWJhMDkzOWQ5YzRhM2IxODJkOWFlNTU3YzE0ZjM1NDgwMjE4ZWY3MDUyNTAxYWRkZDgxMTM2MWQwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRkMDMyZjU3YzM3ZTk0NWZkODA4ZjU4M2ZkY2FmNGJlYzljYmE1MGYwM2JhN2I2NjI1ODY5ODU3ZGU0OGEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJmZjcyZjM0NDc1NzFmNDA1MzNiYmVlYjIwOWQ3Y2M2NTFhNGVkODFjZjM5OTQwNmFmOTA3N2I4MTNmNmY2NiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}

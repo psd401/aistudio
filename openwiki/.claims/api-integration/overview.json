@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8e05fae3988f3607d8d5411435b9a2882bce5a8fb718b52eb3f8efc039c6491e",
+  "claims": [
+    {
+      "id": "claim_15cb62c36739492f87a483c1853f5799",
+      "statement": "Every /api/v1 handler is wrapped by withApiAuth, which authenticates, then applies the rate-limit reservation, then calls the handler, then sets X-Request-Id and rate-limit headers and records usage.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/with-api-auth.ts",
+          "version": "repo-file-v1:sha256:ee13eeaeff253153d207748131eccbf256c1f7a1c4070261bb3079ab482eb24f"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5be6e98815043c9bec5a34337dc3d4b",
+      "statement": "authenticateRequest dispatches on the Authorization header: a Bearer sk- token is validated as an API key, any other Bearer token is verified as an OIDC JWT, and a request without a Bearer header falls back to a server session whose scopes are derived from roles.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/auth-middleware.ts",
+          "version": "repo-file-v1:sha256:506ff9d7bc492fde520ae4b78662f04f824370b7d4275d866ea363cac352b61e"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f462880be9e4f39ae4ae1383a9de430",
+      "statement": "OIDC access JWTs are verified with issuer and audience both set to the issuer, which rejects ID tokens used as API tokens, and a sub claim must be a canonical decimal user id.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/auth-middleware.ts",
+          "version": "repo-file-v1:sha256:506ff9d7bc492fde520ae4b78662f04f824370b7d4275d866ea363cac352b61e"
+        }
+      ]
+    },
+    {
+      "id": "claim_1954458d67f34740b1cebaf5a8d51dca",
+      "statement": "For non-delegated OIDC access tokens the API checks the persisted oauth_access_tokens row (jti unrevoked and unexpired, client active, scope set equal to the persisted snapshot); tokens carrying a delegated_for claim skip this stateful check and use the stateless delegated path.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/auth-middleware.ts",
+          "version": "repo-file-v1:sha256:506ff9d7bc492fde520ae4b78662f04f824370b7d4275d866ea363cac352b61e"
+        }
+      ]
+    },
+    {
+      "id": "claim_21352b59a610424ab76b69ea9b043f5e",
+      "statement": "Session-authenticated callers receive scopes from getScopesForRoles, so administrators receive every scope and other roles receive only their mapped scopes; a student session cannot satisfy admin-only scopes.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api-keys/scopes.ts",
+          "version": "repo-file-v1:sha256:974c59469725671843e263e3ccbaa386d4bdc9d9cb216dff76c6a7953629c52a"
+        },
+        {
+          "resource": "repo://lib/api/auth-middleware.ts",
+          "version": "repo-file-v1:sha256:506ff9d7bc492fde520ae4b78662f04f824370b7d4275d866ea363cac352b61e"
+        }
+      ]
+    },
+    {
+      "id": "claim_223b99059a9e43d092089b889d8b44f0",
+      "statement": "requireScope returns 403 INSUFFICIENT_SCOPE when the auth context lacks the required scope, and REST routes call it explicitly rather than relying on role checks.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/auth-middleware.ts",
+          "version": "repo-file-v1:sha256:506ff9d7bc492fde520ae4b78662f04f824370b7d4275d866ea363cac352b61e"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f39fcc58797454a9656ca85da93802d",
+      "statement": "checkRateLimit reserves a durable slot per principal in a sliding 60-second window under a PostgreSQL advisory transaction lock, using the key's rate_limit_rpm or a default of 60 (overridable by API_RATE_LIMIT_DEFAULT_RPM), applies to every authentication mode, and denies requests when the check fails.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api/rate-limiter.ts",
+          "version": "repo-file-v1:sha256:c030dab971ed01e97ca9fe347f4bacb2ee34ff07480eb447642eae5af3c51538"
+        }
+      ]
+    },
+    {
+      "id": "claim_38775ead34584ef58554ce437d48e07c",
+      "statement": "Authorization and scope separation: API and MCP endpoints are gated by scopes, while the only capability check reachable from /api/v1 is assertContentAuthoringCapability, which applies solely to browser-session callers and is documented as a bounded exception not to be extended to api_key or jwt callers.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/content/surface-helpers.ts",
+          "version": "repo-file-v1:sha256:25abadce353181be8267cdf538679063e487da63ed1fa610a4f84c7975d42c25"
+        }
+      ]
+    },
+    {
+      "id": "claim_1c118246a31349faba4b3a262a12a4df",
+      "statement": "Changing or adding an /api/v1 endpoint requires updating both docs/API/v1/openapi.yaml and docs/API/v1/context-graph.md.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        }
+      ]
+    },
+    {
+      "id": "claim_edcad766a19e48cc8b0df5bbeae4536d",
+      "statement": "The assistant execute route checks the assistants.execute catalog row first: if the row is inactive the route returns 404 so a disabled tool looks like a missing one; otherwise it requires the per-assistant scope or every REST scope the catalog declares with all-of semantics.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_a9d353a2d83a453e9a3d2a5288f4c547",
+      "statement": "The assistant execute route rejects an assistant whose final prompt (ordered by position) has no modelId with 400 CONFIGURATION_ERROR before any job or stream is created.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_12e9ce2625cd44d283d14d5c42620c0d",
+      "statement": "The assistant execute route selects a response mode from the Accept header: application/json without text/event-stream creates an async job and returns 202 with jobId, status pending, and pollUrl, while any other Accept value returns the SSE stream.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_65bd9586156a43f698b1e5abfe8048d6",
+      "statement": "Async assistant execution creates the job with the final prompt's model id as bookkeeping, runs the assistant in a background task that is not awaited, and marks the job completed or failed; each prompt still executes on its own model.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_352a87943f46470694702f85edf265d7",
+      "statement": "Repository preparation and readiness checks for assistant execution run before job creation, so async mode never creates a job for an unavailable temporary repository source.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ccb05a357564bfa8c6ebd4b509aa9c3",
+      "statement": "The content publish endpoint requires content:publish_internal, and a public publish is authorized only by an explicit content:publish_public scope rather than a session wildcard; when approval is required the response is HTTP 202 with approval_required.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/content/%5Bid%5D/publish/route.ts",
+          "version": "repo-file-v1:sha256:92e5076f94272282151bba3bd2b5c293504cf6d39a7021db5eb45c8b5b3dfd79"
+        },
+        {
+          "resource": "repo://lib/content/rest.ts",
+          "version": "repo-file-v1:sha256:6d24cce2d617fcf9c3a8f95cd0764c0a6f9eb3000c39e22d5c0cec90b48de1d1"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f2974668a204be3b8f996297dc40d18",
+      "statement": "Publishing does not change audience: the publish request no longer accepts visibility, and the audience is set through the visibility endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/content/%5Bid%5D/publish/route.ts",
+          "version": "repo-file-v1:sha256:92e5076f94272282151bba3bd2b5c293504cf6d39a7021db5eb45c8b5b3dfd79"
+        }
+      ]
+    },
+    {
+      "id": "claim_d9ecc3e7cc154a8f8a78199dbfdfc95e",
+      "statement": "GET /api/v1/content/{id}/visibility requires content:read and EDIT rights on the object and returns the grant entries, while PATCH requires content:update and replaces the entire grant list.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/content/%5Bid%5D/visibility/route.ts",
+          "version": "repo-file-v1:sha256:4cbc24e7298828a1fb62146a702ea7e59aaec4a057334014152106602d0a3210"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c05eda57c8349e0b4715d0f3ed748ad",
+      "statement": "Trust for first-party OAuth clients comes only from the persisted is_first_party client metadata flag, and first-party grants include only scopes that are both requested and registered on the client's allowlist.",
+      "evidence": [
+        {
+          "resource": "repo://lib/oauth/first-party-grants.ts",
+          "version": "repo-file-v1:sha256:5888837156eb71ff6522025e67e37c594262bbfe36f0986bc50779607e281adf"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5e4761639864778a12b7a35f00f8c26",
+      "statement": "The OAuth provider advertises only OIDC scopes plus the mcp, content, platform, and repositories scope families and assistants:execute to resource clients, so assistants:read, assistants:write, and assistants:list are not OAuth-advertised.",
+      "evidence": [
+        {
+          "resource": "repo://lib/oauth/oauth-scopes.ts",
+          "version": "repo-file-v1:sha256:f70dc5acd2b84c7d783141b08b00268632115ddf4f107cdb82622742c26f0e6d"
+        }
+      ]
+    },
+    {
+      "id": "claim_e279f6167b4f414f83b5493a12e3f076",
+      "statement": "The OpenClaw client's requested scopes come from AISTUDIO_OPENCLAW_SCOPES, and migration 189 widens the registered client's allowed_scopes with repositories:write and repositories:create only when the current set exactly matches the pre-change set, so an administrator-modified client is not overwritten.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/189-openclaw-repository-write-scopes.sql",
+          "version": "repo-file-v1:sha256:a4ce7abac8240c9767377d2a5fcda3a246f2cb6fe882616f7a9f7f91980dc18e"
+        },
+        {
+          "resource": "repo://lib/oauth/openclaw-client.ts",
+          "version": "repo-file-v1:sha256:4083b6243a104ed450f47c6cde845392129123ddb4e9a7209b716bb2a461f12a"
+        }
+      ]
+    },
+    {
+      "id": "claim_9722418c788a41c2b870def1771ef2b7",
+      "statement": "Migration 191 appends assistants:execute to allowed_scopes only for the two Atrium Capture first-party client ids while they still match the PKCE public-client profile, and is idempotent through a NOT allowed_scopes guard.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/schema/191-atrium-capture-execute-scope.sql",
+          "version": "repo-file-v1:sha256:c2d9dcffdead597b608a95e983185da40719b11460e13a3c2ddbd50f683ccc62"
+        }
+      ]
+    },
+    {
+      "id": "claim_a97af92811534fe09a5a04227a2d3ab0",
+      "statement": "The MCP tool registry declares only MCP tool definitions; scope enforcement lives in the unified tool catalog, and every MCP tool must have an entry in MCP_TOOL_CATALOG_MAP or the manifest throws at module load.",
+      "evidence": [
+        {
+          "resource": "repo://lib/mcp/tool-registry.ts",
+          "version": "repo-file-v1:sha256:1663d02df1fbf88ff16b7ed6b550fcb4d7110dc1420da61950ed58e39f53c79f"
+        },
+        {
+          "resource": "repo://lib/tools/catalog/manifest.ts",
+          "version": "repo-file-v1:sha256:b3bf53c34ef104eae18c6fff5aba2eb4c72a4a436d3908c951ef91979f599228"
+        }
+      ]
+    },
+    {
+      "id": "claim_00bd6c6bd24d4148a624d514f73acabf",
+      "statement": "MCP tools/list returns the latest non-deprecated version per identifier by default and includes all versions only with include all, while tools/call dispatches by wire name and supports name@vN pinning to an exact version.",
+      "evidence": [
+        {
+          "resource": "repo://lib/mcp/jsonrpc-handler.ts",
+          "version": "repo-file-v1:sha256:41388e3b26d9059f7941c3bc9dd29099835f25aabec87a21ed889b18ce967c81"
+        },
+        {
+          "resource": "repo://lib/tools/catalog/catalog.ts",
+          "version": "repo-file-v1:sha256:aaf8853e3d3259ba4c12655b13fad1488f17c716d16fa2ce9f6c758ec98336be"
+        }
+      ]
+    },
+    {
+      "id": "claim_18da5e37f94548419bc5244c7e0735ed",
+      "statement": "The boot-time catalog sync refuses to change the input or output schema of an already-published (identifier, version) pair and reports it as schema_frozen, leaving the stored row untouched; version bumps are the only way to change a published contract.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/catalog/sync.ts",
+          "version": "repo-file-v1:sha256:5aee4f90719b32108e08f6dc634e05910f5290ab24998f355971d64af5e3a3e9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b544bcac56ef4ccfa67a2ba6854ff8b4",
+      "statement": "LEGACY_MCP_MANIFEST_ENTRIES holds literal frozen snapshots of content.list v1, content.create_artifact v3, and content.update v1, which TOOL_MANIFEST includes so the sync keeps those versions active for pinned callers.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/catalog/manifest.ts",
+          "version": "repo-file-v1:sha256:b3bf53c34ef104eae18c6fff5aba2eb4c72a4a436d3908c951ef91979f599228"
+        }
+      ]
+    },
+    {
+      "id": "claim_6a96481a9bc24c99ae53697986f9e180",
+      "statement": "create_artifact was bumped from v3 to v4 and update_content from v1 to v2 to add the dataAccess input field, because adding it without a version bump made every boot refuse the catalog update.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/catalog/manifest.ts",
+          "version": "repo-file-v1:sha256:b3bf53c34ef104eae18c6fff5aba2eb4c72a4a436d3908c951ef91979f599228"
+        }
+      ]
+    },
+    {
+      "id": "claim_462580cb1da8488282eedf4cdc63bdb1",
+      "statement": "Version resolution treats an unpinned reference as the latest non-deprecated version, rejects malformed version pins such as @2 and @v1.2, and reports a removed pinned version as unknown_version rather than falling back to latest.",
+      "evidence": [
+        {
+          "resource": "repo://lib/tools/catalog/version-resolver.ts",
+          "version": "repo-file-v1:sha256:ad708f492e7d151497e9b765803aad6aa906d279b36fc27d8dcbd1bace118a6c"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8b072c8f5774779bc332f34825b84de",
+      "statement": "API key scopes are defined in API_SCOPES, staff receive the content and repository write scopes except content:publish_public, and content:delegate is excluded from every delegated token.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/agents/delegated-token/route.ts",
+          "version": "repo-file-v1:sha256:1c33eff9d04beb11f7ef0d76dfe2f13de733c27de07d65e35868e2b1263ba7fe"
+        },
+        {
+          "resource": "repo://lib/api-keys/scopes.ts",
+          "version": "repo-file-v1:sha256:974c59469725671843e263e3ccbaa386d4bdc9d9cb216dff76c6a7953629c52a"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d6db58cfa8b4d0b9f9899f2961bed10",
+      "statement": "Assistant execution admission requires the assistant's approval status for API-key and JWT callers, while browser-session callers are not required to have approval.",
+      "evidence": [
+        {
+          "resource": "repo://app/api/v1/assistants/%5Bid%5D/execute/route.ts",
+          "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-07T08:19:19.671Z"
+  }
+}
