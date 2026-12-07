@@ -22,7 +22,7 @@ import {
   type ContentSignalInput,
 } from "./content-features";
 
-const USER = "hagelk@psd401.net";
+const USER = "examplea@psd401.net";
 
 function signalsFor(over: Partial<ContentSignalInput> = {}) {
   return detectContentSignals({
@@ -116,8 +116,8 @@ describe("isAutomatedSender", () => {
 describe("parseAddressList", () => {
   test("pulls addresses out of display-name syntax", () => {
     expect(
-      parseAddressList('"Hagel, Kris" <Hagelk@psd401.net>, jo@x.org'),
-    ).toEqual(["hagelk@psd401.net", "jo@x.org"]);
+      parseAddressList('"Example, Alex" <Examplea@psd401.net>, jo@x.org'),
+    ).toEqual(["examplea@psd401.net", "jo@x.org"]);
   });
 
   test("an absent header is an empty list, not a throw", () => {

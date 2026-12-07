@@ -22,7 +22,7 @@ import { validateWorkspaceCommand } from "@/lib/agent-workspace/command-executor
  * than in production a week later.
  */
 
-const CALLER = "hagelk@psd401.net"
+const CALLER = "examplea@psd401.net"
 
 function allows(argv: string[], scope: "agent" | "user" = "agent"): boolean {
   try {

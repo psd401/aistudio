@@ -1225,21 +1225,21 @@ test('find-people GETs /people with the query and relays the id to use', async (
     approvalRequired: false,
     status: 200,
     payload: {
-      query: 'mondryj@psd401.net',
-      people: [{ id: 412, name: 'J Mondry', email: 'mondryj@psd401.net' }],
+      query: 'examplej@psd401.net',
+      people: [{ id: 412, name: 'J Example', email: 'examplej@psd401.net' }],
       minQueryLength: 2,
       limit: 20,
       truncated: false,
     },
   });
 
-  await run('find-people', '--query', 'mondryj@psd401.net');
+  await run('find-people', '--query', 'examplej@psd401.net');
 
   expect(restCalls).toHaveLength(1);
   expect(restCalls[0]).toMatchObject({ method: 'GET', path: '/_people' });
-  expect(restCalls[0].opts.query).toEqual({ query: 'mondryj@psd401.net' });
+  expect(restCalls[0].opts.query).toEqual({ query: 'examplej@psd401.net' });
   expect(emitted[0]).toMatchObject({
-    people: [{ id: 412, email: 'mondryj@psd401.net' }],
+    people: [{ id: 412, email: 'examplej@psd401.net' }],
     truncated: false,
   });
   expect(emitted[0].note).toContain('user:<id>');

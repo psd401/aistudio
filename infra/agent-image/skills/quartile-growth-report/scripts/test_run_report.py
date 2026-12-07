@@ -483,13 +483,13 @@ class EverySplicedValueIsSanitised(RestoresModuleFunctions):
         seen = {}
         R.workspace = lambda command, user, scope="agent", json_file=None: (
             seen.setdefault("command", command) or {"ok": True})
-        R.share_workbook("SHEET1", "o'brien@psd401.net")
-        self.assertNotIn("o'brien", seen["command"])
-        self.assertIn("brien", seen["command"])
+        R.share_workbook("SHEET1", "o'example@psd401.net")
+        self.assertNotIn("o'example", seen["command"])
+        self.assertIn("example", seen["command"])
 
     def test_a_normal_address_is_unchanged(self):
         self.assertEqual(
-            R.command_literal("hagelk@psd401.net"), "hagelk@psd401.net"
+            R.command_literal("examplea@psd401.net"), "examplea@psd401.net"
         )
 
 # --- issue #1679: seven bugs that every existing test missed ---------------

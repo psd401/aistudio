@@ -32,19 +32,19 @@
     },
     {
       "name": "two distinct numbers are a contact list",
-      "text": "A. Hall 253-555-0147\nB. Reyes 253-555-0192",
+      "text": "A. Example 253-555-0147\nB. Example 253-555-0192",
       "present": ["us-phone"],
       "publicFile": ["us-phone"]
     },
     {
       "name": "one email address in two cases is still one address",
-      "text": "Email AHall@psd401.net, or ahall@psd401.net after hours.",
+      "text": "Email AExample@psd401.net, or aexample@psd401.net after hours.",
       "present": ["email"],
       "publicFile": []
     },
     {
       "name": "a substitute list of emails and phones",
-      "text": "ahall@psd401.net 253-555-0147\nbreyes@psd401.net 253-555-0192",
+      "text": "aexample@psd401.net 253-555-0147\nbexample@psd401.net 253-555-0192",
       "present": ["email", "us-phone"],
       "publicFile": ["email", "us-phone"]
     },

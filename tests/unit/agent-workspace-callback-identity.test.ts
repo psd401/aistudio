@@ -12,7 +12,7 @@
 
 // google-auth-library: OAuth2Client.verifyIdToken is driven by mockVerifyImpl.
 let mockVerifyImpl: () => Promise<{ getPayload: () => Record<string, unknown> | undefined }> =
-  async () => ({ getPayload: () => ({ email: "hagelk@psd401.net", email_verified: true }) })
+  async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: true }) })
 jest.mock("google-auth-library", () => ({
   OAuth2Client: jest.fn(() => ({
     verifyIdToken: () => mockVerifyImpl(),
@@ -34,36 +34,36 @@ const CLIENT_ID = "test-client-id.apps.googleusercontent.com"
 
 describe("verifyGrantedIdentity (#1234)", () => {
   beforeEach(() => {
-    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "hagelk@psd401.net", email_verified: true }) })
+    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: true }) })
   })
 
   it("accepts a verified id_token whose email matches (case-insensitive)", async () => {
-    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "Hagelk@PSD401.net", email_verified: true }) })
-    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "hagelk@psd401.net", fakeLog)
+    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "Examplea@PSD401.net", email_verified: true }) })
+    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "examplea@psd401.net", fakeLog)
     expect(r.ok).toBe(true)
-    expect(r.email).toBe("hagelk@psd401.net")
+    expect(r.email).toBe("examplea@psd401.net")
   })
 
   it("rejects when the id_token is missing", async () => {
-    const r = await verifyGrantedIdentity(undefined, CLIENT_ID, "hagelk@psd401.net", fakeLog)
+    const r = await verifyGrantedIdentity(undefined, CLIENT_ID, "examplea@psd401.net", fakeLog)
     expect(r).toEqual({ ok: false, reason: "missing" })
   })
 
   it("rejects when verification throws (bad signature/audience/issuer)", async () => {
     mockVerifyImpl = async () => { throw new Error("Wrong recipient") }
-    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "hagelk@psd401.net", fakeLog)
+    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "examplea@psd401.net", fakeLog)
     expect(r).toEqual({ ok: false, reason: "invalid" })
   })
 
   it("rejects when the email claim is unverified", async () => {
-    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "hagelk@psd401.net", email_verified: false }) })
-    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "hagelk@psd401.net", fakeLog)
+    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: false }) })
+    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "examplea@psd401.net", fakeLog)
     expect(r).toEqual({ ok: false, reason: "unverified" })
   })
 
   it("rejects when a different (wrong) account authorized — reason mismatch, granted email surfaced", async () => {
     mockVerifyImpl = async () => ({ getPayload: () => ({ email: "someoneelse@psd401.net", email_verified: true }) })
-    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "agnt_hagelk@psd401.net", fakeLog)
+    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "agnt_examplea@psd401.net", fakeLog)
     expect(r.ok).toBe(false)
     expect(r.reason).toBe("mismatch")
     expect(r.email).toBe("someoneelse@psd401.net")
@@ -71,7 +71,7 @@ describe("verifyGrantedIdentity (#1234)", () => {
 
   it("treats a payload with no email claim as invalid", async () => {
     mockVerifyImpl = async () => ({ getPayload: () => ({ email_verified: true }) })
-    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "hagelk@psd401.net", fakeLog)
+    const r = await verifyGrantedIdentity("tok", CLIENT_ID, "examplea@psd401.net", fakeLog)
     expect(r).toEqual({ ok: false, reason: "invalid" })
   })
 })
@@ -82,7 +82,7 @@ describe("verifyGrantedIdentity (#1234)", () => {
 let executedLabels: string[] = []
 let userRows: Array<{ id: number }> = [{ id: 1 }]
 // ownerEmail is mutable: one test drives it with directory-supplied casing.
-const nonceRow = { ownerEmail: "hagelk@psd401.net", agentEmail: "agnt_hagelk@psd401.net", tokenKind: "user_account" as const }
+const nonceRow = { ownerEmail: "examplea@psd401.net", agentEmail: "agnt_examplea@psd401.net", tokenKind: "user_account" as const }
 // The user lookup's predicate is load-bearing (#1682): migration 112 makes
 // users.email unique on lower(email), so a case-sensitive compare misses a
 // differently-cased row that the index will still reject. Run that one
@@ -163,9 +163,9 @@ beforeEach(() => {
   process.env.GOOGLE_WORKSPACE_CLIENT_SECRET = "test-secret"
   executedLabels = []
   userRows = [{ id: 1 }]
-  nonceRow.ownerEmail = "hagelk@psd401.net"
+  nonceRow.ownerEmail = "examplea@psd401.net"
   storeRefreshTokenMock.mockClear()
-  mockVerifyImpl = async () => ({ getPayload: () => ({ email: "hagelk@psd401.net", email_verified: true }) })
+  mockVerifyImpl = async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: true }) })
   tokenBody = {
     access_token: "at",
     refresh_token: "rt",
@@ -199,7 +199,7 @@ describe("handleOAuthCallback identity enforcement (#1234)", () => {
     mockVerifyImpl = async () => ({ getPayload: () => ({ email: "someoneelse@psd401.net", email_verified: true }) })
     const res = await handleOAuthCallback("code", HEX_NONCE)
     expect(res.data!.success).toBe(false)
-    expect(res.data!.error).toContain("hagelk@psd401.net") // names the required account
+    expect(res.data!.error).toContain("examplea@psd401.net") // names the required account
     expect(storeRefreshTokenMock).not.toHaveBeenCalled()
     expect(executedLabels).not.toContain("consumeConsentNonce") // retryable with the same link
   })
@@ -221,7 +221,7 @@ describe("handleOAuthCallback identity enforcement (#1234)", () => {
   })
 
   it("rejects an unverified email without storing", async () => {
-    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "hagelk@psd401.net", email_verified: false }) })
+    mockVerifyImpl = async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: false }) })
     const res = await handleOAuthCallback("code", HEX_NONCE)
     expect(res.data!.success).toBe(false)
     expect(storeRefreshTokenMock).not.toHaveBeenCalled()
@@ -230,7 +230,7 @@ describe("handleOAuthCallback identity enforcement (#1234)", () => {
 
   // #1682. users.email is unique on lower(email) (migration 112), and the
   // Cognito upsert stores whatever casing the IdP sends — one prod owner's row
-  // is GEORGEK@psd401.net. A case-sensitive lookup misses her, routes an
+  // is EXAMPLEG@psd401.net. A case-sensitive lookup misses her, routes an
   // existing user into auto-provisioning, and that INSERT then dies on
   // uq_users_email_lower, so the callback throws and every retry fails
   // identically. The predicate must lower BOTH sides to match the index.
@@ -252,15 +252,15 @@ describe("handleOAuthCallback identity enforcement (#1234)", () => {
   it("auto-provisions a new owner with a normalized email", async () => {
     userRows = [] // no existing row -> falls through to provisionAgentUser
     insertedUserValues = null
-    // Directory-supplied casing, exactly what put GEORGEK@psd401.net in prod.
-    nonceRow.ownerEmail = "HAGELK@PSD401.NET"
+    // Directory-supplied casing, exactly what put EXAMPLEG@psd401.net in prod.
+    nonceRow.ownerEmail = "EXAMPLEA@PSD401.NET"
     mockVerifyImpl = async () => ({
-      getPayload: () => ({ email: "HAGELK@PSD401.NET", email_verified: true }),
+      getPayload: () => ({ email: "EXAMPLEA@PSD401.NET", email_verified: true }),
     })
 
     await handleOAuthCallback("code", HEX_NONCE)
 
     expect(insertedUserValues).not.toBeNull()
-    expect(insertedUserValues!.email).toBe("hagelk@psd401.net")
+    expect(insertedUserValues!.email).toBe("examplea@psd401.net")
   })
 })

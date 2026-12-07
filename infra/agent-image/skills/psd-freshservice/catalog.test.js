@@ -24,7 +24,7 @@ const { spawnSync } = require('node:child_process');
 
 const CREATE = path.join(__dirname, 'create_catalog_item.js');
 const LIST = path.join(__dirname, 'list_catalog_categories.js');
-const USER = 'hagelk@psd401.net';
+const USER = 'examplea@psd401.net';
 
 function run(script, args) {
   const result = spawnSync('node', [script, ...args], { encoding: 'utf8' });

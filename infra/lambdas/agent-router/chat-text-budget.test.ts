@@ -144,7 +144,7 @@ describe('fitChatText', () => {
   });
 
   test('a shared-space attribution prefix survives truncation', () => {
-    const prefix = "[Kris Hagel's Agent] ";
+    const prefix = "[Alex Example's Agent] ";
     const fitted = fitChatText(`${prefix}${'a'.repeat(50_000)}`);
 
     expect(fitted.truncated).toBe(true);

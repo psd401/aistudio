@@ -35,13 +35,13 @@ import {
 
 describe("deriveAgentEmail — the containment guard", () => {
   it("derives agnt_<localpart>@<domain> for a valid owner", () => {
-    expect(deriveAgentEmail("hagelk@psd401.net", "psd401.net")).toBe("agnt_hagelk@psd401.net")
+    expect(deriveAgentEmail("examplea@psd401.net", "psd401.net")).toBe("agnt_examplea@psd401.net")
   })
   it("forces the agent domain to the allowed domain and is case-insensitive on domain", () => {
-    expect(deriveAgentEmail("hagelk@PSD401.NET", "psd401.net")).toBe("agnt_hagelk@psd401.net")
+    expect(deriveAgentEmail("examplea@PSD401.NET", "psd401.net")).toBe("agnt_examplea@psd401.net")
   })
   it("normalizes local-part case so callers deriving from differently-cased owner emails agree", () => {
-    expect(deriveAgentEmail("Hagelk@psd401.net", "psd401.net")).toBe("agnt_hagelk@psd401.net")
+    expect(deriveAgentEmail("Examplea@psd401.net", "psd401.net")).toBe("agnt_examplea@psd401.net")
   })
   it("rejects an owner outside the allowed domain", () => {
     expect(() => deriveAgentEmail("someone@gmail.com", "psd401.net")).toThrow(InvalidOwnerError)
@@ -50,7 +50,7 @@ describe("deriveAgentEmail — the containment guard", () => {
     expect(() => deriveAgentEmail("not-an-email", "psd401.net")).toThrow(InvalidOwnerError)
   })
   it("refuses to re-derive from an already-agent address (no agnt_agnt_)", () => {
-    expect(() => deriveAgentEmail("agnt_hagelk@psd401.net", "psd401.net")).toThrow(InvalidOwnerError)
+    expect(() => deriveAgentEmail("agnt_examplea@psd401.net", "psd401.net")).toThrow(InvalidOwnerError)
   })
 })
 
@@ -140,12 +140,12 @@ describe("mintAgentWorkspaceToken", () => {
   it("mints a token and signs a JWT bound to the derived agnt_ subject + DWD scopes", async () => {
     const { impl, calls } = fakeFetch({})
     const fixedNow = 1_700_000_000_000
-    const result = await mintAgentWorkspaceToken("hagelk@psd401.net", {
+    const result = await mintAgentWorkspaceToken("examplea@psd401.net", {
       getServiceAccountToken: async () => "sa-access-token",
       fetchImpl: impl,
       now: () => fixedNow,
     })
-    expect(result.agentEmail).toBe("agnt_hagelk@psd401.net")
+    expect(result.agentEmail).toBe("agnt_examplea@psd401.net")
     expect(result.accessToken).toBe("ya29.at")
     expect(result.expiresAt).toBe(new Date(fixedNow + 3600 * 1000).toISOString())
 
@@ -154,7 +154,7 @@ describe("mintAgentWorkspaceToken", () => {
     expect((signCall.init.headers as Record<string, string>).Authorization).toBe("Bearer sa-access-token")
     const payload = JSON.parse(JSON.parse(signCall.init.body as string).payload)
     expect(payload.iss).toBe(SA)
-    expect(payload.sub).toBe("agnt_hagelk@psd401.net") // NOT the human, NOT a caller-supplied target
+    expect(payload.sub).toBe("agnt_examplea@psd401.net") // NOT the human, NOT a caller-supplied target
     expect(payload.aud).toBe("https://oauth2.googleapis.com/token")
     expect(payload.scope).toBe(AGENT_DWD_SCOPES.join(" "))
     expect(payload.scope).not.toContain("openid")
@@ -172,7 +172,7 @@ describe("mintAgentWorkspaceToken", () => {
   it("throws on a signJwt failure", async () => {
     const { impl } = fakeFetch({ sign: () => ({ ok: false, status: 403, text: async () => "PERMISSION_DENIED" }) })
     await expect(
-      mintAgentWorkspaceToken("hagelk@psd401.net", { getServiceAccountToken: async () => "sa", fetchImpl: impl })
+      mintAgentWorkspaceToken("examplea@psd401.net", { getServiceAccountToken: async () => "sa", fetchImpl: impl })
     ).rejects.toThrow(/signJwt failed/)
   })
 

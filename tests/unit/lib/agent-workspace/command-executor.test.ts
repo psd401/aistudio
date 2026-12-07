@@ -782,7 +782,7 @@ describe("Drive share ownership verification", () => {
     argv: [
       "drive", "permissions", "create",
       "--json",
-      '{"fileId":"f1","type":"user","role":"writer","emailAddress":"hagelk@psd401.net"}',
+      '{"fileId":"f1","type":"user","role":"writer","emailAddress":"examplea@psd401.net"}',
     ],
   }
   const originalFetch = globalThis.fetch
@@ -863,7 +863,7 @@ describe("Drive share shape at the broker boundary", () => {
   // shape, so it is asserted with a payload rather than bare.
   it("allows the two documented in-district shapes", () => {
     expect(() =>
-      share({ fileId: "f", type: "user", role: "writer", emailAddress: "hagelk@psd401.net" })
+      share({ fileId: "f", type: "user", role: "writer", emailAddress: "examplea@psd401.net" })
     ).not.toThrow()
     expect(() =>
       share({ fileId: "f", type: "user", role: "reader", emailAddress: "colleague@psd401.net" })
@@ -882,14 +882,14 @@ describe("Drive share shape at the broker boundary", () => {
     ["domain-wide writer", { fileId: "f", type: "domain", role: "writer", domain: "psd401.net" }],
     ["ownership transfer", {
       fileId: "f", type: "user", role: "writer",
-      emailAddress: "hagelk@psd401.net", transferOwnership: true,
+      emailAddress: "examplea@psd401.net", transferOwnership: true,
     }],
-    ["owner role", { fileId: "f", type: "user", role: "owner", emailAddress: "hagelk@psd401.net" }],
+    ["owner role", { fileId: "f", type: "user", role: "owner", emailAddress: "examplea@psd401.net" }],
     ["unknown key", {
       fileId: "f", type: "user", role: "reader",
-      emailAddress: "hagelk@psd401.net", unexpected: "x",
+      emailAddress: "examplea@psd401.net", unexpected: "x",
     }],
-    ["missing role", { fileId: "f", type: "user", emailAddress: "hagelk@psd401.net" }],
+    ["missing role", { fileId: "f", type: "user", emailAddress: "examplea@psd401.net" }],
     ["missing recipient", { fileId: "f", type: "user", role: "reader" }],
   ])("refuses %s", (_name, resource) => {
     expect(() => share(resource)).toThrow(/in-district/)
@@ -909,7 +909,7 @@ describe("Drive share shape at the broker boundary", () => {
 // it produces or touches — any role, ownership transfer included. The other
 // share rules exist to stop the agent handing data to THIRD parties.
 describe("Drive shares back to the requesting user", () => {
-  const CALLER = "hagelk@psd401.net"
+  const CALLER = "examplea@psd401.net"
   const share = (resource: Record<string, unknown>, owner = CALLER) =>
     validateWorkspaceCommand(
       {
@@ -939,7 +939,7 @@ describe("Drive shares back to the requesting user", () => {
 
   it("matches the caller case-insensitively and ignores surrounding space", () => {
     expect(() =>
-      share({ fileId: "f", type: "user", role: "owner", emailAddress: "  HagelK@PSD401.net " })
+      share({ fileId: "f", type: "user", role: "owner", emailAddress: "  ExampleA@PSD401.net " })
     ).not.toThrow()
   })
 

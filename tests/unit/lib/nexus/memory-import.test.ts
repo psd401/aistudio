@@ -335,7 +335,7 @@ describe("Nexus memory import extraction retries and diagnostics", () => {
 
   it("never logs the model output or the pasted source", async () => {
     const runExtraction = jest.fn().mockResolvedValue({
-      text: "Sarah Hagel lives at 12 Harbor Ridge",
+      text: "Sam Example lives at 12 Example Lane",
       toolCalls: [],
       finishReason: "stop",
     })
@@ -348,11 +348,11 @@ describe("Nexus memory import extraction retries and diagnostics", () => {
     await expect(
       extract({
         vendor: "chatgpt",
-        pastedText: "- Sarah Hagel lives at 12 Harbor Ridge",
+        pastedText: "- Sam Example lives at 12 Example Lane",
       }),
     ).rejects.toThrow("invalid response")
     const logged = JSON.stringify(mockLogWarn.mock.calls)
-    expect(logged).not.toContain("Sarah Hagel")
+    expect(logged).not.toContain("Sam Example")
     expect(logged).not.toContain("Harbor Ridge")
   })
 })

@@ -150,13 +150,13 @@ describe("ensureDistrictPerson", () => {
 
   it("returns an existing row unchanged, matched case-insensitively", async () => {
     const inserted = fakeTx([
-      [{ id: 412, firstName: "J", lastName: "Mondry", email: "MondryJ@psd401.net" }],
+      [{ id: 412, firstName: "J", lastName: "Example", email: "ExampleJ@psd401.net" }],
     ])
 
-    const result = await ensureDistrictPerson({ email: " MONDRYJ@psd401.net " })
+    const result = await ensureDistrictPerson({ email: " EXAMPLEJ@psd401.net " })
 
     expect(result).toEqual({
-      person: { id: 412, name: "J Mondry", email: "MondryJ@psd401.net" },
+      person: { id: 412, name: "J Example", email: "ExampleJ@psd401.net" },
       created: false,
     })
     expect(inserted).toEqual([])

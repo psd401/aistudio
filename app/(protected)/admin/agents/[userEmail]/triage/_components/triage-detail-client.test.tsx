@@ -11,7 +11,7 @@ import '@testing-library/jest-dom'
 
 // `mock`-prefixed so the jest.mock factory may close over it (jest hoist rule).
 const mockSummary = {
-  userEmail: 'hagelk@psd401.net',
+  userEmail: 'examplea@psd401.net',
   enabled: true,
   enabledAt: '2026-07-01T00:00:00Z',
   disabledAt: null,
@@ -107,7 +107,7 @@ import { TriageDetailClient } from './triage-detail-client'
 
 describe('TriageDetailClient (#1172 sections)', () => {
   test('renders escalation, sweep, learned-patterns, and suggestions sections', async () => {
-    render(<TriageDetailClient userEmail="hagelk@psd401.net" />)
+    render(<TriageDetailClient userEmail="examplea@psd401.net" />)
 
     // Section headings. ("Learned patterns" / "Pending suggestions" also
     // appear as Counts labels, so assert at-least-one match for those.)
@@ -154,7 +154,7 @@ describe('TriageDetailClient (#1172 sections)', () => {
       message: 'ok',
     })
 
-    render(<TriageDetailClient userEmail="hagelk@psd401.net" />)
+    render(<TriageDetailClient userEmail="examplea@psd401.net" />)
 
     expect(
       await screen.findByText('No sweep has been run for this user.'),
