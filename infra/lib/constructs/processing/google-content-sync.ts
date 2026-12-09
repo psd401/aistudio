@@ -3,6 +3,7 @@ import * as cdk from "aws-cdk-lib";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
 import * as cloudwatchActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
+import { googleCloudConfig, wifAudience } from "../config/google-cloud";
 import * as events from "aws-cdk-lib/aws-events";
 import * as eventsTargets from "aws-cdk-lib/aws-events-targets";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -154,6 +155,10 @@ function createSyncWorker(options: WorkerOptions) {
       ENVIRONMENT: props.environment,
       APP_BASE_URL: props.appBaseUrl ?? "",
       GOOGLE_CONTENT_OAUTH_SECRET_ID: props.googleContentOAuthSecretArn,
+      // Shared Drive WIF (lib/repositories/google-drive/wif.ts).
+      GOOGLE_CONTENT_WIF_AUDIENCE: wifAudience(googleCloudConfig(scope), "content-sync"),
+      GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL:
+        googleCloudConfig(scope).contentSyncServiceAccount,
     },
     bundling: {
       format: lambdaNodejs.OutputFormat.ESM,

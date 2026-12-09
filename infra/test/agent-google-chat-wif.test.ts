@@ -30,10 +30,10 @@ const TEST_VPC_KEY = `vpc-provider:account=${TEST_ACCOUNT}:filter.tag:Name=aistu
 
 const CHAT_AUTH_ENV = {
   GOOGLE_CHAT_WIF_AUDIENCE:
-    '//iam.googleapis.com/projects/1022506104054/locations/global/' +
+    '//iam.googleapis.com/projects/000000000000/locations/global/' +
     'workloadIdentityPools/aws-agent-broker/providers/chat-app',
   GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL:
-    'psd-agent-chat-dev@psd-aistudio-dev.iam.gserviceaccount.com',
+    'chat-app-dev@example-chat-dev.iam.gserviceaccount.com',
 };
 
 function buildTemplate(): Template {

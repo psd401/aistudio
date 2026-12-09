@@ -90,8 +90,8 @@ read identically by the app (`lib/groups/settings.ts`) and the Lambda
 **Google auth is not a setting** (#1989). The Lambda's execution role
 (`psd-group-sync-<env>-execution-role-<env>`) federates through AWS → Google
 workload identity to the `directory-reader` provider and impersonates the
-district's shared, keyless groups reader
-`directory-groups-reader@psd-org-tooling`, which holds the Workspace **Groups
+district's shared, keyless groups reader (`googleCloud.directoryReaderServiceAccount`
+in `infra/cdk.local.json`), which holds the Workspace **Groups
 Reader** admin role. CDK sets `GOOGLE_DIRECTORY_WIF_AUDIENCE` and
 `GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL` on the Lambda. The account, the provider
 and the role names it trusts live in `psd401/psd-gcp-infra`
@@ -159,7 +159,7 @@ an aggregate "Failed syncs" count (`groups.last_sync_error IS NOT NULL AND is_ac
 2. Common causes: WIF trust loss (`403` / `invalid_grant` from Google STS or
    `generateAccessToken`: check the role name against psd-gcp-infra
    `directory-reader.tf`), Directory permission loss (re-assign Groups Reader to
-   `directory-groups-reader@psd-org-tooling`, RUNBOOK §17 in psd-gcp-infra),
+   the shared groups reader, RUNBOOK §17 in psd-gcp-infra),
    Aurora unreachable (VPC/security-group/credentials).
 3. **Membership is safe** while you fix it: each failing group keeps its
    last-known-good membership (`last_sync_error` is set, `last_synced_at` is not

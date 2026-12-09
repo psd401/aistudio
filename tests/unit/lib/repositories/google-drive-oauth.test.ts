@@ -14,7 +14,7 @@ import {
   loadGoogleContentOAuthConfig,
 } from "@/lib/repositories/google-drive/oauth";
 import { GOOGLE_DRIVE_SCOPE } from "@/lib/repositories/google-drive/formats";
-import { GOOGLE_CONTENT_WIF_CONFIG } from "@/lib/repositories/google-drive/wif";
+import { readGoogleContentWifConfig } from "@/lib/repositories/google-drive/wif";
 
 function tokenResponse(body: unknown): Response {
   return {
@@ -30,7 +30,7 @@ describe("Google content OAuth", () => {
     process.env.GOOGLE_CONTENT_OAUTH_CLIENT_ID = "client-id";
     process.env.GOOGLE_CONTENT_OAUTH_CLIENT_SECRET = "client-secret";
     process.env.GOOGLE_CONTENT_PICKER_API_KEY = "picker-key";
-    process.env.GOOGLE_CONTENT_PICKER_APP_ID = "1022506104054";
+    process.env.GOOGLE_CONTENT_PICKER_APP_ID = "000000000000";
     __resetGoogleOAuthConfigForTests();
   });
 
@@ -131,13 +131,31 @@ describe("Google content OAuth", () => {
 });
 
 describe("Google content WIF contract", () => {
-  test("pins the infrastructure-delivered audience and service account", () => {
-    expect(GOOGLE_CONTENT_WIF_CONFIG).toEqual({
-      projectNumber: "1022506104054",
-      poolId: "aws-agent-broker",
-      providerId: "content-sync",
-      serviceAccountEmail:
-        "unified-content-sync@psd-aistudio-broker.iam.gserviceaccount.com",
+  test("reads the infrastructure-delivered audience and service account", () => {
+    expect(
+      readGoogleContentWifConfig({
+        GOOGLE_CONTENT_WIF_AUDIENCE:
+          " //iam.googleapis.com/projects/000000000000/locations/global/workloadIdentityPools/aws-agent-broker/providers/content-sync ",
+        GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL:
+          "content-sync@example-broker.iam.gserviceaccount.com",
+      } as NodeJS.ProcessEnv),
+    ).toEqual({
+      audience:
+        "//iam.googleapis.com/projects/000000000000/locations/global/workloadIdentityPools/aws-agent-broker/providers/content-sync",
+      serviceAccountEmail: "content-sync@example-broker.iam.gserviceaccount.com",
     });
+  });
+
+  test("fails closed when either value is missing", () => {
+    expect(() =>
+      readGoogleContentWifConfig({
+        GOOGLE_CONTENT_WIF_AUDIENCE: "//iam.googleapis.com/projects/0/x",
+      } as NodeJS.ProcessEnv),
+    ).toThrow("Google content WIF is not configured");
+    expect(() =>
+      readGoogleContentWifConfig({
+        GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL: "content-sync@example-broker.iam.gserviceaccount.com",
+      } as NodeJS.ProcessEnv),
+    ).toThrow("Google content WIF is not configured");
   });
 });

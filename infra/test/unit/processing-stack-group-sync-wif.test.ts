@@ -49,10 +49,10 @@ describe.each(['dev', 'prod'] as const)('group-sync keyless auth (%s)', (environ
       Environment: {
         Variables: Match.objectLike({
           GOOGLE_DIRECTORY_WIF_AUDIENCE:
-            '//iam.googleapis.com/projects/1022506104054/locations/global/' +
+            '//iam.googleapis.com/projects/000000000000/locations/global/' +
             'workloadIdentityPools/aws-agent-broker/providers/directory-reader',
           GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL:
-            'directory-groups-reader@psd-org-tooling.iam.gserviceaccount.com',
+            'directory-reader@example-tooling.iam.gserviceaccount.com',
         }),
       },
     });

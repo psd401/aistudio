@@ -5,7 +5,8 @@
  *
  * The ECS task role signs an sts:GetCallerIdentity request, Google STS
  * exchanges it at the `vertex-ai` provider of the `aws-agent-broker` pool, and
- * the federated token impersonates `aistudio-vertex@psd-aistudio-{env}`, which
+ * the federated token impersonates `aistudio-vertex` in the environment's Vertex
+ * project (googleCloud.vertexProjectIds in infra/cdk.local.json), which
  * holds roles/aiplatform.user on that project only. The Google side (provider
  * condition pinned to the exact task role names, workloadIdentityUser per env)
  * lives in psd401/psd-gcp-infra vertex-ai.tf.

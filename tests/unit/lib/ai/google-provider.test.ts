@@ -22,8 +22,8 @@ import { __resetVertexWifCacheForTests } from "@/lib/ai/google-vertex-wif";
 const VERTEX_ENV = {
   GOOGLE_VERTEX_WIF_AUDIENCE:
     "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/vertex-ai",
-  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com",
-  GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev",
+  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com",
+  GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev",
   AWS_REGION: "us-east-1",
 };
 const saved: Record<string, string | undefined> = {};
@@ -58,7 +58,7 @@ describe("getGoogleGenAIOptions", () => {
     const options = await getGoogleGenAIOptions("us");
     expect(options).toEqual({
       vertexai: true,
-      project: "psd-aistudio-dev",
+      project: "example-vertex-dev",
       location: "us",
       googleAuthOptions: { authClient: expect.anything() },
     });
@@ -79,7 +79,7 @@ describe("getGoogleGenAIOptions", () => {
   });
 
   it("fails closed when Vertex is only partly configured", async () => {
-    setEnv({ GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev", AWS_REGION: "us-east-1" });
+    setEnv({ GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev", AWS_REGION: "us-east-1" });
     mockGetGoogleAI.mockResolvedValue("local-dev-key");
     await expect(getGoogleGenAIOptions("us")).rejects.toThrow("Vertex AI auth is partly configured");
   });

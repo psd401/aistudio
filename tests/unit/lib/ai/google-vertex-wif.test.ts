@@ -24,8 +24,8 @@ import {
 
 const FULL_ENV = {
   GOOGLE_VERTEX_WIF_AUDIENCE: "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/vertex-ai",
-  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com",
-  GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev",
+  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com",
+  GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev",
   AWS_REGION: "us-east-1",
 }
 
@@ -41,7 +41,7 @@ describe("readVertexWifConfig", () => {
 
   it("throws when only some variables are set, naming the missing ones", () => {
     expect(() =>
-      readVertexWifConfig({ GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev", AWS_REGION: "us-east-1" })
+      readVertexWifConfig({ GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev", AWS_REGION: "us-east-1" })
     ).toThrow("GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL")
   })
 
@@ -55,7 +55,7 @@ describe("readVertexWifConfig", () => {
     expect(readVertexWifConfig({ ...env, AWS_DEFAULT_REGION: "us-west-2" })).toEqual({
       audience: FULL_ENV.GOOGLE_VERTEX_WIF_AUDIENCE,
       serviceAccountEmail: FULL_ENV.GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL,
-      projectId: "psd-aistudio-dev",
+      projectId: "example-vertex-dev",
       region: "us-west-2",
     })
   })
@@ -75,7 +75,7 @@ describe("getVertexWifAuthClient", () => {
       subject_token_type: "urn:ietf:params:aws:token-type:aws4_request",
       service_account_impersonation_url:
         "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/" +
-        "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com:generateAccessToken",
+        "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com:generateAccessToken",
       scopes: [VERTEX_CLOUD_PLATFORM_SCOPE],
     })
 

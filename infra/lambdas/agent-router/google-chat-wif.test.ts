@@ -14,9 +14,9 @@ import {
 } from './google-chat-wif';
 
 const AUDIENCE =
-  '//iam.googleapis.com/projects/1022506104054/locations/global/' +
+  '//iam.googleapis.com/projects/000000000000/locations/global/' +
   'workloadIdentityPools/aws-agent-broker/providers/chat-app';
-const SERVICE_ACCOUNT = 'psd-agent-chat-dev@psd-aistudio-dev.iam.gserviceaccount.com';
+const SERVICE_ACCOUNT = 'chat-app-dev@example-chat-dev.iam.gserviceaccount.com';
 
 const ENV = {
   GOOGLE_CHAT_WIF_AUDIENCE: AUDIENCE,

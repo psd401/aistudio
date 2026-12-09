@@ -101,7 +101,7 @@ The Google side (the `chat-app` and `directory-reader` providers in the `aws-age
 |---|---|---|---|---|
 | Chat posting: router, cron, triage poll and digest Lambdas | `createGoogleChatWifAuth()` (copied into each Lambda) | Chat app service account for the environment | `https://www.googleapis.com/auth/chat.bot` | `googleChatAuthEnvironment()` in `infra/lib/agent-platform-stack.ts` |
 | Directory membership reads: `group-sync` Lambda | `createDirectoryAuth()` in `infra/lambdas/group-sync/directory-auth.ts` | Shared `directory-groups-reader` service account (no key, no domain-wide delegation) | `https://www.googleapis.com/auth/cloud-identity.groups.readonly` | `GOOGLE_DIRECTORY_WIF_AUDIENCE` and `GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL` in `infra/lib/processing-stack.ts` |
-| Every Gemini call on the web tier: chat, image, native tools, voice Live, Deep Research (Vertex AI) | `getGoogleGenAIOptions()` and `createGoogleModelProvider()` in `lib/ai/google-provider.ts`, which call `readVertexWifConfig()` and `getVertexWifAuthClient()` in `lib/ai/google-vertex-wif.ts` | `aistudio-vertex` service account in the environment's `psd-aistudio-{env}` project | `https://www.googleapis.com/auth/cloud-platform` | `GOOGLE_VERTEX_*` variables in `infra/lib/constructs/ecs-service.ts` |
+| Every Gemini call on the web tier: chat, image, native tools, voice Live, Deep Research (Vertex AI) | `getGoogleGenAIOptions()` and `createGoogleModelProvider()` in `lib/ai/google-provider.ts`, which call `readVertexWifConfig()` and `getVertexWifAuthClient()` in `lib/ai/google-vertex-wif.ts` | `aistudio-vertex` service account in the environment's Vertex project (`googleCloud.vertexProjectIds`) | `https://www.googleapis.com/auth/cloud-platform` | `GOOGLE_VERTEX_*` variables in `infra/lib/constructs/ecs-service.ts` |
 
 The helpers differ in one place that matters for maintenance. The Chat and Vertex helpers supply AWS credentials themselves from the AWS SDK (`defaultProvider()` and `fromNodeProviderChain()` respectively), because google-auth-library's built-in AWS source reads only `AWS_ACCESS_KEY_*` variables or EC2 instance metadata and fails on ECS Fargate tasks. The directory helper uses google-auth-library's built-in AWS source (`credential_source.environment_id: "aws1"`), which reads the Lambda runtime's environment credentials. Changing either one to match the other changes which runtimes can authenticate.
 
@@ -133,7 +133,7 @@ sequenceDiagram
 
 ### Environment Wiring
 
-`agent-platform-stack.ts` holds the audience (the `chat-app` provider in project `1022506104054`) and a per-environment service-account map. The helper `googleChatAuthEnvironment()` returns the two variables for each Chat-posting compute unit. Staging has no entry: the function throws during synthesis, because `infra/bin/infra.ts` instantiates no staging stack and no staging Chat app exists.
+`agent-platform-stack.ts` builds the audience (the `chat-app` provider; the pool's project number is `googleCloud.wifPoolProjectNumber` in git-ignored `infra/cdk.local.json`) and reads the per-environment service accounts from `googleCloud.chatServiceAccounts`. The helper `googleChatAuthEnvironment()` returns the two variables for each Chat-posting compute unit. Staging has no entry: the function throws during synthesis, because `infra/bin/infra.ts` instantiates no staging stack and no staging Chat app exists.
 
 The stack comment lists the roles the Google provider trusts by exact name: `psd-agent-router-execution-role-{env}`, `psd-agent-cron-execution-role-{env}`, `psd-agent-triage-worker-execution-role-{env}`, `psd-agent-triage-digest-execution-role-{env}`, and `psd-agent-job-runner-task-role-{env}`. A role rename in CDK must be matched in `psd-gcp-infra` first, or Chat posts fail closed. The job-runner Fargate task receives the same two Chat variables and carries the trusted role name, but no source file in this repository imports `createGoogleChatWifAuth()` into the job runner; its Chat use is outside this repository's code. `infra/test/agent-google-chat-wif.test.ts` asserts that no Chat key secret or `GOOGLE_CREDENTIALS_SECRET_ARN` reference remains, that the four Lambdas and the job-runner task carry the WIF configuration, and that the job-runner role has its trusted name.
 
@@ -202,7 +202,7 @@ sequenceDiagram
 
 ### Configuration and Selection
 
-`readVertexWifConfig()` reads `GOOGLE_VERTEX_WIF_AUDIENCE`, `GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_VERTEX_PROJECT_ID`, plus `AWS_REGION` (falling back to `AWS_DEFAULT_REGION`). The three Google values are set only on the web-app container in `infra/lib/constructs/ecs-service.ts`. The audience points at the `vertex-ai` provider of the `aws-agent-broker` pool in project `1022506104054`. None of these values is a secret.
+`readVertexWifConfig()` reads `GOOGLE_VERTEX_WIF_AUDIENCE`, `GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_VERTEX_PROJECT_ID`, plus `AWS_REGION` (falling back to `AWS_DEFAULT_REGION`). The three Google values are set only on the web-app container in `infra/lib/constructs/ecs-service.ts`. The audience points at the `vertex-ai` provider of the `aws-agent-broker` pool, whose project number is tenant config (`googleCloud.wifPoolProjectNumber`). None of these values is a secret.
 
 Selection has three outcomes, shared by every Gemini caller through `google-provider.ts`:
 
