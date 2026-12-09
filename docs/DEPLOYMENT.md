@@ -165,6 +165,19 @@ value silently.
 | `chatIngress` | per-environment object | Google Chat Pub/Sub ingress; gates the `/chat` route |
 | `atriumAllowedArtifactCdns` | `https://cdnjs.cloudflare.com` | Atrium artifact sandbox CDN allowlist (see below) |
 
+#### The lookup cache (`infra/cdk.context.json`)
+
+CDK caches VPC, availability-zone and hosted-zone lookups in
+`infra/cdk.context.json`. The cache holds the AWS account id, so it is
+git-ignored and stays on each deployer's machine (standards/22 Part E: no cloud
+ids in a public repository). Tests and the CI synth use the placeholder copy in
+`infra/test/fixtures/cdk.context.json`.
+
+On a machine with no cache (a fresh clone, or the first pull after the cache
+left the repository), the first `cdk diff` or `cdk deploy` repeats the lookups
+and writes a fresh local cache. **Run `cdk diff` first** and confirm it shows no
+VPC, subnet or hosted-zone change before you deploy.
+
 #### `atriumAllowedArtifactCdns` (Atrium artifact sandbox)
 
 A comma-separated list of origins. It is consumed in two places, both from this
