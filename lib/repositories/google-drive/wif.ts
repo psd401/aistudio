@@ -12,7 +12,7 @@ export interface GoogleContentWifConfig {
  * this public repository. Missing values fail closed.
  */
 export function readGoogleContentWifConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): GoogleContentWifConfig {
   const audience = env.GOOGLE_CONTENT_WIF_AUDIENCE?.trim();
   const serviceAccountEmail = env.GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL?.trim();

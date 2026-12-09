@@ -4080,7 +4080,8 @@ export class AgentPlatformStack extends cdk.Stack {
 
   private resolveChatIngressConfig(environment: string): ChatIngressConfig {
     // Resolution order: --context flag, then the per-environment defaults in
-    // cdk.json (chatIngress.<env>). These identifiers gate the route's
+    // git-ignored infra/cdk.local.json (chatIngress.<env>; loaded by
+    // bin/infra.ts). These identifiers gate the route's
     // existence, so a partial configuration must fail before synthesis can
     // remove the live ingress resources.
     const defaults =
@@ -4117,7 +4118,7 @@ export class AgentPlatformStack extends cdk.Stack {
           `its integration, the JWT authorizer and the Lambda invoke permission, ` +
           `and the agent would stop receiving messages with no error in any Lambda ` +
           `log. Add the missing --context values, or add them under ` +
-          `chatIngress.${environment} in infra/cdk.json. To intentionally stand up ` +
+          `chatIngress.${environment} in infra/cdk.local.json. To intentionally stand up ` +
           `an environment with NO Chat ingress, omit all four.`,
       );
     }

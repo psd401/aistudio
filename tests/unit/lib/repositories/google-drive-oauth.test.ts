@@ -138,7 +138,7 @@ describe("Google content WIF contract", () => {
           " //iam.googleapis.com/projects/000000000000/locations/global/workloadIdentityPools/aws-agent-broker/providers/content-sync ",
         GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL:
           "content-sync@example-broker.iam.gserviceaccount.com",
-      } as NodeJS.ProcessEnv),
+      }),
     ).toEqual({
       audience:
         "//iam.googleapis.com/projects/000000000000/locations/global/workloadIdentityPools/aws-agent-broker/providers/content-sync",
@@ -150,12 +150,12 @@ describe("Google content WIF contract", () => {
     expect(() =>
       readGoogleContentWifConfig({
         GOOGLE_CONTENT_WIF_AUDIENCE: "//iam.googleapis.com/projects/0/x",
-      } as NodeJS.ProcessEnv),
+      }),
     ).toThrow("Google content WIF is not configured");
     expect(() =>
       readGoogleContentWifConfig({
         GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL: "content-sync@example-broker.iam.gserviceaccount.com",
-      } as NodeJS.ProcessEnv),
+      }),
     ).toThrow("Google content WIF is not configured");
   });
 });
