@@ -154,7 +154,7 @@ const defineRejectUnsafeMcpUrlEncodedIPSSRFREVCOR623Suite2 = () => {
       ["hex 127.0.0.1", "https://0x7f000001/"],
       ["octal 127.0.0.1", "https://0177.0.0.1/"],
       ["decimal 169.254.169.254 (IMDS)", "https://2852039166/"],
-      ["octal 192.168.0.1", "https://0300.0250.0.1/"],
+      ["octal 192.168.0.1", "https://0300.0250.0.1/"], // docs-boundary: allow (generic private range, not district detail)
     ])("rejects %s", (_label, url) => {
       expect(() => rejectUnsafeMcpUrl(url)).toThrow()
     })
@@ -183,8 +183,8 @@ const defineRejectUnsafeMcpUrlEncodedIPSSRFREVCOR623Suite2 = () => {
     it.each([
       ["unspecified address ::", "https://[::]/"],
       ["loopback ::1", "https://[::1]/"],
-      ["link-local fe80::1", "https://[fe80::1]/"],
-      ["unique-local fc00::1", "https://[fc00::1]/"],
+      ["link-local fe80::1", "https://[fe80::1]/"], // docs-boundary: allow (generic private range, not district detail)
+      ["unique-local fc00::1", "https://[fc00::1]/"], // docs-boundary: allow (generic private range, not district detail)
       ["IPv4-mapped ::ffff:127.0.0.1", "https://[::ffff:127.0.0.1]/"],
     ])("rejects bracketed IPv6 %s", (_label, url) => {
       expect(() => rejectUnsafeMcpUrl(url)).toThrow(/private\/internal/)

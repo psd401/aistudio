@@ -69,8 +69,8 @@ describe("OAuth redirect URI policy (#1289)", () => {
 
   it("rejects localhost, non-loopback HTTP, and claimed HTTPS IP addresses", () => {
     expectInvalid("native", "http://localhost/oauth/callback")
-    expectInvalid("native", "http://192.168.1.10/oauth/callback")
-    expectInvalid("native", "https://192.168.1.10/oauth/callback")
+    expectInvalid("native", "http://192.168.1.10/oauth/callback") // docs-boundary: allow (generic private range, not district detail)
+    expectInvalid("native", "https://192.168.1.10/oauth/callback") // docs-boundary: allow (generic private range, not district detail)
     expectInvalid("native", "https://[::1]/oauth/callback")
     expectInvalid("native", "https://[2001:db8::1]/oauth/callback")
   })

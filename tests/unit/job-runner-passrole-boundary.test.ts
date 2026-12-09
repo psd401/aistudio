@@ -61,7 +61,7 @@ function iamGlobMatches(pattern: string, value: string): boolean {
 function allowsPassRole(env: "dev" | "prod", roleName: string): boolean {
   const statement = passRoleStatement(env)
   const resources = Array.isArray(statement.Resource) ? statement.Resource : [statement.Resource]
-  const arn = `arn:aws:iam::390844780692:role/${roleName}`
+  const arn = `arn:aws:iam::123456789012:role/${roleName}`
   return resources.some((pattern) => iamGlobMatches(pattern, arn))
 }
 
@@ -102,7 +102,7 @@ describe("job-runner PassRole is allowed by the permissions boundary", () => {
     expect(
       iamGlobMatches(
         "arn:aws:iam::*:role/*JobRunner*",
-        "arn:aws:iam::390844780692:role/psd-agent-job-runner-task-role-dev"
+        "arn:aws:iam::123456789012:role/psd-agent-job-runner-task-role-dev"
       )
     ).toBe(false)
   })

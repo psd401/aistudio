@@ -271,7 +271,7 @@ graph TB
 ## Security Architecture
 
 ### Network Security
-- **VPC**: Isolated network (10.0.0.0/16)
+- **VPC**: Isolated network
 - **Security Groups**: Least-privilege rules
 - **NACLs**: Subnet-level firewall (default allow)
 - **WAF**: SQL injection, XSS protection

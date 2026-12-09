@@ -55,7 +55,7 @@ describe('isTransientStreamError', () => {
     });
 
     it('matches "ETIMEDOUT"', () => {
-      expect(isTransientStreamError(makeError('connect ETIMEDOUT 10.0.0.1:443'))).toBe(true);
+      expect(isTransientStreamError(makeError('connect ETIMEDOUT 10.0.0.1:443'))).toBe(true); // docs-boundary: allow (generic private range, not district detail)
     });
 
     it('matches "etimedout" (lowercase)', () => {

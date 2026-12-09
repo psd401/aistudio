@@ -77,7 +77,7 @@ function isPrivateIpv6(host: string): boolean {
     host === "::" ||
     host.startsWith("fc") ||
     host.startsWith("fd") ||
-    // Link-local fe80::/10 spans the fe80–febf prefixes, not just fe80.
+    // Link-local fe80::/10 spans the fe80–febf prefixes, not just fe80. // docs-boundary: allow (generic private range, not district detail)
     // (Correctness review.)
     /^fe[89ab]/.test(host) ||
     // Any IPv4-mapped form. URL normalizes full-form (0:0:0:0:0:ffff:…) to this

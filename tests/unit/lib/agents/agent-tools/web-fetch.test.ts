@@ -60,9 +60,9 @@ const defineAssertSafeFetchUrlSuite1 = () => {
   it.each([
     "http://localhost/x",
     "https://127.0.0.1/x",
-    "https://10.1.2.3/x",
-    "https://192.168.0.1/x",
-    "https://172.16.5.5/x",
+    "https://10.1.2.3/x", // docs-boundary: allow (generic private range, not district detail)
+    "https://192.168.0.1/x", // docs-boundary: allow (generic private range, not district detail)
+    "https://172.16.5.5/x", // docs-boundary: allow (generic private range, not district detail)
     "https://169.254.169.254/latest/meta-data",
     "https://metadata.google.internal/x",
     "https://[::1]/x",
@@ -70,9 +70,9 @@ const defineAssertSafeFetchUrlSuite1 = () => {
     // ::ffff:7f00:1, caught by the ::ffff: prefix). (Correctness review.)
     "https://[::ffff:127.0.0.1]/x",
     "https://[0:0:0:0:0:ffff:127.0.0.1]/x",
-    // Link-local fe80::/10 beyond the fe80 prefix (fe9x/feax/febx).
-    "https://[fe9a::1]/x",
-    "https://[feba::1]/x",
+    // Link-local fe80::/10 beyond the fe80 prefix (fe9x/feax/febx). // docs-boundary: allow (generic private range, not district detail)
+    "https://[fe9a::1]/x", // docs-boundary: allow (generic private range, not district detail)
+    "https://[feba::1]/x", // docs-boundary: allow (generic private range, not district detail)
   ])("blocks private/internal target %s", (url) => {
     expect(() => assertSafeFetchUrl(url)).toThrow(/private|loopback|internal/i);
   });

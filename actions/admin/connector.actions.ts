@@ -207,8 +207,8 @@ async function validateMcpUrl(rawUrl: string): Promise<void> {
     /^192\.168\./,
     /^169\.254\./, // link-local / AWS IMDS
     /^\[?::1\]?$/,            // IPv6 loopback (bare or bracketed)
-    /^\[?fc[\da-f]{2}:/i,     // IPv6 unique-local fc00::/7 (bare or bracketed)
-    /^\[?fd[\da-f]{2}:/i,     // IPv6 unique-local fd00::/8
+    /^\[?fc[\da-f]{2}:/i,     // IPv6 unique-local fc00::/7 (bare or bracketed) // docs-boundary: allow (generic private range, not district detail)
+    /^\[?fd[\da-f]{2}:/i,     // IPv6 unique-local fd00::/8 // docs-boundary: allow (generic private range, not district detail)
     /^\[?fe80:/i,             // IPv6 link-local
     /^\[?::ffff:/i,           // IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1)
     /^metadata\.google\.internal$/,
