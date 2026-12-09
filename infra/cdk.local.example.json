@@ -1,0 +1,31 @@
+{
+  "_comment": "Copy to infra/cdk.local.json (git-ignored) and fill in this deployment's values. bin/infra.ts loads it and fails the synth without it. googleCloud: the Google Cloud identifiers the AWS side federates with (psd401/psd-gcp-infra). chatIngress: Google Chat Pub/Sub ingress per environment; these gate creation of the /chat route, so they live in this required file rather than a --context flag that a deploy can forget (incident 2026-07-27). See docs/DEPLOYMENT.md.",
+  "googleCloud": {
+    "wifPoolProjectNumber": "000000000000",
+    "vertexProjectIds": {
+      "dev": "example-vertex-dev",
+      "staging": "example-vertex-staging",
+      "prod": "example-vertex-prod"
+    },
+    "chatServiceAccounts": {
+      "dev": "chat-app-dev@example-chat-dev.iam.gserviceaccount.com",
+      "prod": "chat-app@example-chat-prod.iam.gserviceaccount.com"
+    },
+    "directoryReaderServiceAccount": "directory-reader@example-tooling.iam.gserviceaccount.com",
+    "contentSyncServiceAccount": "content-sync@example-broker.iam.gserviceaccount.com"
+  },
+  "chatIngress": {
+    "dev": {
+      "gcpPubsubAudience": "https://example-dev.execute-api.us-east-1.amazonaws.com/chat",
+      "gcpPubsubServiceAccountEmail": "chat-app-dev@example-chat-dev.iam.gserviceaccount.com",
+      "gcpPubsubServiceAccountSubject": "100000000000000000000",
+      "gcpPubsubSubscription": "projects/example-chat-dev/subscriptions/agent-chat-to-aws-bridge"
+    },
+    "prod": {
+      "gcpPubsubAudience": "https://example-prod.execute-api.us-east-1.amazonaws.com/chat",
+      "gcpPubsubServiceAccountEmail": "chat-app-prod@example-chat-prod.iam.gserviceaccount.com",
+      "gcpPubsubServiceAccountSubject": "100000000000000000000",
+      "gcpPubsubSubscription": "projects/example-chat-prod/subscriptions/agent-chat-to-aws-bridge"
+    }
+  }
+}

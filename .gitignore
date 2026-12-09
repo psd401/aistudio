@@ -114,3 +114,7 @@ app/.e2e-router-kick.tmp
 # deployer's machine (standards/22 Part E: no cloud ids in a public repo).
 # Tests and the CI synth use infra/test/fixtures/cdk.context.json.
 infra/cdk.context.json
+
+# Tenant configuration (Google Cloud ids, Chat ingress); shape in
+# infra/cdk.local.example.json. bin/infra.ts requires it.
+infra/cdk.local.json

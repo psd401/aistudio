@@ -3,7 +3,7 @@
  *
  * The Lambda's execution role federates to the `directory-reader` provider of
  * the `aws-agent-broker` pool and impersonates the district's shared groups
- * reader (directory-groups-reader@psd-org-tooling) with the read-only Cloud
+ * reader (googleCloud.directoryReaderServiceAccount) with the read-only Cloud
  * Identity groups scope. That account holds the Workspace Groups Reader admin
  * role and has no key and no domain-wide delegation. The Google side (account,
  * provider, and the role names it trusts) lives in psd401/psd-gcp-infra

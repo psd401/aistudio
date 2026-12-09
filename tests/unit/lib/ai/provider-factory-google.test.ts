@@ -50,8 +50,8 @@ const ENV_KEY = "GOOGLE_GENERATIVE_AI_API_KEY";
 const VERTEX_ENV = {
   GOOGLE_VERTEX_WIF_AUDIENCE:
     "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/vertex-ai",
-  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com",
-  GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev",
+  GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com",
+  GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev",
   AWS_REGION: "us-east-1",
 };
 
@@ -113,7 +113,7 @@ describe("Google client construction with Vertex AI WIF configured", () => {
     const model = await createProviderModel("google", "gemini-3.8-flash");
     expect(createVertexMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        project: "psd-aistudio-dev",
+        project: "example-vertex-dev",
         location: "global",
         googleAuthOptions: { authClient: expect.anything() },
       })

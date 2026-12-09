@@ -10,6 +10,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as cloudwatch_actions from 'aws-cdk-lib/aws-cloudwatch-actions';
+import { googleCloudConfig, wifAudience } from './config/google-cloud';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as autoscaling from 'aws-cdk-lib/aws-applicationautoscaling';
 import { RedisCache } from './cache/redis-cache';
@@ -1022,6 +1023,14 @@ export class EcsServiceConstruct extends Construct {
     retireLegacyContent: boolean,
   ): Record<string, string> {
     const { environment, documentsBucketName, agentWorkspaceBucketName } = props;
+    const googleCloud = googleCloudConfig(this);
+    const vertexProjectId = googleCloud.vertexProjectIds[environment];
+    if (!vertexProjectId) {
+      throw new Error(
+        `No Vertex AI project is defined for "${environment}". Add it to ` +
+          'googleCloud.vertexProjectIds in infra/cdk.local.json.',
+      );
+    }
 
     return {
       NODE_ENV: 'production',
@@ -1058,11 +1067,9 @@ export class EcsServiceConstruct extends Construct {
       // provider trusts this service's task role BY NAME. The name is
       // CDK-generated; if this role is ever replaced, add the new name there
       // first or every Gemini feature fails closed. None of these is a secret.
-      GOOGLE_VERTEX_WIF_AUDIENCE:
-        '//iam.googleapis.com/projects/1022506104054/locations/global/' +
-        'workloadIdentityPools/aws-agent-broker/providers/vertex-ai',
-      GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: `aistudio-vertex@psd-aistudio-${environment}.iam.gserviceaccount.com`,
-      GOOGLE_VERTEX_PROJECT_ID: `psd-aistudio-${environment}`,
+      GOOGLE_VERTEX_WIF_AUDIENCE: wifAudience(googleCloud, 'vertex-ai'),
+      GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: `aistudio-vertex@${vertexProjectId}.iam.gserviceaccount.com`,
+      GOOGLE_VERTEX_PROJECT_ID: vertexProjectId,
       // The web-tier owner-operation broker calls psd-data-mcp on behalf of
       // AgentCore skills, so the endpoint belongs on this trusted container.
       PSD_DATA_MCP_URL:

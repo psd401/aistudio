@@ -21,15 +21,12 @@ import { EnvironmentConfig } from "./constructs/config/environment-config";
 import { VPCProvider } from "./constructs/network/vpc-provider";
 import { UnifiedContentProcessing } from "./constructs/processing/unified-content-processing";
 import { GoogleContentSync } from "./constructs/processing/google-content-sync";
+import { googleCloudConfig, wifAudience } from "./constructs/config/google-cloud";
 
 // The district's shared, keyless Google groups reader (#1989), defined in
 // psd401/psd-gcp-infra (bootstrap/directory-reader.tf, directory-reader.tf).
-// One account for every environment: there is one Workspace directory.
-const GOOGLE_DIRECTORY_WIF_AUDIENCE =
-  "//iam.googleapis.com/projects/1022506104054/locations/global/" +
-  "workloadIdentityPools/aws-agent-broker/providers/directory-reader";
-const GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL =
-  "directory-groups-reader@psd-org-tooling.iam.gserviceaccount.com";
+// One account for every environment: there is one Workspace directory. Its
+// identifiers are tenant config (googleCloud in infra/cdk.local.json).
 
 type BundledProcessorName =
   | "file-processor"
@@ -521,8 +518,9 @@ export class ProcessingStack extends cdk.Stack {
         DATABASE_NAME: "aistudio",
         DATABASE_PORT: "5432",
         ENVIRONMENT: props.environment,
-        GOOGLE_DIRECTORY_WIF_AUDIENCE: GOOGLE_DIRECTORY_WIF_AUDIENCE,
-        GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL: GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL,
+        GOOGLE_DIRECTORY_WIF_AUDIENCE: wifAudience(googleCloudConfig(this), "directory-reader"),
+        GOOGLE_DIRECTORY_SERVICE_ACCOUNT_EMAIL:
+          googleCloudConfig(this).directoryReaderServiceAccount,
       },
       role: groupSyncRole,
     });

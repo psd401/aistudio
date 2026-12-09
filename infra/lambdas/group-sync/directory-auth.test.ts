@@ -15,9 +15,9 @@ import {
 } from "./directory-auth";
 
 const AUDIENCE =
-  "//iam.googleapis.com/projects/1022506104054/locations/global/" +
+  "//iam.googleapis.com/projects/000000000000/locations/global/" +
   "workloadIdentityPools/aws-agent-broker/providers/directory-reader";
-const READER = "directory-groups-reader@psd-org-tooling.iam.gserviceaccount.com";
+const READER = "directory-reader@example-tooling.iam.gserviceaccount.com";
 
 const ENV = {
   GOOGLE_DIRECTORY_WIF_AUDIENCE: AUDIENCE,
