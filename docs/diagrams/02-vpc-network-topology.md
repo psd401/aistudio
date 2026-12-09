@@ -10,43 +10,43 @@ graph TB
         IGW[Internet Gateway]
     end
 
-    subgraph "AI Studio VPC (10.0.0.0/16)"
+    subgraph "AI Studio VPC"
         subgraph "Availability Zone A (us-east-1a)"
-            subgraph "Public Subnet A (10.0.0.0/24)"
+            subgraph "Public Subnet A"
                 NAT_A[NAT Gateway A]
                 ALB_A[ALB Node A]
             end
 
-            subgraph "Private-Application Subnet A (10.0.16.0/20)"
+            subgraph "Private-Application Subnet A"
                 ECS_A[ECS Fargate Tasks]
                 LAMBDA_A[Lambda Functions]
             end
 
-            subgraph "Private-Data Subnet A (10.0.48.0/20)"
+            subgraph "Private-Data Subnet A"
                 RDS_A[Aurora Primary]
             end
 
-            subgraph "Isolated Subnet A (10.0.80.0/20)"
+            subgraph "Isolated Subnet A"
                 BACKUP_A[Backup Resources]
             end
         end
 
         subgraph "Availability Zone B (us-east-1b)"
-            subgraph "Public Subnet B (10.0.1.0/24)"
+            subgraph "Public Subnet B"
                 NAT_B[NAT Gateway B]
                 ALB_B[ALB Node B]
             end
 
-            subgraph "Private-Application Subnet B (10.0.32.0/20)"
+            subgraph "Private-Application Subnet B"
                 ECS_B[ECS Fargate Tasks]
                 LAMBDA_B[Lambda Functions]
             end
 
-            subgraph "Private-Data Subnet B (10.0.64.0/20)"
+            subgraph "Private-Data Subnet B"
                 RDS_B[Aurora Replica]
             end
 
-            subgraph "Isolated Subnet B (10.0.96.0/20)"
+            subgraph "Isolated Subnet B"
                 BACKUP_B[Backup Resources]
             end
         end
@@ -124,14 +124,14 @@ graph TB
 
 ## Subnet Design
 
-### Public Subnets (10.0.0.0/24, 10.0.1.0/24)
+### Public Subnets
 - **Purpose**: Internet-facing resources
 - **Resources**:
   - NAT Gateways (for outbound traffic)
   - Application Load Balancer nodes
 - **Route Table**: Default route to Internet Gateway
 
-### Private-Application Subnets (10.0.16.0/20, 10.0.32.0/20)
+### Private-Application Subnets
 - **Purpose**: Application tier (ECS, Lambda)
 - **Resources**:
   - ECS Fargate tasks (Next.js frontend)
@@ -140,7 +140,7 @@ graph TB
 - **Outbound**: Internet via NAT Gateway
 - **Inbound**: Only from ALB
 
-### Private-Data Subnets (10.0.48.0/20, 10.0.64.0/20)
+### Private-Data Subnets
 - **Purpose**: Database tier
 - **Resources**:
   - Aurora Serverless v2 cluster
@@ -149,7 +149,7 @@ graph TB
 - **Outbound**: Via VPC endpoints only
 - **Inbound**: Only from private-application subnets
 
-### Isolated Subnets (10.0.80.0/20, 10.0.96.0/20)
+### Isolated Subnets
 - **Purpose**: Backup and recovery resources
 - **Resources**:
   - Database snapshots

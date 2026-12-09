@@ -9,8 +9,8 @@ const TEST_ACCOUNT = '123456789012';
 const REGION = 'us-east-1';
 const ENV = 'prod';
 const RUNTIME_SECURITY_GROUP_LOGICAL_ID = 'SecurityGroupDD263621';
-const REAL_VPC_KEY =
-  'vpc-provider:account=390844780692:filter.tag:Name=aistudio-prod-vpc:' +
+const FIXTURE_VPC_KEY =
+  'vpc-provider:account=111111111111:filter.tag:Name=aistudio-prod-vpc:' +
   'region=us-east-1:returnAsymmetricSubnets=true';
 const TEST_VPC_KEY =
   `vpc-provider:account=${TEST_ACCOUNT}:filter.tag:Name=aistudio-${ENV}-vpc:` +
@@ -25,9 +25,9 @@ type CfnResource = {
 
 function buildTemplate(imageTag?: string): Template {
   const cdkContext = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '..', 'cdk.context.json'), 'utf8')
+    fs.readFileSync(path.join(__dirname, 'fixtures', 'cdk.context.json'), 'utf8')
   ) as Record<string, unknown>;
-  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[REAL_VPC_KEY])) as unknown;
+  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[FIXTURE_VPC_KEY])) as unknown;
   const app = new cdk.App({
     context: {
       ...cdkContext,

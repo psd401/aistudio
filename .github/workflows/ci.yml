@@ -652,6 +652,9 @@ jobs:
     - name: Synthesize CDK stacks
       run: |
         cd infra
+        # The real lookup cache is gitignored (it holds the AWS account id);
+        # synthesize against the placeholder-account fixture the tests use.
+        cp test/fixtures/cdk.context.json cdk.context.json
         bunx cdk synth --all --no-lookups --context baseDomain=example.com
       env:
         # Dummy values for synthesis only - not for deployment

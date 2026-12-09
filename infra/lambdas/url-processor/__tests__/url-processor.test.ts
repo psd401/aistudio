@@ -93,19 +93,19 @@ beforeEach(() => {
 
 describe('isBlockedAddress — SSRF address ranges (REV-COR-434)', () => {
   it.each([
-    '10.0.0.5',
+    '10.0.0.5', // docs-boundary: allow (generic private range, not district detail)
     '127.0.0.1',
     '169.254.169.254', // cloud metadata
-    '172.16.0.1',
-    '172.31.255.255',
-    '192.168.1.1',
+    '172.16.0.1', // docs-boundary: allow (generic private range, not district detail)
+    '172.31.255.255', // docs-boundary: allow (generic private range, not district detail)
+    '192.168.1.1', // docs-boundary: allow (generic private range, not district detail)
     '100.64.0.1', // CGNAT
     '0.0.0.0',
     '::1',
-    'fe80::1',
-    'fc00::1',
-    'fd12:3456::1',
-    '::ffff:10.0.0.1', // IPv4-mapped (dotted-decimal)
+    'fe80::1', // docs-boundary: allow (generic private range, not district detail)
+    'fc00::1', // docs-boundary: allow (generic private range, not district detail)
+    'fd12:3456::1', // docs-boundary: allow (generic private range, not district detail)
+    '::ffff:10.0.0.1', // IPv4-mapped (dotted-decimal) // docs-boundary: allow (generic private range, not district detail)
     '::ffff:7f00:1', // IPv4-mapped 127.0.0.1, hex-normalized (Gemini finding, PR #1130)
     '::ffff:a9fe:a9fe', // IPv4-mapped 169.254.169.254 (cloud metadata), hex-normalized
     '::127.0.0.1', // deprecated IPv4-compatible form (no "ffff:" marker)
@@ -141,7 +141,7 @@ describe('assertUrlAllowed (REV-COR-434)', () => {
   });
 
   it('rejects private literal IPs', async () => {
-    await expect(assertUrlAllowed('http://10.0.0.5/x')).rejects.toThrow(/SSRF|Blocked/i);
+    await expect(assertUrlAllowed('http://10.0.0.5/x')).rejects.toThrow(/SSRF|Blocked/i); // docs-boundary: allow (generic private range, not district detail)
   });
 
   it('rejects internal hostnames without DNS', async () => {
@@ -151,7 +151,7 @@ describe('assertUrlAllowed (REV-COR-434)', () => {
   });
 
   it('rejects a public name that resolves to a private IP (DNS rebinding)', async () => {
-    mockLookup.mockResolvedValue([{ address: '10.1.2.3', family: 4 }]);
+    mockLookup.mockResolvedValue([{ address: '10.1.2.3', family: 4 }]); // docs-boundary: allow (generic private range, not district detail)
     await expect(assertUrlAllowed('https://evil.example.com/x')).rejects.toThrow(/SSRF|blocked/i);
   });
 
@@ -262,7 +262,7 @@ describe('handler invocation contracts (REV-COR-435)', () => {
 
   it('API Gateway invocation with a processing error returns 500 and records failed', async () => {
     const res = await handler({
-      body: JSON.stringify({ jobId: 'j2', itemId: 2, url: 'http://10.0.0.5/' }),
+      body: JSON.stringify({ jobId: 'j2', itemId: 2, url: 'http://10.0.0.5/' }), // docs-boundary: allow (generic private range, not district detail)
     } as never);
     expect((res as { statusCode: number }).statusCode).toBe(500);
     expect(recordedFailed()).toBe(true);

@@ -275,7 +275,7 @@ describe("Nexus memory import save actions", () => {
         ),
       )
       .mockRejectedValueOnce(
-        new Error("connect ECONNREFUSED 10.0.0.5:5432"),
+        new Error("connect ECONNREFUSED 10.0.0.5:5432"), // docs-boundary: allow (generic private range, not district detail)
       )
 
     const result = await saveImportedMemories({

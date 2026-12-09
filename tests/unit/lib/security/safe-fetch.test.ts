@@ -15,19 +15,19 @@ describe("safe outbound fetch DNS boundary", () => {
 
   it.each([
     "0.0.0.0",
-    "10.1.2.3",
+    "10.1.2.3", // docs-boundary: allow (generic private range, not district detail)
     "100.64.0.1",
     "127.0.0.1",
     "169.254.169.254",
-    "172.31.1.1",
-    "192.168.1.1",
+    "172.31.1.1", // docs-boundary: allow (generic private range, not district detail)
+    "192.168.1.1", // docs-boundary: allow (generic private range, not district detail)
     "198.18.0.1",
     "224.0.0.1",
     "::",
     "::1",
     "::ffff:127.0.0.1",
-    "fc00::1",
-    "fe80::1",
+    "fc00::1", // docs-boundary: allow (generic private range, not district detail)
+    "fe80::1", // docs-boundary: allow (generic private range, not district detail)
     "ff02::1",
   ])("rejects non-public address %s", (address) => {
     expect(isPublicAddress(address)).toBe(false);

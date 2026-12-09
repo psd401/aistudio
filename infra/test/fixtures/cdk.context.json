@@ -7,7 +7,7 @@
     "us-east-1e",
     "us-east-1f"
   ],
-  "availability-zones:account=390844780692:region=us-east-1": [
+  "availability-zones:account=111111111111:region=us-east-1": [
     "us-east-1a",
     "us-east-1b",
     "us-east-1c",
@@ -19,10 +19,10 @@
     34892,
     34892
   ],
-  "vpc-provider:account=390844780692:filter.tag:Environment=Dev:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
+  "vpc-provider:account=111111111111:filter.tag:Environment=Dev:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-05ec11974a207e9fd",
     "vpcCidrBlock": "10.0.0.0/16",
-    "ownerAccountId": "390844780692",
+    "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
       {
@@ -63,10 +63,10 @@
       }
     ]
   },
-  "vpc-provider:account=390844780692:filter.tag:Environment=Prod:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
+  "vpc-provider:account=111111111111:filter.tag:Environment=Prod:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-0942f3d5502b68e56",
     "vpcCidrBlock": "10.0.0.0/16",
-    "ownerAccountId": "390844780692",
+    "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
       {
@@ -219,14 +219,14 @@
       }
     ]
   },
-  "hosted-zone:account=390844780692:domainName=psd401.ai:region=us-east-1": {
+  "hosted-zone:account=111111111111:domainName=psd401.ai:region=us-east-1": {
     "Id": "/hostedzone/Z09050661L2GGY7QQRSBW",
     "Name": "psd401.ai."
   },
-  "vpc-provider:account=390844780692:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
+  "vpc-provider:account=111111111111:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-0689a37406ef24c69",
     "vpcCidrBlock": "10.0.0.0/16",
-    "ownerAccountId": "390844780692",
+    "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
       {
@@ -463,10 +463,10 @@
       }
     ]
   },
-  "vpc-provider:account=390844780692:filter.tag:Name=aistudio-prod-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
+  "vpc-provider:account=111111111111:filter.tag:Name=aistudio-prod-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-09cf88942938957e3",
     "vpcCidrBlock": "10.0.0.0/16",
-    "ownerAccountId": "390844780692",
+    "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
       {
