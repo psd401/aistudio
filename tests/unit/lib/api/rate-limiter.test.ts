@@ -377,7 +377,7 @@ function defineRateLimiterSuite1Part3() {it("should record usage for API key aut
 
       const request = new Request("http://localhost:3000/api/v1/chat", {
         method: "POST",
-        headers: { "x-forwarded-for": "192.168.1.1" },
+        headers: { "x-forwarded-for": "192.168.1.1" }, // docs-boundary: allow (generic private range, not district detail)
       })
 
       recordUsage(createApiKeyAuth(), request as never, 200, 150)

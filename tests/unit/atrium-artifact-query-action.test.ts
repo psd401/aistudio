@@ -770,7 +770,7 @@ describe("queryArtifactData disclosure gate (#1787)", () => {
   it("never leaks upstream text to an editor through a non-query failure", async () => {
     mockCanEdit.mockReturnValue(true);
     mockGetConnectorTools.mockRejectedValueOnce(
-      new Error("connect ECONNREFUSED 10.0.0.1:443")
+      new Error("connect ECONNREFUSED 10.0.0.1:443") // docs-boundary: allow (generic private range, not district detail)
     );
 
     const failure = failureOf(await queryArtifactData(validInput));

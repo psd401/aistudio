@@ -164,8 +164,8 @@ function ipv6IsBlocked(ip: string): boolean {
   const deprecated = lower.match(/^::(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
   if (deprecated) return ipv4IsBlocked(deprecated[1]);
 
-  if (/^fe[89ab]/.test(lower)) return true;           // fe80::/10 link-local
-  if (/^f[cd]/.test(lower)) return true;              // fc00::/7 unique-local
+  if (/^fe[89ab]/.test(lower)) return true;           // fe80::/10 link-local // docs-boundary: allow (generic private range, not district detail)
+  if (/^f[cd]/.test(lower)) return true;              // fc00::/7 unique-local // docs-boundary: allow (generic private range, not district detail)
   return false;
 }
 

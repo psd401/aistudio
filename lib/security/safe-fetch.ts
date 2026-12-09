@@ -37,14 +37,14 @@ const blockedAddresses = new BlockList();
 
 for (const [network, prefix] of [
   ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
+  ["10.0.0.0", 8], // docs-boundary: allow (generic private range, not district detail)
   ["100.64.0.0", 10],
   ["127.0.0.0", 8],
   ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
+  ["172.16.0.0", 12], // docs-boundary: allow (generic private range, not district detail)
   ["192.0.0.0", 24],
   ["192.0.2.0", 24],
-  ["192.168.0.0", 16],
+  ["192.168.0.0", 16], // docs-boundary: allow (generic private range, not district detail)
   ["198.18.0.0", 15],
   ["198.51.100.0", 24],
   ["203.0.113.0", 24],
@@ -60,8 +60,8 @@ for (const [network, prefix] of [
   ["64:ff9b:1::", 48],
   ["100::", 64],
   ["2001:db8::", 32],
-  ["fc00::", 7],
-  ["fe80::", 10],
+  ["fc00::", 7], // docs-boundary: allow (generic private range, not district detail)
+  ["fe80::", 10], // docs-boundary: allow (generic private range, not district detail)
   ["ff00::", 8],
 ] as const) {
   blockedAddresses.addSubnet(network, prefix, "ipv6");

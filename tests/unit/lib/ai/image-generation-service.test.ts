@@ -37,7 +37,7 @@ describe("fetchReferenceImageSafely — SSRF guard (REV-COR-497)", () => {
   });
 
   it("rejects a private RFC-1918 URL before issuing any request", async () => {
-    await expect(fetchReferenceImageSafely("http://10.0.0.5/x.png")).rejects.toThrow();
+    await expect(fetchReferenceImageSafely("http://10.0.0.5/x.png")).rejects.toThrow(); // docs-boundary: allow (generic private range, not district detail)
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

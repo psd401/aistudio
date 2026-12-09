@@ -420,7 +420,8 @@ if (prodDocumentProcessingStack) {
 // Frontend stacks - ECS Fargate with ALB for streaming support
 if (baseDomain) {
   // Skip DNS/certificate setup in CI (when baseDomain is a dummy value like example.com)
-  // VPC lookup will use cached context from cdk.context.json (committed to version control)
+  // VPC lookup uses cdk.context.json: the deployer's local cache, or in CI the
+  // placeholder-account copy of infra/test/fixtures/cdk.context.json
   const setupDns = baseDomain !== 'example.com';
 
   const devFrontendStack = new FrontendStackEcs(app, 'AIStudio-FrontendStack-ECS-Dev', {

@@ -36,19 +36,19 @@ import { EnvironmentConfig } from '../lib/constructs';
 const TEST_ACCOUNT = '123456789012';
 const REGION = 'us-east-1';
 
-const REAL_VPC_KEY =
-  'vpc-provider:account=390844780692:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true';
+const FIXTURE_VPC_KEY =
+  'vpc-provider:account=111111111111:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true';
 
 function buildTemplate(environment: 'dev' | 'prod'): Template {
   const cdkContext = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '..', 'cdk.context.json'), 'utf8')
+    fs.readFileSync(path.join(__dirname, 'fixtures', 'cdk.context.json'), 'utf8')
   ) as Record<string, unknown>;
 
   const testVpcKey =
     `vpc-provider:account=${TEST_ACCOUNT}:filter.tag:Name=aistudio-${environment}-vpc` +
     `:region=${REGION}:returnAsymmetricSubnets=true`;
 
-  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[REAL_VPC_KEY])) as {
+  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[FIXTURE_VPC_KEY])) as {
     subnetGroups: Array<{ subnets: Array<{ availabilityZone: string }> }>;
   };
   for (const group of vpcBlob.subnetGroups) {

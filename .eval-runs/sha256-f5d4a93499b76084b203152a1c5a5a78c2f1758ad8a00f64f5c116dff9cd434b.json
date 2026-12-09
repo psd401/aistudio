@@ -1,6 +1,6 @@
 {
   "eval_harness_commit": "7e806d28e44b2a073741308e591bdd508816cb84",
-  "image": "390844780692.dkr.ecr.us-east-1.amazonaws.com/psd-agent-base-dev@sha256:f5d4a93499b76084b203152a1c5a5a78c2f1758ad8a00f64f5c116dff9cd434b",
+  "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/psd-agent-base-dev@sha256:f5d4a93499b76084b203152a1c5a5a78c2f1758ad8a00f64f5c116dff9cd434b",
   "image_digest": "sha256:f5d4a93499b76084b203152a1c5a5a78c2f1758ad8a00f64f5c116dff9cd434b",
   "model": {
     "model_id": "zai.glm-5",

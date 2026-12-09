@@ -313,7 +313,9 @@ export class VPCProvider {
    * avoiding the CloudFormation list token warnings that occur with runtime lookups.
    *
    * The VPC is identified by its name tag, which is set when the VPC is created.
-   * CDK caches the lookup results in cdk.context.json for consistent deployments.
+   * CDK caches the lookup results in infra/cdk.context.json on the deployer's machine.
+   * That file is gitignored because it holds the AWS account id; tests and the CI
+   * synth use infra/test/fixtures/cdk.context.json (placeholder accounts).
    *
    * Benefits over previous AwsCustomResource approach:
    * - Resolves subnet lists at synthesis time (no list tokens)

@@ -35,16 +35,16 @@ const ENV = 'dev';
 // The real cached dev VPC lookup (spans 1a/1b). We clone it under the test
 // account and remap us-east-1a -> us-east-1c so the AgentCore runtime's
 // 1b/1c private-subnet selection resolves to two subnets.
-const REAL_VPC_KEY =
-  'vpc-provider:account=390844780692:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true';
+const FIXTURE_VPC_KEY =
+  'vpc-provider:account=111111111111:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true';
 const TEST_VPC_KEY = `vpc-provider:account=${TEST_ACCOUNT}:filter.tag:Name=aistudio-${ENV}-vpc:region=${REGION}:returnAsymmetricSubnets=true`;
 
 function buildTemplate(): Template {
   const cdkContext = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '..', 'cdk.context.json'), 'utf8')
+    fs.readFileSync(path.join(__dirname, 'fixtures', 'cdk.context.json'), 'utf8')
   ) as Record<string, unknown>;
 
-  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[REAL_VPC_KEY])) as {
+  const vpcBlob = JSON.parse(JSON.stringify(cdkContext[FIXTURE_VPC_KEY])) as {
     subnetGroups: Array<{ subnets: Array<{ availabilityZone: string }> }>;
   };
   for (const group of vpcBlob.subnetGroups) {

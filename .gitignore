@@ -109,3 +109,8 @@ infra/agent-image/skills/_shared/personal-data-patterns.json
 # Next dev route-table rebuild. Its exit trap removes it; this is the backstop
 # for a SIGKILL or host crash inside the ~1s window it exists.
 app/.e2e-router-kick.tmp
+
+# CDK lookup cache. It holds the real AWS account id, so it stays on the
+# deployer's machine (standards/22 Part E: no cloud ids in a public repo).
+# Tests and the CI synth use infra/test/fixtures/cdk.context.json.
+infra/cdk.context.json
