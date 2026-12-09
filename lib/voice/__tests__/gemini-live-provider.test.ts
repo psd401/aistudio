@@ -119,7 +119,7 @@ function defineGeminiLiveProviderSuite1Part1() {
       const { GoogleGenAI } = require("@google/genai")
       const vertexOptions = {
         vertexai: true,
-        project: "psd-aistudio-dev",
+        project: "example-vertex-dev",
         location: "us",
         googleAuthOptions: { authClient: {} },
       }

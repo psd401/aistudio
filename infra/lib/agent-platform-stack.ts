@@ -43,6 +43,7 @@ import { HyperframesRenderFunction } from './constructs/compute/hyperframes-rend
 import { AgentMediaFunction } from './constructs/compute/agent-media-function';
 import { validatedFs } from "./validated-fs";
 import { parseBundledSkillFrontmatter } from './bundled-skill-manifest';
+import { googleCloudConfig, wifAudience } from './constructs/config/google-cloud';
 
 export interface AgentPlatformStackProps extends cdk.StackProps {
   environment: 'dev' | 'staging' | 'prod';
@@ -125,7 +126,8 @@ const ROUTER_QUEUE_MAX_RECEIVE_COUNT = 3;
 // Keyless Google Chat app auth (#1989): AWS → Google workload identity
 // federation replaces the service-account JSON key that lived in
 // `psd-agent-google-sa-{env}`. The `chat-app` provider in the
-// `aws-agent-broker` pool (project psd-aistudio-broker, number 1022506104054)
+// `aws-agent-broker` pool (its project number is tenant config: googleCloud in
+// infra/cdk.local.json)
 // trusts ONLY the Chat-calling roles below, and each env's Chat app service
 // account grants workloadIdentityUser to that env's roles — both defined in
 // psd401/psd-gcp-infra chat-app-wif.tf. Renaming any of these roles, or adding
@@ -136,34 +138,25 @@ const ROUTER_QUEUE_MAX_RECEIVE_COUNT = 3;
 //   psd-agent-triage-worker-execution-role-{env}  (triage worker Lambda)
 //   psd-agent-triage-digest-execution-role-{env}  (triage digest Lambda)
 //   psd-agent-job-runner-task-role-{env}          (job-runner Fargate task)
-const GOOGLE_CHAT_WIF_AUDIENCE =
-  '//iam.googleapis.com/projects/1022506104054/locations/global/' +
-  'workloadIdentityPools/aws-agent-broker/providers/chat-app';
-const GOOGLE_CHAT_SERVICE_ACCOUNTS: Record<
-  AgentPlatformStackProps['environment'],
-  string | undefined
-> = {
-  dev: 'psd-agent-chat-dev@psd-aistudio-dev.iam.gserviceaccount.com',
-  // No staging Chat app exists and infra/bin/infra.ts instantiates no
-  // staging stack; googleChatAuthEnvironment fails a staging synth closed.
-  staging: undefined,
-  prod: 'psd-agent-chat@aistudio-462612.iam.gserviceaccount.com',
-};
-
 /** Env vars every Chat-posting compute unit needs for google-chat-wif.ts. */
 function googleChatAuthEnvironment(
+  scope: Construct,
   environment: AgentPlatformStackProps['environment'],
 ): Record<string, string> {
-  const serviceAccountEmail = GOOGLE_CHAT_SERVICE_ACCOUNTS[environment];
+  const config = googleCloudConfig(scope);
+  // Each env's Chat app service account comes from googleCloud
+  // .chatServiceAccounts. No staging Chat app exists and infra/bin/infra.ts
+  // instantiates no staging stack, so a staging synth fails closed here.
+  const serviceAccountEmail = config.chatServiceAccounts[environment];
   if (!serviceAccountEmail) {
     throw new Error(
       `No Google Chat app service account is defined for "${environment}". ` +
-        'Add it to GOOGLE_CHAT_SERVICE_ACCOUNTS and grant its WIF trust in ' +
+        'Add it to googleCloud.chatServiceAccounts in infra/cdk.local.json and grant its WIF trust in ' +
         'psd401/psd-gcp-infra chat-app-wif.tf before deploying.',
     );
   }
   return {
-    GOOGLE_CHAT_WIF_AUDIENCE,
+    GOOGLE_CHAT_WIF_AUDIENCE: wifAudience(config, 'chat-app'),
     GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL: serviceAccountEmail,
   };
 }
@@ -2486,7 +2479,7 @@ export class AgentPlatformStack extends cdk.Stack {
       environment: {
         ENVIRONMENT: environment,
         SCHEDULES_TABLE: resources.schedulesTable.tableName,
-        ...googleChatAuthEnvironment(environment),
+        ...googleChatAuthEnvironment(this, environment),
         DATABASE_RESOURCE_ARN: props.databaseResourceArn,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
         DATABASE_NAME: props.databaseName ?? 'aistudio',
@@ -3050,7 +3043,7 @@ export class AgentPlatformStack extends cdk.Stack {
         ENVIRONMENT: environment,
         TRIAGE_TABLE: resources.triageTable.tableName,
         USERS_TABLE: resources.usersTable.tableName,
-        ...googleChatAuthEnvironment(environment),
+        ...googleChatAuthEnvironment(this, environment),
         // Lambda reads <prefix>/MEMORY.md from this bucket to extract the
         // user's task-creation instructions and embed them in the
         // AgentCore prompt verbatim.
@@ -3282,7 +3275,7 @@ export class AgentPlatformStack extends cdk.Stack {
       environment: {
         ENVIRONMENT: environment,
         TRIAGE_TABLE: resources.triageTable.tableName,
-        ...googleChatAuthEnvironment(environment),
+        ...googleChatAuthEnvironment(this, environment),
       },
       architecture: lambda.Architecture.ARM_64,
     });
@@ -3471,7 +3464,7 @@ export class AgentPlatformStack extends cdk.Stack {
         DATABASE_HOST: props.databaseHost,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
         DATABASE_NAME: props.databaseName || 'aistudio',
-        ...googleChatAuthEnvironment(environment),
+        ...googleChatAuthEnvironment(this, environment),
         TOKEN_LIMIT_PER_INTERACTION: '100000',
         // The Lambda decides whether an attempt is the one that dead-letters a
         // record; it must read that limit from the queue that enforces it
@@ -3782,7 +3775,7 @@ export class AgentPlatformStack extends cdk.Stack {
         NODE_ENV: 'production',
         SESSION_LOCKS_TABLE: resources.sessionLocksTable.tableName,
         ROUTER_QUEUE_URL: resources.routerQueue.queueUrl,
-        ...googleChatAuthEnvironment(environment),
+        ...googleChatAuthEnvironment(this, environment),
         AGENT_INVOCATION_SIGNING_SECRET_ID: resources.agentInvocationSigningSecret.secretName,
         DATABASE_HOST: props.databaseHost,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
@@ -4087,7 +4080,8 @@ export class AgentPlatformStack extends cdk.Stack {
 
   private resolveChatIngressConfig(environment: string): ChatIngressConfig {
     // Resolution order: --context flag, then the per-environment defaults in
-    // cdk.json (chatIngress.<env>). These identifiers gate the route's
+    // git-ignored infra/cdk.local.json (chatIngress.<env>; loaded by
+    // bin/infra.ts). These identifiers gate the route's
     // existence, so a partial configuration must fail before synthesis can
     // remove the live ingress resources.
     const defaults =
@@ -4124,7 +4118,7 @@ export class AgentPlatformStack extends cdk.Stack {
           `its integration, the JWT authorizer and the Lambda invoke permission, ` +
           `and the agent would stop receiving messages with no error in any Lambda ` +
           `log. Add the missing --context values, or add them under ` +
-          `chatIngress.${environment} in infra/cdk.json. To intentionally stand up ` +
+          `chatIngress.${environment} in infra/cdk.local.json. To intentionally stand up ` +
           `an environment with NO Chat ingress, omit all four.`,
       );
     }

@@ -45,8 +45,8 @@ describe("getConfiguredChatProviders", () => {
   it("includes google without an API key when Vertex AI WIF is configured", async () => {
     const vertexEnv = {
       GOOGLE_VERTEX_WIF_AUDIENCE: "//iam.googleapis.com/projects/1/locations/global/workloadIdentityPools/p/providers/vertex-ai",
-      GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com",
-      GOOGLE_VERTEX_PROJECT_ID: "psd-aistudio-dev",
+      GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL: "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com",
+      GOOGLE_VERTEX_PROJECT_ID: "example-vertex-dev",
       AWS_REGION: "us-east-1",
     }
     const saved = Object.fromEntries(Object.keys(vertexEnv).map((k) => [k, process.env[k]]))

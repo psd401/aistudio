@@ -162,8 +162,26 @@ value silently.
 | Key | Default (`infra/cdk.json`) | Effect |
 |-----|---------------------------|--------|
 | `baseDomain` | unset — pass per deploy | Root domain for the app + sandbox DNS/certs |
-| `chatIngress` | per-environment object | Google Chat Pub/Sub ingress; gates the `/chat` route |
 | `atriumAllowedArtifactCdns` | `https://cdnjs.cloudflare.com` | Atrium artifact sandbox CDN allowlist (see below) |
+
+#### Tenant configuration (`infra/cdk.local.json`)
+
+Two context values name district cloud projects, so they live in git-ignored
+`infra/cdk.local.json`, not in `cdk.json` (standards/22 Part E: no cloud project
+ids or numbers in a public repository). `infra/bin/infra.ts` loads the file and
+**fails the synth without it**, so a deploy can never run with these values
+missing. The shape, with example values, is `infra/cdk.local.example.json`; CI
+synthesizes with that example.
+
+| Key | Effect |
+|-----|--------|
+| `googleCloud` | Google Cloud ids the AWS side federates with: the `aws-agent-broker` pool's project number, the Vertex AI project per environment, and the Chat app, groups-reader and content-sync service accounts. The Google-side trust is in psd401/psd-gcp-infra. |
+| `chatIngress` | Google Chat Pub/Sub ingress per environment; gates the `/chat` route, its integration, the JWT authorizer and the Lambda invoke permission (incident 2026-07-27). Per-key `--context gcpPubsub…` flags still override. |
+
+A key may be set in `cdk.local.json` or in `cdk.json`/`--context`, never both;
+the synth stops if it finds one in two places. To get the file on a new
+deployer machine, copy it from an existing deployer; it is not a secret, but it
+does not go in the repository.
 
 #### The lookup cache (`infra/cdk.context.json`)
 

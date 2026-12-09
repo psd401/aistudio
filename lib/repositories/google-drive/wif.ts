@@ -1,30 +1,45 @@
 import { GOOGLE_DRIVE_SCOPE } from "./formats";
 
-export const GOOGLE_CONTENT_WIF_CONFIG = Object.freeze({
-  projectNumber: "1022506104054",
-  poolId: "aws-agent-broker",
-  providerId: "content-sync",
-  serviceAccountEmail:
-    "unified-content-sync@psd-aistudio-broker.iam.gserviceaccount.com",
-});
+export interface GoogleContentWifConfig {
+  audience: string;
+  serviceAccountEmail: string;
+}
+
+/**
+ * The audience and service account come from the worker's environment, set by
+ * infra (constructs/processing/google-content-sync.ts) from the deployment's
+ * googleCloud config: they name district cloud projects, which stay out of
+ * this public repository. Missing values fail closed.
+ */
+export function readGoogleContentWifConfig(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): GoogleContentWifConfig {
+  const audience = env.GOOGLE_CONTENT_WIF_AUDIENCE?.trim();
+  const serviceAccountEmail = env.GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL?.trim();
+  if (!audience || !serviceAccountEmail) {
+    throw new Error(
+      "Google content WIF is not configured: GOOGLE_CONTENT_WIF_AUDIENCE and " +
+        "GOOGLE_CONTENT_SERVICE_ACCOUNT_EMAIL are required",
+    );
+  }
+  return { audience, serviceAccountEmail };
+}
 
 let client: import("google-auth-library").BaseExternalAccountClient | null =
   null;
 
 /**
  * Mint the Shared Drive worker's keyless, read-only token. The audience and
- * service account are deliberately fixed to the Google-side trust documented
- * by psd401/psd-gcp-infra#1; this path does not support domain-wide delegation.
+ * service account match the Google-side trust documented by
+ * psd401/psd-gcp-infra#1; this path does not support domain-wide delegation.
  */
 export async function getGoogleContentWifAccessToken(): Promise<string> {
   if (!client) {
     const { ExternalAccountClient } = await import("google-auth-library");
-    const config = GOOGLE_CONTENT_WIF_CONFIG;
+    const config = readGoogleContentWifConfig();
     const created = ExternalAccountClient.fromJSON({
       type: "external_account",
-      audience:
-        `//iam.googleapis.com/projects/${config.projectNumber}/locations/global/` +
-        `workloadIdentityPools/${config.poolId}/providers/${config.providerId}`,
+      audience: config.audience,
       subject_token_type: "urn:ietf:params:aws:token-type:aws4_request",
       token_url: "https://sts.googleapis.com/v1/token",
       credential_source: {

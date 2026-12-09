@@ -184,7 +184,7 @@
     },
     {
       "id": "claim_39535c7822c0440d8eaad4aeed4018ba",
-      "statement": "The ECS web-app container receives the GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL (aistudio-vertex in psd-aistudio-{env}), and GOOGLE_VERTEX_PROJECT_ID values as plain environment variables; the vertex-ai provider trusts the web-app task role by its CDK-generated name, so replacing that role fails every Gemini feature closed until the Google side is updated.",
+      "statement": "The ECS web-app container receives the GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL (aistudio-vertex in the environment's Vertex project), and GOOGLE_VERTEX_PROJECT_ID values as plain environment variables; the vertex-ai provider trusts the web-app task role by its CDK-generated name, so replacing that role fails every Gemini feature closed until the Google side is updated.",
       "evidence": [
         {
           "resource": "repo://infra/lib/constructs/ecs-service.ts#L1051-L1070",

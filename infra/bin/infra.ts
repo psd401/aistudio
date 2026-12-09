@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import { InfraStack } from '../lib/infra-stack';
 import { DatabaseStack } from '../lib/database-stack';
@@ -18,8 +20,39 @@ import { SecretValue } from 'aws-cdk-lib';
 import { PermissionBoundaryConstruct } from '../lib/constructs/security';
 import { AccessAnalyzerStack } from '../lib/stacks/access-analyzer-stack';
 import { EnvironmentConfig } from '../lib/constructs/config/environment-config';
+import {
+  assertGoogleCloudConfig,
+  GOOGLE_CLOUD_CONTEXT_KEY,
+} from '../lib/constructs/config/google-cloud';
 
 const app = new cdk.App();
+
+// Tenant configuration (googleCloud, chatIngress) lives in git-ignored
+// infra/cdk.local.json: it names district cloud projects, which standards/22
+// Part E keeps out of this public repository. The file is required, so a
+// deploy can never synthesize without it (chatIngress gates the live /chat
+// route; incident 2026-07-27). Shape: infra/cdk.local.example.json.
+const LOCAL_CONTEXT_FILE = path.join(__dirname, '..', 'cdk.local.json');
+if (!fs.existsSync(LOCAL_CONTEXT_FILE)) {
+  throw new Error(
+    `${LOCAL_CONTEXT_FILE} is missing. Copy infra/cdk.local.example.json and ` +
+      "fill in this deployment's values (docs/DEPLOYMENT.md, CDK Context Values).",
+  );
+}
+const localContext = JSON.parse(fs.readFileSync(LOCAL_CONTEXT_FILE, 'utf8')) as Record<
+  string,
+  unknown
+>;
+for (const [key, value] of Object.entries(localContext)) {
+  if (key.startsWith('_')) continue;
+  if (app.node.tryGetContext(key) !== undefined) {
+    throw new Error(
+      `CDK context ${key} is set in cdk.json or by --context and also in cdk.local.json; keep it in one place.`,
+    );
+  }
+  app.node.setContext(key, value);
+}
+assertGoogleCloudConfig(app.node.tryGetContext(GOOGLE_CLOUD_CONTEXT_KEY));
 
 // Standard tags for cost allocation
 const standardTags = {

@@ -68,8 +68,8 @@ describe("Gemini Deep Research client auth", () => {
   it("uses Vertex AI with the WIF auth client and never reads the API key when configured", async () => {
     const config = {
       audience: "aud",
-      serviceAccountEmail: "aistudio-vertex@psd-aistudio-dev.iam.gserviceaccount.com",
-      projectId: "psd-aistudio-dev",
+      serviceAccountEmail: "aistudio-vertex@example-vertex-dev.iam.gserviceaccount.com",
+      projectId: "example-vertex-dev",
       region: "us-east-1",
     }
     const authClient = { kind: "wif" }
@@ -81,7 +81,7 @@ describe("Gemini Deep Research client auth", () => {
 
     expect(googleGenAiCtor).toHaveBeenCalledWith({
       vertexai: true,
-      project: "psd-aistudio-dev",
+      project: "example-vertex-dev",
       location: "global",
       googleAuthOptions: { authClient },
     })
@@ -223,7 +223,7 @@ describe("Gemini Deep Research split lifecycle", () => {
 
 describe("Gemini Deep Research original prompt", () => {
   it("returns the text of the run's user_input step (real Vertex response shape)", async () => {
-    // Recorded from a live GET .../v1beta1/projects/psd-aistudio-dev/locations/
+    // Recorded from a live GET .../v1beta1/projects/example-vertex-dev/locations/
     // global/interactions/{id} on 2026-10-28 (a test prompt, no user data):
     // the submitted input comes back as steps[0], type "user_input", with text
     // content. Matches @google/genai's UserInputStep
