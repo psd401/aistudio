@@ -291,7 +291,7 @@ describe('agent alarm delivery', () => {
   });
 
   it('links triage alarms to the admin UI of their own environment', () => {
-    // The descriptions used to hardcode https://aistudio.psd401.net, which is
+    // The descriptions used to hardcode an internal host name, which is
     // not where the app is served, for BOTH environments.
     for (const environment of ['dev', 'prod'] as const) {
       const alarms = buildTemplate(environment, 'alerts@psd401.net')

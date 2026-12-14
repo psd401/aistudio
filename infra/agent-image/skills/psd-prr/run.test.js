@@ -13,7 +13,7 @@ const { test, expect, beforeEach } = require('bun:test');
 
 const { runPrr, EXIT } = require('./run');
 
-const ENTRY_URL = 'https://ai.psd401.net/agent-connect-credential?token=t1';
+const ENTRY_URL = 'https://aistudio.example.net/agent-connect-credential?token=t1';
 
 let calls;
 let credentialsResponse;

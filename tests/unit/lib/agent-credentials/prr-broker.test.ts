@@ -301,9 +301,9 @@ describe("PRR Streamable HTTP session", () => {
   })
 
   it("honors PRR_MCP_URL and refuses a non-HTTPS endpoint", async () => {
-    process.env.PRR_MCP_URL = "https://prr-staging.psd401.net/mcp"
+    process.env.PRR_MCP_URL = "https://prr-staging.example.net/mcp"
     await executePrrOperation({ ...OWNER, method: "tools/list", toolName: undefined, toolArgs: {} })
-    expect(calls[0].url).toBe("https://prr-staging.psd401.net/mcp")
+    expect(calls[0].url).toBe("https://prr-staging.example.net/mcp")
 
     calls = []
     process.env.PRR_MCP_URL = "http://prr.psd401.net/mcp"

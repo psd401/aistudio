@@ -360,7 +360,7 @@ class TestNarrationPersonalDataGate(unittest.TestCase):
         self.assertNotIn("a.hall@psd401.net", message)
 
     def test_a_student_number_is_refused(self):
-        result = self._run_main("Student 2240393 moves to third period.")
+        result = self._run_main("Student 2215242 moves to third period.")
         self.assertEqual(result["stdout"]["error"], "personal_data_detected")
         self.assertIn("psd-student-id", result["stdout"]["message"])
 

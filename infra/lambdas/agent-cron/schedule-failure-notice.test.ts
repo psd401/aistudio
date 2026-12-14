@@ -213,12 +213,12 @@ describe('buildScheduleFailureNoticeText', () => {
       reason: 'auth',
       consecutiveFailures: 1,
       errorMessage: 'invalid_grant',
-      consentUrl: 'https://ai.psd401.net/agent-connect?token=abc',
+      consentUrl: 'https://aistudio.example.net/agent-connect?token=abc',
     });
 
     expect(text).toContain('Daily recap');
     expect(text).toContain(
-      '<https://ai.psd401.net/agent-connect?token=abc|Reconnect Google Workspace>',
+      '<https://aistudio.example.net/agent-connect?token=abc|Reconnect Google Workspace>',
     );
     // The raw diagnostic is for the agent, not the teacher.
     expect(text).not.toContain('invalid_grant');
@@ -232,7 +232,7 @@ describe('buildScheduleFailureNoticeText', () => {
       reason: 'auth',
       consecutiveFailures: 1,
       errorMessage: 'invalid_grant',
-      consentUrl: 'https://ai.psd401.net/agent-connect?token=abc',
+      consentUrl: 'https://aistudio.example.net/agent-connect?token=abc',
     });
 
     expect(text).not.toContain('next run');
@@ -380,13 +380,13 @@ describe('buildScheduleFailureNoticeText — PRR personal token', () => {
       reason: 'prr-credential',
       consecutiveFailures: 1,
       errorMessage: PRR_REJECTED,
-      consentUrl: 'https://ai.psd401.net/agent-connect-credential?token=abc',
+      consentUrl: 'https://aistudio.example.net/agent-connect-credential?token=abc',
     });
 
     expect(text).toContain('Daily PRR check');
     expect(text).toContain('https://prr.psd401.net/agent-access');
     expect(text).toContain(
-      '<https://ai.psd401.net/agent-connect-credential?token=abc|Save your new PRR token>',
+      '<https://aistudio.example.net/agent-connect-credential?token=abc|Save your new PRR token>',
     );
     // The link is single-use and short-lived; say how to get another.
     expect(text).toContain('15 minutes');

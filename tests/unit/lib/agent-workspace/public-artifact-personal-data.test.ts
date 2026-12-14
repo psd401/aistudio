@@ -59,9 +59,9 @@ describe("public-file personal-data rule", () => {
         "text/csv",
         [
           "student_id,last,first,grade",
-          "2240393,Garcia,Maria,7",
-          "2187654,Nguyen,Liam,7",
-          "2203311,Okafor,Ada,8",
+          "2215242,Garcia,Maria,7",
+          "2221923,Nguyen,Liam,7",
+          "2221143,Okafor,Ada,8",
         ].join("\n")
       )
     )
@@ -161,7 +161,7 @@ describe("public-file personal-data rule", () => {
     ).resolves.toEqual({ refused: true, kinds: ["ssn"] })
     await expect(
       scanPublicArtifactForPersonalData(
-        utf8Upload("note.txt", "text/plain", "see student 2240393 for details")
+        utf8Upload("note.txt", "text/plain", "see student 2215242 for details")
       )
     ).resolves.toEqual({ refused: true, kinds: ["psd-student-id"] })
   })
@@ -170,7 +170,7 @@ describe("public-file personal-data rule", () => {
       utf8Upload(
         "seating.svg",
         "image/svg+xml",
-        '<svg xmlns="http://www.w3.org/2000/svg"><text>Garcia 2240393</text></svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg"><text>Garcia 2215242</text></svg>'
       )
     )
     expect(result).toEqual({ refused: true, kinds: ["psd-student-id"] })
@@ -182,7 +182,7 @@ describe("public-file rule on text in other encodings", () => {
   it("reads a UTF-16 spreadsheet export, with or without a byte-order mark", async () => {
     // Read as UTF-8, every character comes out NUL-separated and nothing
     // matches — a UTF-16 roster would publish as clean.
-    const roster = "student_id,last\n2240393,Garcia\n"
+    const roster = "student_id,last\n2215242,Garcia\n"
     const littleEndian = Uint8Array.from(Buffer.from(roster, "utf16le"))
     const bigEndian = Uint8Array.from(littleEndian)
     for (let index = 0; index + 1 < bigEndian.length; index += 2) {
@@ -210,7 +210,7 @@ describe("public-file rule on text in other encodings", () => {
   it("reads a UTF-16 roster with no byte-order mark whose names are mostly CJK", async () => {
     // Few NUL bytes here — the CJK characters fill both bytes of their pair —
     // so a NUL-placement guess at the byte order would miss it.
-    const roster = ["2240393,张伟明华", "2187654,李娜丽丽", "2203311,王芳芳芳"].join("\n")
+    const roster = ["2215242,张伟明华", "2221923,李娜丽丽", "2221143,王芳芳芳"].join("\n")
     const littleEndian = Uint8Array.from(Buffer.from(roster, "utf16le"))
     const bigEndian = Uint8Array.from(littleEndian)
     for (let index = 0; index + 1 < bigEndian.length; index += 2) {
@@ -246,8 +246,8 @@ describe("public-file rule on text in other encodings", () => {
   })
 
   it("still reads plain UTF-8 text that happens to contain a stray NUL", async () => {
-    const bytes = new TextEncoder().encode("note\u0000 student 2240393 moved")
-    expect(decodeTextForScan(bytes)).toContain("2240393")
+    const bytes = new TextEncoder().encode("note\u0000 student 2215242 moved")
+    expect(decodeTextForScan(bytes)).toContain("2215242")
   })
 })
 
@@ -260,7 +260,7 @@ describe("public-file rule on files it cannot fully read", () => {
     const result = await scanPublicArtifactForPersonalData({
       ...utf8Upload("encrypted.pdf", "application/pdf", "%PDF-1.7 ..."),
       readPdfText: async () => {
-        const error = new Error("Incorrect Password: Garcia-2240393")
+        const error = new Error("Incorrect Password: Garcia-2215242")
         error.name = "PasswordException"
         throw error
       },
@@ -297,7 +297,7 @@ describe("public-file rule on files it cannot fully read", () => {
       ...utf8Upload("mixed.pdf", "application/pdf", "%PDF-1.7 ..."),
       readPdfText: async () => ({
         pages: [
-          { page: 1, text: "Roster: 2240393 Garcia" },
+          { page: 1, text: "Roster: 2215242 Garcia" },
           { page: 2, text: "" },
         ],
         needsOcrPages: [2],

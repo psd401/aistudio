@@ -21,7 +21,7 @@
   ],
   "vpc-provider:account=111111111111:filter.tag:Environment=Dev:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-00000000000000001",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
@@ -31,13 +31,13 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000010",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000017"
           },
           {
             "subnetId": "subnet-0000000000000001e",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000012"
           }
@@ -49,13 +49,13 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000019",
-            "cidr": "10.0.2.0/24",
+            "cidr": "198.18.2.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000000f"
           },
           {
             "subnetId": "subnet-0000000000000000b",
-            "cidr": "10.0.3.0/24",
+            "cidr": "198.18.3.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000014"
           }
@@ -65,7 +65,7 @@
   },
   "vpc-provider:account=111111111111:filter.tag:Environment=Prod:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-00000000000000003",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
@@ -75,19 +75,19 @@
         "subnets": [
           {
             "subnetId": "subnet-0000000000000000e",
-            "cidr": "10.0.3.0/24",
+            "cidr": "198.18.3.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000001a"
           },
           {
             "subnetId": "subnet-0000000000000001b",
-            "cidr": "10.0.4.0/24",
+            "cidr": "198.18.4.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000001"
           },
           {
             "subnetId": "subnet-00000000000000017",
-            "cidr": "10.0.5.0/24",
+            "cidr": "198.18.5.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-0000000000000001b"
           }
@@ -99,19 +99,19 @@
         "subnets": [
           {
             "subnetId": "subnet-0000000000000000c",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000001d"
           },
           {
             "subnetId": "subnet-00000000000000016",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000015"
           },
           {
             "subnetId": "subnet-0000000000000001a",
-            "cidr": "10.0.2.0/24",
+            "cidr": "198.18.2.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-00000000000000019"
           }
@@ -121,7 +121,7 @@
   },
   "vpc-provider:account=123456789012:filter.tag:Environment=Dev:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-ci-dummy-dev",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "123456789012",
     "availabilityZones": [],
     "subnetGroups": [
@@ -131,13 +131,13 @@
         "subnets": [
           {
             "subnetId": "subnet-ci-public-1a",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-ci-public"
           },
           {
             "subnetId": "subnet-ci-public-1b",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-ci-public"
           }
@@ -149,13 +149,13 @@
         "subnets": [
           {
             "subnetId": "subnet-ci-isolated-1a",
-            "cidr": "10.0.2.0/24",
+            "cidr": "198.18.2.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-ci-isolated"
           },
           {
             "subnetId": "subnet-ci-isolated-1b",
-            "cidr": "10.0.3.0/24",
+            "cidr": "198.18.3.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-ci-isolated"
           }
@@ -165,7 +165,7 @@
   },
   "vpc-provider:account=123456789012:filter.tag:Environment=Prod:filter.tag:Project=AIStudio:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-ci-dummy-prod",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "123456789012",
     "availabilityZones": [],
     "subnetGroups": [
@@ -175,19 +175,19 @@
         "subnets": [
           {
             "subnetId": "subnet-ci-isolated-prod-1a",
-            "cidr": "10.0.3.0/24",
+            "cidr": "198.18.3.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-ci-isolated-prod"
           },
           {
             "subnetId": "subnet-ci-isolated-prod-1b",
-            "cidr": "10.0.4.0/24",
+            "cidr": "198.18.4.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-ci-isolated-prod"
           },
           {
             "subnetId": "subnet-ci-isolated-prod-1c",
-            "cidr": "10.0.5.0/24",
+            "cidr": "198.18.5.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-ci-isolated-prod"
           }
@@ -199,19 +199,19 @@
         "subnets": [
           {
             "subnetId": "subnet-ci-public-prod-1a",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-ci-public-prod"
           },
           {
             "subnetId": "subnet-ci-public-prod-1b",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-ci-public-prod"
           },
           {
             "subnetId": "subnet-ci-public-prod-1c",
-            "cidr": "10.0.2.0/24",
+            "cidr": "198.18.2.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-ci-public-prod"
           }
@@ -225,7 +225,7 @@
   },
   "vpc-provider:account=111111111111:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-00000000000000002",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
@@ -235,13 +235,13 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000015",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000018"
           },
           {
             "subnetId": "subnet-0000000000000000a",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-0000000000000001c"
           }
@@ -253,13 +253,13 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000013",
-            "cidr": "10.0.12.0/24",
+            "cidr": "198.18.12.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000000d"
           },
           {
             "subnetId": "subnet-00000000000000001",
-            "cidr": "10.0.13.0/24",
+            "cidr": "198.18.13.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000013"
           }
@@ -271,13 +271,13 @@
         "subnets": [
           {
             "subnetId": "subnet-0000000000000000f",
-            "cidr": "10.0.14.0/24",
+            "cidr": "198.18.14.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000016"
           },
           {
             "subnetId": "subnet-00000000000000005",
-            "cidr": "10.0.15.0/24",
+            "cidr": "198.18.15.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000004"
           }
@@ -289,13 +289,13 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000004",
-            "cidr": "10.0.4.0/22",
+            "cidr": "198.18.4.0/22",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000000e"
           },
           {
             "subnetId": "subnet-00000000000000003",
-            "cidr": "10.0.8.0/22",
+            "cidr": "198.18.8.0/22",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-0000000000000000b"
           }
@@ -305,7 +305,7 @@
   },
   "vpc-provider:account=123456789012:filter.tag:Name=aistudio-dev-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-dummy1",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "123456789012",
     "availabilityZones": [],
     "subnetGroups": [
@@ -315,13 +315,13 @@
         "subnets": [
           {
             "subnetId": "subnet-public1",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-public1"
           },
           {
             "subnetId": "subnet-public2",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-public2"
           }
@@ -333,13 +333,13 @@
         "subnets": [
           {
             "subnetId": "subnet-data1",
-            "cidr": "10.0.12.0/24",
+            "cidr": "198.18.12.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-data1"
           },
           {
             "subnetId": "subnet-data2",
-            "cidr": "10.0.13.0/24",
+            "cidr": "198.18.13.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-data2"
           }
@@ -351,13 +351,13 @@
         "subnets": [
           {
             "subnetId": "subnet-isolated1",
-            "cidr": "10.0.14.0/24",
+            "cidr": "198.18.14.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-isolated1"
           },
           {
             "subnetId": "subnet-isolated2",
-            "cidr": "10.0.15.0/24",
+            "cidr": "198.18.15.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-isolated2"
           }
@@ -369,13 +369,13 @@
         "subnets": [
           {
             "subnetId": "subnet-app1",
-            "cidr": "10.0.4.0/22",
+            "cidr": "198.18.4.0/22",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-app1"
           },
           {
             "subnetId": "subnet-app2",
-            "cidr": "10.0.8.0/22",
+            "cidr": "198.18.8.0/22",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-app2"
           }
@@ -385,7 +385,7 @@
   },
   "vpc-provider:account=123456789012:filter.tag:Name=aistudio-prod-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-dummy2",
-    "vpcCidrBlock": "10.1.0.0/16",
+    "vpcCidrBlock": "198.19.0.0/16",
     "ownerAccountId": "123456789012",
     "availabilityZones": [],
     "subnetGroups": [
@@ -395,13 +395,13 @@
         "subnets": [
           {
             "subnetId": "subnet-public3",
-            "cidr": "10.1.0.0/24",
+            "cidr": "198.19.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-public3"
           },
           {
             "subnetId": "subnet-public4",
-            "cidr": "10.1.1.0/24",
+            "cidr": "198.19.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-public4"
           }
@@ -413,13 +413,13 @@
         "subnets": [
           {
             "subnetId": "subnet-data3",
-            "cidr": "10.1.12.0/24",
+            "cidr": "198.19.12.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-data3"
           },
           {
             "subnetId": "subnet-data4",
-            "cidr": "10.1.13.0/24",
+            "cidr": "198.19.13.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-data4"
           }
@@ -431,13 +431,13 @@
         "subnets": [
           {
             "subnetId": "subnet-isolated3",
-            "cidr": "10.1.14.0/24",
+            "cidr": "198.19.14.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-isolated3"
           },
           {
             "subnetId": "subnet-isolated4",
-            "cidr": "10.1.15.0/24",
+            "cidr": "198.19.15.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-isolated4"
           }
@@ -449,13 +449,13 @@
         "subnets": [
           {
             "subnetId": "subnet-app3",
-            "cidr": "10.1.4.0/22",
+            "cidr": "198.19.4.0/22",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-app3"
           },
           {
             "subnetId": "subnet-app4",
-            "cidr": "10.1.8.0/22",
+            "cidr": "198.19.8.0/22",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-app4"
           }
@@ -465,7 +465,7 @@
   },
   "vpc-provider:account=111111111111:filter.tag:Name=aistudio-prod-vpc:region=us-east-1:returnAsymmetricSubnets=true": {
     "vpcId": "vpc-00000000000000004",
-    "vpcCidrBlock": "10.0.0.0/16",
+    "vpcCidrBlock": "198.18.0.0/16",
     "ownerAccountId": "111111111111",
     "availabilityZones": [],
     "subnetGroups": [
@@ -475,19 +475,19 @@
         "subnets": [
           {
             "subnetId": "subnet-0000000000000001c",
-            "cidr": "10.0.16.0/24",
+            "cidr": "198.18.16.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-0000000000000000c"
           },
           {
             "subnetId": "subnet-0000000000000001d",
-            "cidr": "10.0.17.0/24",
+            "cidr": "198.18.17.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000009"
           },
           {
             "subnetId": "subnet-00000000000000012",
-            "cidr": "10.0.18.0/24",
+            "cidr": "198.18.18.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-00000000000000005"
           }
@@ -499,19 +499,19 @@
         "subnets": [
           {
             "subnetId": "subnet-0000000000000000d",
-            "cidr": "10.0.19.0/24",
+            "cidr": "198.18.19.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000008"
           },
           {
             "subnetId": "subnet-00000000000000002",
-            "cidr": "10.0.20.0/24",
+            "cidr": "198.18.20.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-0000000000000000a"
           },
           {
             "subnetId": "subnet-00000000000000008",
-            "cidr": "10.0.21.0/24",
+            "cidr": "198.18.21.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-00000000000000006"
           }
@@ -523,19 +523,19 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000007",
-            "cidr": "10.0.0.0/24",
+            "cidr": "198.18.0.0/24",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000003"
           },
           {
             "subnetId": "subnet-00000000000000011",
-            "cidr": "10.0.1.0/24",
+            "cidr": "198.18.1.0/24",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-0000000000000001e"
           },
           {
             "subnetId": "subnet-00000000000000009",
-            "cidr": "10.0.2.0/24",
+            "cidr": "198.18.2.0/24",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-00000000000000010"
           }
@@ -547,19 +547,19 @@
         "subnets": [
           {
             "subnetId": "subnet-00000000000000018",
-            "cidr": "10.0.4.0/22",
+            "cidr": "198.18.4.0/22",
             "availabilityZone": "us-east-1a",
             "routeTableId": "rtb-00000000000000002"
           },
           {
             "subnetId": "subnet-00000000000000014",
-            "cidr": "10.0.8.0/22",
+            "cidr": "198.18.8.0/22",
             "availabilityZone": "us-east-1b",
             "routeTableId": "rtb-00000000000000011"
           },
           {
             "subnetId": "subnet-00000000000000006",
-            "cidr": "10.0.12.0/22",
+            "cidr": "198.18.12.0/22",
             "availabilityZone": "us-east-1c",
             "routeTableId": "rtb-00000000000000007"
           }

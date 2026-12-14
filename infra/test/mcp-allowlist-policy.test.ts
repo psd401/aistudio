@@ -58,7 +58,7 @@ describe('mcp-allowlist blockedPatterns (REV-COR-487)', () => {
     expect(isBlocked('https://sheets.googleapis.com/v4/spreadsheets', allowlist.blockedPatterns)).toBe(
       false
     );
-    expect(isBlocked('https://mcp.psd401.net', allowlist.blockedPatterns)).toBe(false);
+    expect(isBlocked('https://mcp.example.net', allowlist.blockedPatterns)).toBe(false);
   });
 
   it('regression: the old *synergysis* pattern missed real Synergy hosts', () => {
