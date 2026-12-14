@@ -31,7 +31,7 @@ test('firstPersonalDataKind finds each kind and short-circuits on clean text', (
   expect(firstPersonalDataKind('reach me at a@b.com')).toBe('email');
   expect(firstPersonalDataKind('ssn 123-45-6789')).toBe('ssn');
   expect(firstPersonalDataKind('call (206) 555-1212 today')).toBe('us-phone');
-  expect(firstPersonalDataKind('student 2123456 enrolled')).toBe('psd-student-id');
+  expect(firstPersonalDataKind('student 2233537 enrolled')).toBe('psd-student-id');
   expect(firstPersonalDataKind('apples 5 oranges 7')).toBeNull();
 });
 
@@ -50,7 +50,7 @@ test.each(CASES.map((entry) => [entry.name, entry]))(
 test('repeated calls do not carry regex lastIndex state between them', () => {
   // A module-level global RegExp reused with .exec/.test would alternate
   // between finding and missing the same match.
-  const text = 'student 2123456 enrolled';
+  const text = 'student 2233537 enrolled';
   for (let i = 0; i < 4; i++) {
     expect(firstPersonalDataKind(text)).toBe('psd-student-id');
   }

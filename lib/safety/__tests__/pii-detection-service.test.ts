@@ -42,7 +42,7 @@ describe("PIIDetectionService", () => {
     });
     const service = new PIIDetectionService({ region: "us-west-2" });
 
-    await expect(service.detectPII("Student ID 2240393")).resolves.toEqual([
+    await expect(service.detectPII("Student ID 2215242")).resolves.toEqual([
       { type: "STUDENT_ID", beginOffset: 11, endOffset: 18, score: 1 },
     ]);
   });

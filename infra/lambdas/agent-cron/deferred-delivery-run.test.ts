@@ -308,7 +308,7 @@ describe('the owner hears about a schedule that keeps failing', () => {
         consecutiveFailures: 1,
         newestErrorMessage: 'Workspace authorization was revoked',
       },
-      consentUrl: 'https://ai.psd401.net/agent-connect?token=abc',
+      consentUrl: 'https://aistudio.example.net/agent-connect?token=abc',
     });
 
     await deliverScheduledResultWithDependencies(
@@ -320,7 +320,7 @@ describe('the owner hears about a schedule that keeps failing', () => {
     expect(recorded.consentRequests).toEqual([{ kind: 'user_account' }]);
     expect(recorded.dms).toHaveLength(1);
     expect(recorded.dms[0]).toContain(
-      '<https://ai.psd401.net/agent-connect?token=abc|Reconnect Google Workspace>',
+      '<https://aistudio.example.net/agent-connect?token=abc|Reconnect Google Workspace>',
     );
   });
 
@@ -448,7 +448,7 @@ describe('the owner hears about a missing or expired PRR token', () => {
         newestErrorMessage:
           '{"status":"needs-auth","kind":"prr","code":"prr_token_rejected"}',
       },
-      consentUrl: 'https://ai.psd401.net/agent-connect-credential?token=abc',
+      consentUrl: 'https://aistudio.example.net/agent-connect-credential?token=abc',
     });
 
     await deliverScheduledResultWithDependencies(
@@ -461,7 +461,7 @@ describe('the owner hears about a missing or expired PRR token', () => {
     ]);
     expect(recorded.dms).toHaveLength(1);
     expect(recorded.dms[0]).toContain(
-      '<https://ai.psd401.net/agent-connect-credential?token=abc|Save your new PRR token>',
+      '<https://aistudio.example.net/agent-connect-credential?token=abc|Save your new PRR token>',
     );
     expect(recorded.dms[0]).toContain('https://prr.psd401.net/agent-access');
   });

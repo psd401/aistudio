@@ -85,7 +85,7 @@ The detection helper applies the existing K-12 type allowlist and confidence flo
 | **Physical Addresses** | "123 Main St" | Amazon Comprehend |
 | **SSN** | Social Security Numbers | Amazon Comprehend |
 | **Dates/Ages** | Birth dates, student ages | Amazon Comprehend |
-| **Student IDs** | "2240393" (7 digits starting with 2) | Custom Pattern |
+| **Student IDs** | "2215242" (7 digits starting with 2) | Custom Pattern |
 | **Custom Identifiers** | Configurable per district | Custom Pattern |
 
 **How Inference and Durable Detection Work:**
@@ -498,7 +498,7 @@ Amazon Comprehend detects standard PII (names, emails, phone numbers), but you m
 export const CUSTOM_PII_PATTERNS: CustomPIIPattern[] = [
   {
     type: 'STUDENT_ID',
-    description: 'PSD401 student numbers - 7 digits starting with 2 (e.g., 2240393)',
+    description: 'PSD401 student numbers - 7 digits starting with 2 (e.g., 2215242)',
     // Read from lib/safety/personal-data-patterns.json — never re-typed (#1886)
     pattern: PSD_STUDENT_ID_PATTERN,
     confidence: 1.0,

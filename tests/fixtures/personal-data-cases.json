@@ -50,7 +50,7 @@
     },
     {
       "name": "a single student number",
-      "text": "row,2240393",
+      "text": "row,2215242",
       "present": ["psd-student-id"],
       "publicFile": ["psd-student-id"]
     },
@@ -62,7 +62,7 @@
     },
     {
       "name": "an eight-digit number is not a student number",
-      "text": "Order 22403931 shipped on Monday.",
+      "text": "Order 22152421 shipped on Monday.",
       "present": [],
       "publicFile": []
     },

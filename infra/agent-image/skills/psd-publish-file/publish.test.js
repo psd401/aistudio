@@ -311,7 +311,7 @@ describe('a public link refused for personal data (#1886)', () => {
         kinds: ['psd-student-id'],
       },
       async () => {
-        const file = write('roster.csv', 'student_id\n2240393\n2187654\n');
+        const file = write('roster.csv', 'student_id\n2215242\n2221923\n');
         const { code, stdout } = await runAsync([
           '--file',
           file,

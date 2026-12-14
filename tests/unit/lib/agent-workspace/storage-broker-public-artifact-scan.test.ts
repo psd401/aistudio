@@ -84,9 +84,9 @@ const STAGING_KEY = `.upload-staging/public/owner/${RESERVATION}`
 
 const ROSTER_CSV = [
   "student_id,last,first,grade",
-  "2240393,Garcia,Maria,7",
-  "2187654,Nguyen,Liam,7",
-  "2203311,Okafor,Ada,8",
+  "2215242,Garcia,Maria,7",
+  "2221923,Nguyen,Liam,7",
+  "2221143,Okafor,Ada,8",
 ].join("\n")
 
 function claimedCsv(body: string) {
@@ -198,7 +198,7 @@ describe("public link contents gate", () => {
     expect(typed.kinds).toEqual(["psd-student-id"])
     // The kinds, never the values: the refusal must not carry the personal
     // data onwards into a log line or a response body.
-    expect(typed.message).not.toContain("2240393")
+    expect(typed.message).not.toContain("2215242")
 
     // Nothing was promoted into the unsigned prefix.
     expect(s3Calls("CopyObjectCommand")).toHaveLength(0)

@@ -25,7 +25,7 @@ import type { CustomPIIPattern } from "@/lib/safety/types";
 export const CUSTOM_PII_PATTERNS: CustomPIIPattern[] = [
   {
     type: 'STUDENT_ID',
-    description: 'PSD401 student numbers - 7 digits starting with 2 (e.g., 2240393)',
+    description: 'PSD401 student numbers - 7 digits starting with 2 (e.g., 2215242)',
     // Matches: 2000000-2999999 (7 digits starting with 2). Word boundaries
     // prevent matching within larger numbers.
     //

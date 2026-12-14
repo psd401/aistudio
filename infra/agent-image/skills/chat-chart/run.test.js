@@ -48,7 +48,7 @@ test('auto never selects quickchart, whatever the data looks like', () => {
     'reach me at a@b.com',
     'ssn 123-45-6789',
     'call (206) 555-1212 today',
-    'student 2123456 enrolled',
+    'student 2233537 enrolled',
   ];
   for (const data of samples) {
     assert.strictEqual(chooseEngine({}, data).engine, 'local', `data: "${data}"`);
@@ -82,7 +82,7 @@ test('each PII pattern refuses an explicit --engine quickchart (REV-INFRA-002)',
     email: 'reach me at a@b.com',
     ssn: 'ssn 123-45-6789',
     'us-phone': 'call (206) 555-1212 today',
-    'psd-student-id': 'student 2123456 enrolled',
+    'psd-student-id': 'student 2233537 enrolled',
   };
   for (const [label, data] of Object.entries(samples)) {
     assert.strictEqual(
@@ -124,7 +124,7 @@ test('JSON-escaped PII cannot slip past the quickchart gate', () => {
   const result = runCli([
     '--engine', 'quickchart',
     '--type', 'bar',
-    '--data-json', '[{"label":"jsmith\\u0040psd401.net","value":3},{"label":"sid \\u0032123456","value":4}]',
+    '--data-json', '[{"label":"jsmith\\u0040psd401.net","value":3},{"label":"sid \\u0032233537","value":4}]',
   ]);
   assert.strictEqual(result.status, 3, result.stderr);
   assert.match(result.stderr, /email|psd-student-id/);
@@ -414,7 +414,7 @@ test('#2034: a chart whose data matches a personal-data pattern goes private wit
       // "Student 1000123", which that pattern does not match; the test only
       // passed because bun < 1.4 reported async node:test bodies as passed
       // without waiting for them.
-      '--data-json', '[{"label":"Student 2000123","value":3}]',
+      '--data-json', '[{"label":"Student 2215242","value":3}]',
     ]),
     ...ctx,
   }));
@@ -429,7 +429,7 @@ test('#2034: a chart whose data matches a personal-data pattern goes private wit
 
 test('#2034: privateDeliveryReason names --sensitive, a pattern, or nothing', () => {
   assert.strictEqual(privateDeliveryReason({ '--sensitive': true }, 'apples 5'), '--sensitive');
-  assert.match(String(privateDeliveryReason({}, 'student 2123456 enrolled')), /psd-student-id/);
+  assert.match(String(privateDeliveryReason({}, 'student 2233537 enrolled')), /psd-student-id/);
   assert.strictEqual(privateDeliveryReason({}, 'Asian 71.4, White 66.3'), null);
 });
 

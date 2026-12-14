@@ -24,7 +24,7 @@
     {
       "kind": "psd-student-id",
       "source": "\\b2\\d{6}\\b",
-      "description": "PSD student numbers: 7 digits starting with 2 (e.g. 2240393)"
+      "description": "PSD student numbers: 7 digits starting with 2 (e.g. 2215242)"
     },
     {
       "kind": "ssn",
