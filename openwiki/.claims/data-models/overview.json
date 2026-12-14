@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e8348f4838700b4d2d2f2e31fb451232675b875b0b9420115ffbac92f1a2a194",
+  "pageVersion": "sha256:8ecb6558ff9eb15a27da728544a10ffcd540b9ff284dcaf5900c0b45f725955f",
   "claims": [
     {
       "id": "claim_bd3768a759704b7f8604a3f3af5c9761",
@@ -196,11 +196,11 @@
     },
     {
       "id": "claim_f74459cbc7c44be7bc34998abacd8cda",
-      "statement": "In CI, migrations numbered below 116 are replayed with ON_ERROR_STOP=0 as a historical bootstrap, while migrations from 116 onward run with ON_ERROR_STOP=1 as strict PR gates.",
+      "statement": "In the unified-content-integration CI job (run on pull requests to main and dev against a pgvector PostgreSQL service), migrations numbered below 116 from the migrations.json manifest are replayed with ON_ERROR_STOP=0 as a historical bootstrap, while migrations numbered 116 and onward run with ON_ERROR_STOP=1 so a failing strict migration fails the PR.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:dad0049660ee5e96d4516042731f6700b608a34af3965f31f7f2afebc32df720"
+          "resource": "repo://.github/workflows/ci.yml#L440-L495",
+          "version": "repo-lines-v1:sha256:583fcee5ef8b7b69c5a439463bbaff2faeacae9608e28bc8f2e49a5892295596:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMWUwN2MzN2ZkMjdkZjQ5Y2Q2MzZkNWQyOWQ1NDM2MzA5ODQ5NDFhMDU2NTY4YzEwZGExZTljZTE0NDhjNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNzM2ZTY2NjRjZGUzMDE0ZTNhZWMyYzAwOWFhMGI5Y2Y4NTdiNjdiODkwNDkzZmQ2YzIxMzkyZmI3NjhkZGYifQ"
         }
       ]
     },
@@ -217,6 +217,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

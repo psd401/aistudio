@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:91612e6e17a6f30567d505061049026acb560b31aad3f7a74f4ba0f1a9e4757e",
+  "pageVersion": "sha256:ce44b7cdee4027722f7ee11b82bf6e3e0438b1fd5ca26eae341ab39f8bd8a23f",
   "claims": [
     {
       "id": "claim_e12f4fec8501456ebe0fdd725b51d335",
@@ -234,7 +234,7 @@
       "evidence": [
         {
           "resource": "repo://infra/lib/agent-platform-stack.ts",
-          "version": "repo-file-v1:sha256:88c220b43e2c74d7abcd4de743ce02ac2f99b2087a443acf232eef648e7e8278"
+          "version": "repo-file-v1:sha256:04a3488bb78aa4d3cf14e72381a17671f1d3aabfa8008bc6ae61dba59dbd928d"
         }
       ]
     },
@@ -256,17 +256,39 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         },
         {
           "resource": "repo://tests/smoke/agent-schedule-failure-streak.smoke.ts",
           "version": "repo-file-v1:sha256:e369345cf4be0604dd39c2c590aca1aafbd149d699fa5fe07292340ce499643b"
         }
       ]
+    },
+    {
+      "id": "claim_3d91c567676244cba51caaa5b2475ca6",
+      "statement": "package.json defines the scripts test:smoke:schedule-failure-streak and test:smoke:schedule-failing-marker, which run the two real-PostgreSQL smoke tests for the streak aggregate and the failing marker, and CI runs both as steps.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L541-L549",
+          "version": "repo-lines-v1:sha256:b6c4d2519a448cd1cf8408491aaa0623e372751b940f5c7e358f0f68d152c7a2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJjYTU5NTY4MzY5MzQ2OGE4NWM2NGY0YWE3MTEzYjUwNzczYjkzZTQ5YjJiNGJmZDdiMDIxMzUwZmQxMTQzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODg1MjQ0NmZjNDk4NTdmMzg1MWY4Y2U5YjkyYjNmOTIwZTU0YTdmNDdiNDhiMTUyMGJiZGRmZTA3MGY2Mzk1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTc2ZjUzOTZmMWFhNTk2ZDJlMjZmNzMzNzBhOWZkOWRjNTYzZjgyNzQ4ZmY4ZTNmNDRiODVmMDkzMTljMWU0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYxYTRhYjBkMDgzNzNjNjQ1ZWY2NDY3NDllZTJkZTFhOWJhNDA1ZWNhOTBmNjUzZDI3ZmMzY2FiM2FjNzM0NSJ9"
+        },
+        {
+          "resource": "repo://package.json#L9-L10",
+          "version": "repo-lines-v1:sha256:884d7233c477ae9efb0500fb5da127c441235ab605d48ad9e8f5379a8d5c0c4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBmYmI2MWE2MjQ2Zjc0ODk5YTQ2ZWE2ZDhlMzY2ZDZlODJkNTFhYTk5NmJhMmFkZTU4OGQwMGFiMTA2ZDU2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzZiMjNjOGU1YTA0NWNjMWZlNjk2MjNhN2FmM2RjNTlhMzY3NmU2OWUwYzRkYTFkZDYyMjJjOTE4NzkzZTRlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzNlMGM1ZTdiNGMyOTIxMjdkMGQyZTEwMTc0Mzk4NTgwMWMyZGM4ZDQzYWJmOGJiZDIwYTM2YmNlYWM0MjIxZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTU3NWVlOTE0ZTYyODgxMTI0NzAzMDU1NWUyMDg0MjY3OTA5M2ExYzk1MDFiOGUxYTMzZTk0MDEwOGY1YTI5OSJ9"
+        },
+        {
+          "resource": "repo://tests/smoke/agent-schedule-failing-marker.smoke.ts",
+          "version": "repo-file-v1:sha256:508a1a0e072a99e6320d174fdf555d909b573404583ee31903c4b80d7c9642d3"
+        },
+        {
+          "resource": "repo://tests/smoke/agent-schedule-failure-streak.smoke.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:7977c48d5dd95f2ddc992e856db5b1b9a72d75cfccdce62f5aed5efd29aabd58:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YzdjY2UwYTcwYjM0ZWZhM2FlMzgwZWExMjA2ZTRmZjAwMzNmZjJmNzZlN2M2ZGZlNGNlM2Y3ZGNkMDg2MjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkYzYwNTQ1ODFlYWU4NmE1ZWUzYjZhNmYzZTU5ODE0ZmI5ZTAzNjk5ZjdlMDZkMmQ5ZDllYWZlZTIwZTc0M2QifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

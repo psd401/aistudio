@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ae47687a97872e9b381f2e0752209017b35fcb44ca11c5d05e2afda5193ef412",
+  "pageVersion": "sha256:83237060c4fc1c63ea24da12fc6b83b302070d4b1aa4c9e2dc92514196a344b6",
   "claims": [
     {
       "id": "claim_942a8b5714db4832a3dc249d69793fa0",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://infra/lib/constructs/ecs-service.ts",
-          "version": "repo-file-v1:sha256:1aaded8decc79da70df74fb14f288423d215ac5e13f9586f9b964b81e7ad554b"
+          "version": "repo-file-v1:sha256:f2908c5b17f875a4b7b34925b59496389326c76b8cb8a284fcbadd950cf88e82"
         },
         {
           "resource": "repo://lib/streaming/sse-keep-alive.ts",
@@ -239,10 +239,24 @@
           "version": "repo-file-v1:sha256:fe05a9b04649b28c8a1e5a9d4aa7783321e60a4657ec9d3ca9a54706081b8ef7"
         }
       ]
+    },
+    {
+      "id": "claim_187308966092497bbe497d24d83a47a2",
+      "statement": "The streaming test scripts are split by suite: `test:streaming` runs jest over lib/streaming/__tests__ excluding the contracts directory, and `test:streaming:contract` runs only lib/streaming/__tests__/contracts with a 60s test timeout; `preflight:ai-sdk-upgrade` chains the contract suite, the streaming suite, and typecheck.",
+      "evidence": [
+        {
+          "resource": "repo://lib/streaming/__tests__/contracts/vercel-ai-sdk.contract.test.ts",
+          "version": "repo-file-v1:sha256:3630dbe2de95c190058b36c09f883f06d0960c3b2de659353b85b68f5d37f112"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

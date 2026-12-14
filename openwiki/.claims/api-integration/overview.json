@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8e05fae3988f3607d8d5411435b9a2882bce5a8fb718b52eb3f8efc039c6491e",
+  "pageVersion": "sha256:a025233a7b16040e0208961f5644caecc354f5abffaaa9956473e16e17974973",
   "claims": [
     {
       "id": "claim_15cb62c36739492f87a483c1853f5799",
@@ -319,10 +319,28 @@
           "version": "repo-file-v1:sha256:7a881c998cefb5346efbc846ee56c1467d74b19045fdeb008710d72d60971e8d"
         }
       ]
+    },
+    {
+      "id": "claim_e0d1663ae363489e87c489242aee758f",
+      "statement": "The tool-endpoint portion of the OpenAPI spec is generated from the tool catalog manifest into docs/API/v1/generated/tool-catalog.openapi.json; the openapi:check script fails when the committed file drifts from the manifest, and CI runs it, while the hand-written openapi.yaml and context-graph.md are not covered by that check.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L95-L98",
+          "version": "repo-lines-v1:sha256:ecf45ca163d864d1423fd3fd4115eecc22272a4abdc19788c95af49289c45164:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWM4NGNmNDljNWMwNWVmODY2ZmY0ZGQ4Njk4ZmI4Y2VjZTYxMzIzODk1YmMwMTA4MTJiYWE0MTVmYjllNWY5NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzZjOWM4ZDFlM2RmYzljYWRjYmUyOWMwY2VkYzdkOTVjYTdmNmI3MGY5ZTI0Njk5YWVlYWU5ZTRjZjcxMjAwMSJ9"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+        },
+        {
+          "resource": "repo://scripts/openapi/generate-from-catalog.ts",
+          "version": "repo-file-v1:sha256:60c10b86010a6a14c29019477d04497b93c6505a1e48f807dd13ee171ead5f07"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

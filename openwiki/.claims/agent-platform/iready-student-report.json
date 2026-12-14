@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ce516e922a11605385adcbcd70307f164f58c954c0bdf9aa327ccb1baac83fff",
+  "pageVersion": "sha256:cca6bd0c112646d7a3f3a7ea9f5a071945b1af31a48d89c5c7166139f6ecaac9",
   "claims": [
     {
       "id": "claim_3cdcbff98eb2490780d057b85780222c",
@@ -198,7 +198,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:dad0049660ee5e96d4516042731f6700b608a34af3965f31f7f2afebc32df720"
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
         }
       ]
     },
@@ -215,6 +215,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

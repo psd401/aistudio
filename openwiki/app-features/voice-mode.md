@@ -4,7 +4,7 @@ title: "Voice Mode"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -68,7 +68,7 @@ sources:
     resource: repo://tests/e2e/voice-mode.spec.ts
   - id: openwiki-source-1cde5f6819eea308b60444de
     resource: repo://voice-server.js
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 
@@ -102,7 +102,7 @@ This page covers four layers:
 
 ## Runtime topology
 
-Production runs `node voice-server.js` as the container command. In the `Dockerfile` and `Dockerfile.graviton` runner stages, `voice-server.js` is copied to `/app` and set as `CMD`, next to the Next.js standalone output and the two pre-built WebSocket bundles. In development, `Dockerfile.dev` runs `bun run server.ts` instead, and `bun run dev:voice` runs the same `server.ts` against `next dev`. The repository's `docker-compose.yml` contains no voice-specific settings, so port and environment wiring for voice comes from the Dockerfiles and the deploy configuration, not from compose.
+Production runs `node voice-server.js` as the container command. In the `Dockerfile` and `Dockerfile.graviton` runner stages, `voice-server.js` is copied to `/app` and set as `CMD`, next to the Next.js standalone output and the two pre-built WebSocket bundles. The builder stage creates those bundles in one `RUN` step with `node scripts/build-voice-ws-handler.mjs` and `node scripts/build-collab-ws-handler.mjs`, then asserts that both files exist. In development, `Dockerfile.dev` runs `bun run server.ts` instead. The `dev:voice` package script (`package.json`) runs the same `server.ts` with a local `DATABASE_URL`, `DB_SSL=false`, and `IS_LOCAL_DEV=true`, so it uses the development path rather than `voice-server.js`. The repository's `docker-compose.yml` contains no voice-specific settings, so port and environment wiring for voice comes from the Dockerfiles and the deploy configuration, not from compose.
 
 ### voice-server.js
 
@@ -115,7 +115,7 @@ Production runs `node voice-server.js` as the container command. In the `Dockerf
 
 The transport is therefore a standard WebSocket upgrade over the same HTTP port as the app. Nothing in the voice path uses Server-Sent Events.
 
-The voice handler is loaded from `./ws-handler-bundle.cjs`. That file is produced by `scripts/build-voice-ws-handler.mjs`, which uses esbuild to bundle `lib/voice/ws-handler.ts` into CommonJS. The script fails the build if the bundle has any runtime external import other than Node built-ins, `bufferutil`, and `utf-8-validate`. Because the bundle is self-contained, the `@/lib/logger` and other application imports used by `ws-handler.ts` are compiled into it.
+The voice handler is loaded from `./ws-handler-bundle.cjs`. That file is produced by `scripts/build-voice-ws-handler.mjs`, which is also exposed as the `build:voice-ws-handler` package script and is invoked directly by the Dockerfiles. The script uses esbuild to bundle `lib/voice/ws-handler.ts` into CommonJS. The script fails the build if the bundle has any runtime external import other than Node built-ins, `bufferutil`, and `utf-8-validate`. Because the bundle is self-contained, the `@/lib/logger` and other application imports used by `ws-handler.ts` are compiled into it.
 
 Failure behavior is deliberately soft:
 
@@ -374,7 +374,7 @@ Environment variables that affect voice:
 Focused coverage lives in `lib/voice/__tests__/`:
 
 - `ws-handler.test.ts` covers authentication and authorization, close codes, and the setup failure path.
-- `gemini-live-provider.test.ts` covers configuration sanitization, including voice name truncation.
+- `gemini-live-provider.test.ts` covers configuration sanitization, including voice name and system instruction truncation.
 - `availability.test.ts` covers the four ordered checks.
 - `transcript-service.test.ts` covers persistence and guardrail behavior.
 - `provider-factory.test.ts`, `types.test.ts`, `voice-instruction-builder.test.ts`, and `voice-settings.test.ts` cover the smaller units.

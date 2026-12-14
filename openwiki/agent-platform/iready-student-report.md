@@ -26,7 +26,7 @@ openwiki:
     - bun test infra/agent-image/skills/psd-iready-report/build.test.js
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -48,7 +48,7 @@ sources:
     resource: repo://infra/agent-image/skills/psd-publish-file/publish.js
   - id: openwiki-source-3e864b1bfcce4e488145bee1
     resource: repo://infra/agent-image/test_eval_runner.py
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Fall i-Ready Student Report
@@ -110,7 +110,7 @@ Every warehouse value is passed through `esc()` before it is written into HTML, 
 
 ## Invariants
 
-- **Private delivery only.** `SKILL.md` says never to use `--to public`, never paste scores into a shared space, and never place the data in a schedule, memory, or another person's chat. The skill calls `publish.js` with no `--to` flag. Per `infra/agent-image/skills/psd-publish-file/publish.js`, `drive` is the default destination: the file is created in the agent's own Drive and shared with the caller alone as a writer. The public destination is an unsigned, public-by-link S3 object. It is refused unless `--public-confirmed` is also passed, and the gate in `infra/agent-image/skills/_shared/delivery-choice.js` returns `public_needs_confirmation` with nothing uploaded. A student record must not use that path. The delivery mechanics are documented in [Private File Delivery to Drive](overview.md#private-file-delivery-to-drive-1885).
+- **Private delivery only.** `SKILL.md` says never to use `--to public`, never paste scores into a shared space, and never place the data in a schedule, memory, or another person's chat. The skill calls `publish.js` with no `--to` flag. Per `infra/agent-image/skills/psd-publish-file/publish.js`, `drive` is the default destination: the file is created in the agent's own Drive and shared with the caller alone as a writer. The public destination is an unsigned, public-by-link S3 object. It is refused unless `--public-confirmed` is also passed, and the gate in `infra/agent-image/skills/_shared/delivery-choice.js` fails with the `public_needs_confirmation` code, and nothing is uploaded. A student record must not use that path. The delivery mechanics are documented in [Private File Delivery to Drive](overview.md#private-file-delivery-to-drive-1885).
 - **No substitution.** See the refusal rules above; the skill never silently changes year or window.
 - **Refusal before render.** A data file with neither subject never produces an HTML file, so the print and publish steps are never reached with an empty report.
 
@@ -118,7 +118,7 @@ Every warehouse value is passed through `esc()` before it is written into HTML, 
 
 Focused checks:
 
-- `bun test infra/agent-image/skills/psd-iready-report/build.test.js`, run from the repository root. The file's own header uses this form, and CI runs the same file in the Bun agent-image skill list in `.github/workflows/ci.yml`. The `build.test.js` suites are:
+- `bun test infra/agent-image/skills/psd-iready-report/build.test.js`, run from the repository root. The file's own header uses this form. In CI, `.github/workflows/ci.yml` runs the file in the `test` job's "Run remaining agent-image skill tests (Bun)" step, which lists it in `test_files` and runs `bun test` on it in its own Bun process. It is not part of the root `bun run test:ci` Jest run. The `build.test.js` suites are:
   - `expandLevel` covers the truncated level labels and pass-through values.
   - `subRows` covers domain ordering, the `Level` label, and `met_standard` variants.
   - `renderReport` covers both subjects with expanded levels and the FERPA footer, a missing subject that renders a notice, and HTML escaping of warehouse values.

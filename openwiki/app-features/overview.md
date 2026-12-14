@@ -1,8 +1,8 @@
 ---
 type: Feature Overview
-title: Core Application Features
-description: Multi-model AI chat with automatic routing, no-code assistant builder, agent-native content workspace with artifact data bridge, and knowledge repositories for K-12 education platform.
-tags: [features, nexus, atrium, assistants, knowledge]
+title: Application Features Overview
+description: Map of the user-facing feature systems (Nexus Chat, Assistant Architect, Atrium, Knowledge Repositories, Model Compare, and repository MCP tools) to their owning code, capability gates, and child pages in the K-12 education platform.
+tags: [features, nexus, atrium, assistants, knowledge, repositories, mcp, authorization]
 openwiki:
   roles: [architecture, domain]
   source_paths:
@@ -310,12 +310,16 @@ openwiki:
     - tests/e2e/nexus-workspace-artifact-tier-floor.spec.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-565ddd45ff45cb7f4360e2e3
     resource: repo://components/atrium/ArtifactSandbox.tsx
   - id: openwiki-source-876e66cd058ba83b16f78f48
     resource: repo://docs/architecture/capabilities-and-scopes.md
+  - id: openwiki-source-10282466a789726e061d8823
+    resource: repo://lib/api-keys/key-service.ts
+  - id: openwiki-source-064ac5303bbcbc7fab2557fd
+    resource: repo://lib/api/auth-middleware.ts
   - id: openwiki-source-465dbed6026cf292bc4b2eff
     resource: repo://lib/assistant-architect/execution-coordinator.ts
   - id: openwiki-source-d81b43dd438776caa0abe5a4
@@ -330,6 +334,10 @@ sources:
     resource: repo://lib/content/content-service.ts
   - id: openwiki-source-9dc2e62fcbb09a639218d86d
     resource: repo://lib/content/grant-targets.ts
+  - id: openwiki-source-5d96505c8867e436bb363b30
+    resource: repo://lib/content/publish-service.ts
+  - id: openwiki-source-548399ea4d0dc92a652adfa2
+    resource: repo://lib/content/reader-links.ts
   - id: openwiki-source-464ff1b62e21a21982ce3e28
     resource: repo://lib/content/types.ts
   - id: openwiki-source-da23a054d83110eec3b15c67
@@ -354,7 +362,7 @@ sources:
     resource: repo://lib/repositories/readiness-service.ts
   - id: openwiki-source-4d4e1e83afa581e25f836874
     resource: repo://lib/tools/catalog/manifest.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Core Application Features
@@ -365,8 +373,8 @@ AI Studio provides five major feature areas for K-12 educators and students, all
 
 Feature access is decided by separate systems. Keep them separate when you add a check:
 
-- **Capabilities gate UI features for a signed-in person.** A route, layout, server action, or internal API calls `hasCapabilityAccess(identifier)`. Identifiers are code-managed in `lib/capabilities/manifest.ts`; the sections below name the capability that gates each feature (`assistant-architect`, `model-compare`, `knowledge-repositories`, `atrium-content`).
-- **Scopes gate programmatic calls made with an API key or OAuth token.** `requireScope(auth, scope)` in `lib/api/auth-middleware.ts` checks them for `/api/v1/` and MCP calls. Session callers pass every scope check.
+- **Capabilities gate UI features for a signed-in person.** A route, layout, or server action calls `hasCapabilityAccess(identifier)`. Identifiers are code-managed in `lib/capabilities/manifest.ts`; the sections below name the capability that gates each feature (`assistant-architect`, `model-compare`, `knowledge-repositories`, `atrium-content`). The one API-side exception is the repository MCP write handler, which re-checks `knowledge-repositories` as described in [Repository MCP Tools](#repository-mcp-tools-1266-1907).
+- **Scopes gate programmatic calls made with an API key or OAuth token.** `requireScope(auth, scope)` in `lib/api/auth-middleware.ts` checks them for `/api/v1/` and MCP calls. Session callers do not bypass it: their `auth.scopes` are derived from their roles by `getScopesForRoles()`, and `hasScope()` in `lib/api-keys/key-service.ts` matches them.
 - **Resource grants restrict individual instances** such as a model, an Assistant Architect assistant, or an agent skill. Atrium content visibility grants are a separate per-object list (see [Visibility & Grant Management](#visibility--grant-management-1763)).
 
 A scope never replaces a capability. The Knowledge Repository MCP write tools need `repositories:create` or `repositories:write` in the token and also re-check the live `knowledge-repositories` capability, because token scopes come from the OAuth grant rather than the holder's roles. The full split and its anti-patterns are in `docs/architecture/capabilities-and-scopes.md`.
@@ -458,7 +466,7 @@ With `NEXUS_ROUTER_MODE` set to `off`, a deleted fallback still throws `The fall
 
 **Answer-less Turns (#1899)**: A turn that ends with reasoning, files, or tool calls but no written text gets an explicit notice rather than a blank bubble, and that notice is persisted so it survives a reload. A turn that produced a chart or a generated document is exempt, because that output is the answer. The classification rules, the persistence branches, and the sanitized stream-error text are documented in **[architecture/streaming.md](../architecture/streaming.md#answer-less-turns-and-error-notices-1899)**. Generated files are described in **[generated-documents.md](generated-documents.md)**.
 
-**Critical**: Read `/docs/features/nexus-conversation-architecture.md` before modifying any conversation code. This system has broken multiple times—follow documented patterns exactly.
+**Required reading (AGENTS.md critical rule 6)**: Read `docs/features/nexus-conversation-architecture.md` before modifying any conversation code. This system has broken multiple times—follow the documented patterns exactly.
 
 #### Repository Readiness Gate
 
@@ -1434,21 +1442,18 @@ All surfaces are clients of the content API—there is no UI-only creation path.
 
 **Source**: `/lib/content/reader-links.ts`
 
-Content links resolve based on the conjunction of Level and Live:
+Links handed to callers come from two builders:
 
-- **Live + Public** → `/p/{slug}` (public reader, anonymous access)
-- **Live + Internal/Private** → `/c/{slug}` (intranet reader, authenticated)
-- **Draft** → `/atrium/{id}/view` or `/edit` (authoring surface, requires `canView`, renders head version)
+- **`contentSurfaceLink()`** keys off the object's `status`. A `published` object gets the internal reader link `/c/{slug}`. Any other status (draft or archived) gets the authoring surface: `/atrium/{id}/view` for artifacts and `/atrium/{id}/edit` for documents. The authoring surface is gated only on `canView`, so an owner can reach unpublished content.
+- **`derivedReaderUrl()`** in `/lib/content/publish-service.ts` is used for publish results and live rows. For the `intranet` live row and the legacy `public_web` alias it returns `/p/{slug}` when the object's Level is `public`, and `/c/{slug}` otherwise. Connector destinations (`schoology`, `google`) and `okf` have no slug-addressable reader, so they return no reader URL.
 
-**Derivation**: The public address is derived from Level + Live, not from a separate publication destination. An object has exactly one live publication row (`destination = 'intranet'`), and the `/p/{slug}` route gates on `visibility_level = 'public'` AND a live row.
+**Derivation**: The public address is derived from Level + Live, not from a separate publication destination. The `/p/{slug}` address resolves only for a `public` Level with a live publication row.
 
 **Exceptions**:
-- Objects with `status = 'published'` but no live surface row (e.g., only an OKF export bundle) still get `/c/{slug}` — the known mismatch case
+- Objects with `status = 'published'` but no live surface row (e.g., only an OKF export bundle) still get `/c/{slug}` from `contentSurfaceLink()`. The `/c/[slug]` page redirects a viewer of an unpublished object to the authoring surface, so the link still resolves for anyone who can view it.
 - Connector destinations (`schoology`, `google`) have no reader URL — they push copies to external systems
 
-The `contentSurfaceLink()` function handles this routing automatically. This fix resolved dead links for unpublished content (e.g., psd-morning-brief artifacts that are never published) where the reader link would 404 for both recipients and owners.
-
-**Key Source**: `derivedReaderUrl()` in `/lib/content/publish-service.ts` returns `/p/{slug}` for public objects, `/c/{slug}` otherwise — relayed verbatim to prevent dead links.
+This routing keeps dead links out of API and skill responses for unpublished content (e.g., psd-morning-brief artifacts that are never published), where a `/c/` link would 404 for both recipients and owners.
 
 ### Content Body Transit Encoding
 
@@ -1492,8 +1497,8 @@ The `contentSurfaceLink()` function handles this routing automatically. This fix
 The four levels are the `VisibilityLevel` type in `lib/content/types.ts`.
 
 **Reader URLs are derived from Level + Live**:
-- **Draft** → `/c/{slug}` (authoring surface, requires authentication)
-- **Live** → `/c/{slug}` for Internal/Private, `/p/{slug}` for Public
+- **Draft or archived** → the authoring surface (`/atrium/{id}/view` or `/edit`), which requires `canView`
+- **Live** → `/c/{slug}` for Internal/Private, `/p/{slug}` for Public (publish results from `derivedReaderUrl()`)
 - The public address `/p/{slug}` resolves only when object is **Public AND Live**
 
 **Publishing does NOT change audience** — it only pins a version, makes content live and discoverable, and adds it to retrieval. The Level decides who can open it. This removes the previous "Widen who can see this?" prompt which was false and destructive.
@@ -2430,8 +2435,7 @@ When canonical registration throws, `shadowWriteCanonical` marks the item `faile
 - `tests/unit/lib/repositories/readiness-legacy-exemption.test.ts` — `legacy keyword-searchable readiness exemption`: the gate blocks a legacy-only repository without the exemption and passes it with one; a processing repository is never exempted even if listed; a non-exempted failed repository still blocks; the selector SQL carries the narrowing predicates; empty or invalid id lists issue no query.
 - `tests/unit/lib/repositories/repository-catalog-service.test.ts` — a targeted search computes the exemption from accessible ids only and passes it to the gate.
 - `infra/agent-image/skills/psd-aistudio/run.test.js` — skill command mapping for `repositories-create` and `repositories-add-item`, plus `--file` handling.
-<!-- openwiki: broken internal link [../quickstart.md#backlog] heading anchor "backlog" does not exist in "../quickstart.md". Fix the href or restore the target, then delete this comment. -->
-- Agent behavior evals: `repository-create`, `repository-add-item`, and `repository-add-item-existing` are registered in `infra/agent-image/eval/suites/regression.yaml`. `infra/agent-image/test_eval_runner.py` requires the existing-repository case to be a negative check, so the agent must not call `repositories_create` when it should file into an existing repository. Rationale: `docs/learnings/testing/2026-10-15-negative-eval-must-assert-tool-call-not-prose.md`. The eval harness itself is in the [backlog](../quickstart.md#backlog).
+- Agent behavior evals: `repository-create`, `repository-add-item`, and `repository-add-item-existing` are registered in `infra/agent-image/eval/suites/regression.yaml`. `infra/agent-image/test_eval_runner.py` requires the existing-repository case to be a negative check, so the agent must not call `repositories_create` when it should file into an existing repository. Rationale: `docs/learnings/testing/2026-10-15-negative-eval-must-assert-tool-call-not-prose.md`. The agent-side commands are described in the [Agent Platform overview](../agent-platform/overview.md).
 
 **Validation** (quiet by default, failures keep full diagnostics):
 - `bunx jest --silent tests/unit/lib/mcp/repository-write-tools.test.ts tests/unit/lib/repositories/repository-write-service-shadow-write.test.ts tests/unit/lib/repositories/readiness-legacy-exemption.test.ts tests/unit/lib/repositories/repository-catalog-service.test.ts`
@@ -2499,3 +2503,7 @@ Atrium
 - **[architecture/overview.md](../architecture/overview.md)** — Overall system architecture
 - **[agent-platform/overview.md](../agent-platform/overview.md)** — Agent skills and MCP integration
 - **[api-integration/overview.md](../api-integration/overview.md)** — External API access to these features
+- **[generated-documents.md](generated-documents.md)** — Nexus generated document files, download states, and attachment permissions
+- **[nexus-data-handling-and-memory-scope.md](nexus-data-handling-and-memory-scope.md)** — What Nexus persists, memory access gates, and retention
+- **[voice-mode.md](voice-mode.md)** — Voice mode runtime, connection lifecycle, and transcript persistence
+- **[architecture/streaming.md](../architecture/streaming.md)** — SSE keep-alive and streaming reliability behind Nexus turns

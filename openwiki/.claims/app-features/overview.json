@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a9edfd50016141a94e2de81f2a3f2ed47ae50dfc41be134f9b9f7db52576307d",
+  "pageVersion": "sha256:5c5322d553c5e717c2e37d7f2e1f6361ff635c42016f6c3c3bbb925260aff337",
   "claims": [
     {
       "id": "claim_ea54f02944364d1286679c38a8b84d32",
@@ -271,10 +271,48 @@
           "version": "repo-lines-v1:sha256:04e9d3ad908ccb02cdc7fc5a6e15cf50cd095cf566f5edd1c2928fe6562271d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDM3YjlmZWJhMDkzOWQ5YzRhM2IxODJkOWFlNTU3YzE0ZjM1NDgwMjE4ZWY3MDUyNTAxYWRkZDgxMTM2MWQwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRkMDMyZjU3YzM3ZTk0NWZkODA4ZjU4M2ZkY2FmNGJlYzljYmE1MGYwM2JhN2I2NjI1ODY5ODU3ZGU0OGEyZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJmZjcyZjM0NDc1NzFmNDA1MzNiYmVlYjIwOWQ3Y2M2NTFhNGVkODFjZjM5OTQwNmFmOTA3N2I4MTNmNmY2NiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_4dd3e763036c42048d952cf208325f5b",
+      "statement": "Session callers do not bypass scope checks: their auth scopes are derived from their roles via getScopesForRoles(), and requireScope matches required scopes through hasScope() with exact, '*', and 'prefix:*' matching.",
+      "evidence": [
+        {
+          "resource": "repo://lib/api-keys/key-service.ts#L486-L500",
+          "version": "repo-lines-v1:sha256:871de8b597aef718bf5f26edea7ca36525b50bce82ee8690a665b8150c800586:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NGU5Zjc0ZGM0YTljOGZiZGQwZjZiNTgxNmVmOTliN2I4Yzk1NzQ2MTkwM2M3N2Y0NGRlZWFhMDI1MDNkZWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4OTYyNGZiMDYxMjhhZGI3MDMzNDlhNWMzNTZkYWU5OWY2ZmUxMjE4ZGEwMDA4Yjg0ZTU4MzhiNTIwM2ZmOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhOTc5NjA3MGQyMTgwZTU0MTRhMzAwNmM2NWQ2ZGYzNWVjMWViZmRkODU5MmNiYjlmYWFiYjQwZThjNDY4MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMWJmMmE1NjhkYmY2MmM0ZTQ4MGNiMTliOGZjM2QxNTNjMzIzMmRjYjc1ZWQ1ZDE5MWIwZGMxODE4YzY3MzIifQ"
+        },
+        {
+          "resource": "repo://lib/api/auth-middleware.ts#L225-L240",
+          "version": "repo-lines-v1:sha256:1f7af7acb2cb3d9b8a5cc3d01fd0fb2b063950ee0f4ce8e63f20b949376e31b9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlNDFkZDIyZTg2ODYxNzdhYTA0YmMxYjdkOTdmMTVjYWQxZTY3NDg0YjM4ZTFjZTUxYjBjZGIxMzI2ZTNhMWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ODViODIzNTMxZjMxM2RmOTE2Mzc2ZDdmZWYwZmIwNjdiNmQ3YWZlNThlZGFhYTNhNGQ2NDE0NzBiZGZmOGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwOThjZTE5NThkMjViODAwOTg5NDA4MGYyMTQwM2IyMjNmNDc3NDE3YWQ4NTVkZDY4YmNhNWM2YmY2Njg3MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YTgxMTYzMmNkODUwNTMyZTVhOGM4OTRlNmQ2MTNkMWRlODZhM2I0NWM1MmM0ODU5ZmQ0ZmQ2ZDAwM2NkNDMifQ"
+        },
+        {
+          "resource": "repo://lib/api/auth-middleware.ts#L303-L320",
+          "version": "repo-lines-v1:sha256:69ded95091a64a99dda1233678946cfd85b8e5c34a0aa42beaf59333c10839ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwMmRhNjc5YzdiMWZmNzFlYzA2NTY3ZTI3ZTBiNjBhMGE2NDg1ZWE0Mjk4NGJmNDI4OTc2Yjc3YzY5ZDAwN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZjE4NTU4NzNiOTFhZmI2MzFkMGNlZDFjMzFiZGEzOTExMTFiN2NiMDQwY2UyMDhiYWQzY2VlNzdhNWY1ZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzY2FiMGM0NjBjODNhOTIzYjk2OWEwZDhlOTUwZWRkMzg5MWNhNjMyMTJhYzc0ZTc3YTY3MTJkODZkYWJhOGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ae52248b6e1437cb4416404a7ee2274",
+      "statement": "contentSurfaceLink() returns the internal /c/{slug} reader link for objects whose status is published and otherwise returns the authoring surface (/atrium/{id}/view for artifacts, /atrium/{id}/edit for documents); the authoring surface is gated only on canView, so owners can reach unpublished content.",
+      "evidence": [
+        {
+          "resource": "repo://lib/content/reader-links.ts#L1-L88",
+          "version": "repo-lines-v1:sha256:826c8f777fcd90bd704a1f5a2b4347f2b0f4338987443eb075cd978171409f6b:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_32514fed24fc43d8b8c07297926dad0f",
+      "statement": "derivedReaderUrl() in publish-service returns /p/{slug} for the intranet live row or legacy public_web row only when the object Level is public, returns /c/{slug} otherwise, and returns no reader URL for connector destinations (schoology, google) and okf.",
+      "evidence": [
+        {
+          "resource": "repo://lib/content/publish-service.ts#L771-L815",
+          "version": "repo-lines-v1:sha256:a484203780ca33a16ed92e563dc0a8b2c00370c48cf3f690aaec31dd7b54afa7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5NzBlZThlMmNhMDc5OGMwNzY0ZDE3Zjc1ODk1N2NlZjU5MTkxYWU4MmExZjFmYWY4ODgzMzQ5NWVmOTM1YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMTY1Y2I1ZGExODljOTQyNzU5YTcwN2Y2ZGE3MThlMWU4Nzc3ZWM5OTAwMWYwOGJhNWY1ZmJjODdmMzNjYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwODdhY2I2ZGZkYjJmMTJkODc5OTUzMGYyNWU5YTg2YThiY2FkZmI3MTZkNTVkZDZhNmMwZTIxNzY1MzVkMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlOWUyOGNmNmI3OTBmNTJlZjhhYWZiZWRiYTRkMWNhZTViYjQ3ZDNlZDcxNWRkZDJkMzFhOWUxOTcxNzUxMDMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

@@ -68,13 +68,15 @@ openwiki:
   validation_commands:
     - bun run typecheck
     - bunx jest --silent lib/ai/__tests__/bedrock-openai.test.ts
-    - bun test lib/streaming/__tests__/sse-keepalive.test.ts
-    - bun test lib/streaming/__tests__/deferred-ui-message-stream.test.ts
+    - bunx jest --silent lib/streaming/__tests__/sse-keepalive.test.ts
+    - bunx jest --silent lib/streaming/__tests__/deferred-ui-message-stream.test.ts
     - bunx jest --silent lib/streaming/__tests__/empty-turn-notice.test.ts lib/streaming/__tests__/stream-error-message.test.ts lib/streaming/__tests__/stream-deadline.test.ts
     - bunx jest --silent lib/streaming/__tests__/client-stream-error.test.ts
+    - bun run test:streaming
+    - bun run test:streaming:contract
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-2f66f0b530b94a15918fdf81
     resource: repo://app/api/assistant-architect/execute/route.ts
@@ -90,6 +92,8 @@ sources:
     resource: repo://components/assistant-ui/thread.tsx
   - id: openwiki-source-a8a90baf626ce349e826ab89
     resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-4db02cab7619b56995bd8965
+    resource: repo://lib/streaming/__tests__/contracts/vercel-ai-sdk.contract.test.ts
   - id: openwiki-source-273e0a3dbb908a7abe64163d
     resource: repo://lib/streaming/__tests__/model-capability-coverage.test.ts
   - id: openwiki-source-af1cf7af0d100be34fccabfb
@@ -110,7 +114,9 @@ sources:
     resource: repo://lib/streaming/stream-error-message.ts
   - id: openwiki-source-ec3d6911f99831bdfd00fda7
     resource: repo://lib/tools/direct-render-tools.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Streaming Architecture
@@ -171,6 +177,25 @@ export function withSseKeepAlive(
 - Backpressure preserved — source only read when consumer has room (`desiredSize > 0`)
 - Timers always released on end-of-stream, error, and consumer cancel
 - Stream after `maxLifetimeMs` is errored (not cleanly closed) so client sees failure
+
+### Chunk Flow Through the Wrapper
+
+```mermaid
+sequenceDiagram
+    participant Source as Model stream
+    participant Wrapper as withSseKeepAlive
+    participant Browser as Browser SSE parser
+    Source->>Wrapper: chunk bytes
+    Wrapper->>Browser: chunk bytes unchanged
+    loop Silent for 15s and consumer has room
+        Wrapper->>Browser: keep-alive comment frame
+    end
+    Browser->>Browser: comment frame goes to onComment and is dropped
+    Source->>Wrapper: end of stream
+    Wrapper->>Browser: close and release timers
+```
+
+Caption: real chunks pass through unchanged, and keep-alive comment frames fill only silent gaps. The parser drops comment frames, so the chunk sequence the AI SDK sees is the same as without the wrapper.
 
 **Call sites**:
 - `lib/streaming/provider-adapters/base-adapter.ts` — UI-message stream responses from the base and OpenAI Responses-API paths (`buildAbortAwareResponse`)
@@ -780,6 +805,11 @@ New routes that stream AI responses should:
 - `tests/e2e/assistant-architect-slow-chain-visible-error.functional.spec.ts` — Prompt chain deferred response
 
 **E2E note**: Uses mocked network responses (not real multi-minute delays). Tests wire format and client behavior.
+
+**Suite scripts** (`package.json`):
+- `bun run test:streaming` runs `jest lib/streaming/__tests__` with `--testPathIgnorePatterns=contracts`, so it excludes the contract suite.
+- `bun run test:streaming:contract` runs `jest lib/streaming/__tests__/contracts --testTimeout=60000`. The contract suite checks the AI SDK's stream behavior (`vercel-ai-sdk.contract.test.ts`).
+- `bun run preflight:ai-sdk-upgrade` chains the contract suite, the streaming suite, and `bun run typecheck`, so run it when the `ai` package version changes.
 
 ### Silent Failure Pattern
 

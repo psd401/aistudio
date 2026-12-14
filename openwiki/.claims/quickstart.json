@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7cec2d4b9c0b940621cfc2bb8002555f16d12075b9ab96203561c1d5519109b1",
+  "pageVersion": "sha256:2fae02adbfd47af81d08908deb5a6906074b9be1cef36b806bffcfe999d5fcc8",
   "claims": [
     {
       "id": "claim_500ac5e661244bca95375d78a963672d",
@@ -21,12 +21,12 @@
       "statement": "The application is built on Next.js 16 App Router with React 19, the Vercel AI SDK v6 (`ai`), Drizzle ORM, and NextAuth v5, and the repository uses Bun as its package manager (`packageManager` is `bun@1.4.5`).",
       "evidence": [
         {
-          "resource": "repo://package.json#L1-L4",
-          "version": "repo-lines-v1:sha256:ba7d57539bc15ae15f7f0f1b8c9b2264718711eeffdf5a8dde7e69411657ba55:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDBmYTZiN2M3YWRjMTFjZTA5OGE0YTljZjc1MmViZDg1ZGQzZTU4YWMwZjhlODA0ZDkzMjljYWY5YjRhYmZlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZkNDU2MjQ4MTY5M2QyNTQxN2NmYWVjNDI2MDgyZTMwNDcyMzZkZmRjZDQ0NzM3ODk1NTM5ZmUxNjRjNzNjZiJ9"
+          "resource": "repo://package.json#L1-L5",
+          "version": "repo-lines-v1:sha256:8e4381d9dd906e367ad02fea1afa065476ddba4b1cfe4ef3e1eec33e8f5b183e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZmYjA4ZmRhMWFjYjk1N2I2MTE2YmQzNzgxMWExZmU0MWEwMTYxMWMwNjMxZWRiZjc4NmQ2ODg5YTI3YTU1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTRkNzkyYzdkNWZhZDlkMTdhZWQ3NzVkNmNhMDM4NGU5Y2I4MDhiMjg3MjcwYTVkOTBhYzdhNWFlYzUwN2E1NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzNlMGM1ZTdiNGMyOTIxMjdkMGQyZTEwMTc0Mzk4NTgwMWMyZGM4ZDQzYWJmOGJiZDIwYTM2YmNlYWM0MjIxZiJ9"
         },
         {
-          "resource": "repo://package.json#L201-L240",
-          "version": "repo-lines-v1:sha256:c4b1f3874c374abcdb990a5424f2f75ce5d5798b8093856c0221ea73833c6973:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjOTllOTE4ODY2ZDM4MzkxMzg5MzM4OTllYmY1OWNkNWMyNGRjZTIyZmUwNzlkNTU2MDViMWE4MjAwMjhjNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZjYwYmNhZmU2ZTNkOWZiNDRmOWY4OTMzZjg3ZWZhMzMxMDI0Njk2ZTBlYmViMjk1OGRmYjFlODljMTM0ZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMmNjOTEzMzUwNjZjODAxNTc1MjgzOGQxZDU1NGE4MjE4ZTkzY2NlMjNiYmMxYjI0MGI3YjI4NzMyY2YwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ZTA2YjE3ZWE1Y2Q3MWY4NjYzNzdiODcwMmZhMGFiYjk2NTFlMjdkOTliZmVmNzY5ZmY4MzZmMzg3N2EwYzIifQ"
+          "resource": "repo://package.json#L200-L250",
+          "version": "repo-lines-v1:sha256:75c13f4dadd76cc53e0246ad2a76d47f894106d3a9f69361bfcf96715728438e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNmE1NTQ0MTlkNjMwMWRlZmRlZjkzNTk2NzdmYjc1OGFlNTZkOGM0N2QxNjdlN2MyZDljMzQzYjA2NzY3ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMmE1N2M3YmI1NWYyNzkxMzkxMWYwOWExZWRiMThhOTJmZWIxNGJmYjBjNWZhYWRlMjYwYTljYzRlYmU0NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZmMzZjVkZmY5NDZmZDc0Mjk1MjNiYzc2YmYyMDA3MjEwNjZkNjM4OTJlYzI0NDA3OWRiNGE1N2I3Y2ZjOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmMmY2NTRjYzNjNWQ0YjM3Njk1MzRhYzJiODg3MGM1ZjdiOGEwNDJjZTg0NTFmYTY0MzVjOTc4NTkwMmVhMjYifQ"
         }
       ]
     },
@@ -131,10 +131,74 @@
           "version": "repo-lines-v1:sha256:8b86e23743575903f79af09fa5d22e70af549187d3d79651719ffc2615e6b06d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3ZTRlYWQ2MGExMmRhOTViMGViYmFlZjA5M2QzMzQ5OTM3ZGE0MDk4YzU3MTY2NGE3YjM3NDYxNzc2ZDBiYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5Zjc4NzE0ODkzYWE3Nzk0MmNlYTFjNGEyZTAyMzFkYmI3ZmEyYTQxYTcwYzgxNDYwYTNjNjc1NjJkYTNhYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyYWYwOGZkMDhjYzUwMjkzNjNiYmEwNjViMGEyOGI3OGFjNTBjMWI4MjcwY2M0ODc4ZWZlNmJhN2I4YjUzMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_bdddf56fc67d406c8fe6944dcc0d5e58",
+      "statement": "Developers and CI must install the root manifest and both Lambda manifests with `--frozen-lockfile`: `bun install` at the root, then `infra/lambdas/agent-router` and `infra/lambdas/agent-cron`. Neither Lambda directory commits a lockfile. A root-only install fails typecheck and one CI test suite because the Lambda tests resolve AWS SDK dependencies from their own package.json.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L72-L89",
+          "version": "repo-lines-v1:sha256:0179ebd98c1537a73aa2ce1c498e27da0b3d26dbb83a7dd8ea8c7f0a3375632e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ZDc5YTcyOWUzYWM5M2EyNjVmYjE5MzFkN2FmOWI1NDEzMTBkMjI1Y2UyYTRkMjU2MjQ1NjllOTkwMDkyOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyMDY2ZWQzY2ExNjliMWUzMGE3NmNhMGI3ZTEzYjFlNjhiNjBhY2UzMTc1YWViYzllZDY4MzA4M2FjYTg1MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0ZTdjN2I0NzQzZWZmNjllN2U3NDg1NjY0MGUyN2FmYmFiM2QzZjhlNjA2ZTI4OGE2OGRiODU3MWVjMWQxMjcifQ"
+        },
+        {
+          "resource": "repo://.github/workflows/psd-ci.yml#L13-L17",
+          "version": "repo-lines-v1:sha256:6fbe4166e08c3356cc679912271af7260710fbf7db982e90bbd696767c567bb0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDEwMWJmNmExZDgwZWRjMDBiOTkzYTVlZGExZmNjNWUwNjE4NDllYzdiNTQxNzQ2ODNkM2U4MjA4OWNhYTY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGMxYzExOGY1ZmNjM2YxMDAyOTFhNzYzZjA2NTlhMWNkNTgwOTc1ODdkN2ViZDNmZDA1MTgzOTNkNWQwMzBjNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTI3ZDEzZDhiMTgwZWI4N2E2YmFhNTQyMmMzYjFjZTBhYjM0ODdhYzU0MzA3NTY4MDgwZjhlNzhiNDJhMTc3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjY4ZWI2ZmMyYjE3ODg2OGVmMmJhZmViZjZjNjI4Y2Y0OWY4NjA0M2M0Mzc5MjU1NGNmMmZjZTM2YjAxOGI2NiJ9"
+        },
+        {
+          "resource": "repo://AGENTS.md#L1-L20",
+          "version": "repo-lines-v1:sha256:c9d08c2bb5352b6fd6c3279402a480d96164a906113c9966f2d53a4e1f72ee4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjN2Y0NDA4YTJmOTM4NjU1OGZmNGJiYjNlNDM4NTZiNTE2Y2I4NzNjOWRmNGM0MGVlY2Q5YzhlOGY3YzRlMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNjg4OGUyYjdkNTIyMjk4YzE1YzllZGMwOTM4YTgxYmEyYTdhODY4ZTU0OThkODZjZmNiMGQ1YzZmNDEzMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1OTViODdjYzE5OGE3Mzg4ZWJmYzBlOGQxMDc5MmNjYWNlODZjMWUzNDUyMmU0ZGM2ZDVkMWZmMDVhZmM5NGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5d651958461f480f8c7203fd52eb69bc",
+      "statement": "Local development uses root scripts backed by Docker: `bun run db:up` starts the `postgres` service from docker-compose.dev.yml, `bun run db:seed` loads scripts/db/seed-local.sql into the `aistudio-postgres` container, and `bun run dev:local` runs server.ts against localhost:5432 with DB_SSL=false and IS_LOCAL_DEV=true.",
+      "evidence": [
+        {
+          "resource": "repo://docker-compose.dev.yml",
+          "version": "repo-file-v1:sha256:e85758476307ed151f6f9c8d692a574066715a75a8f132e86d5aa8ce58ddff60"
+        },
+        {
+          "resource": "repo://package.json#L102-L115",
+          "version": "repo-lines-v1:sha256:fcd5aba911947250f10b61c39a7247a7ee4d0e37f4978962b2749f543287c4de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmODM1Y2RkNjM2ZTQyYzhjNzViYTU5MmU3OTVlNTk4NzNhNzFmMjdiZTU5ZjcyMGZkZDA4NmQ2MDgzMjVhYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MjRjN2UwZTUzNTdmOWI5ZmNkYTlmODAwODgzYmJkZDBmZDNlZjMwN2VlZWI2ZmM3M2Y3YmY4YzhlODhjOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMmIxYTNkY2YzZjdhYTgwMzIzMWFhNmVhNTQ5OWVlZTZiNzgyNDgwOGQ5ZTM1YzE5ZmM4Mzg2MGI3ZjE5YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZGNiNmY0MTQxZGViYmZlYjI0OTViYjNjODU3MTg1ODU5MWZiMjgxODEyNWUzNjg0ODZhYmFlZDVlMjJkZmEifQ"
+        },
+        {
+          "resource": "repo://scripts/db/seed-local.sql",
+          "version": "repo-file-v1:sha256:b5236d6cee00b8855bdb2560ae21545c9b261daa4f0d490bde3475f86fcfb660"
+        }
+      ]
+    },
+    {
+      "id": "claim_f31a2de13f7c4b86a4bc50aac6cfa028",
+      "statement": "`cdk synth` and `cdk deploy` run from infra/, where aws-cdk is a dev dependency. infra/bin/infra.ts throws if the git-ignored infra/cdk.local.json is missing, and that file must be copied from infra/cdk.local.example.json and filled in for the deployment before synthesis.",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L31-L40",
+          "version": "repo-lines-v1:sha256:6c27074b4a20a1915b4d6e24dd8adb4dfd6f8e3f427656557090db26ebdd17af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3Nzk0M2RjNTU4OTFhZjNhMjUyYTQ2YmExYmRmNjE1NDZlZjAxMGY1OTgwMGIzMjBkNTk0ZWM2NjJkZTIxOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2NzA1MzYzOTZmNjNmOTI4NDkzNjI5OGRhZmEzMTI4YzQ4NWVkNjZiMDM2ZWIwZjJiMTlmODBjZjBmZmExNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4ZjRlZjE3MjdiZDkzMmZjM2FhZmQ2NmFlYmJmNDQ5NWIyODE5YWQ2OTYxYjljYzhjNzJjNTE3ZTRlM2ZlNzYifQ"
+        },
+        {
+          "resource": "repo://infra/package.json#L1-L60",
+          "version": "repo-lines-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZmIwOGZkYTFhY2I5NTdiNjExNmJkMzc4MTFhMWZlNDFhMDE2MTFjMDYzMWVkYmY3ODZkNjg4OWEyN2E1NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_214aaa2db0d44d1994444863211bcca8",
+      "statement": "The AI provider factory is lib/ai/provider-factory.ts. AGENTS.md's stated path, /app/api/chat/lib/provider-factory.ts, does not exist in the repository, so changes to AI provider model construction belong in lib/ai/provider-factory.ts.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L52-L52",
+          "version": "repo-lines-v1:sha256:55c0d059f968317a5e4eb807539238fbddae20d08b3bcef1d2b9bee6f93441ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVjMGQwNTlmOTY4MzE3YTVlNGViODA3NTM5MjM4ZmJkZGFlMjBkMDhiM2JjZWYxZDJiOWJlZTZmOTM0NDFlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTVjMGQwNTlmOTY4MzE3YTVlNGViODA3NTM5MjM4ZmJkZGFlMjBkMDhiM2JjZWYxZDJiOWJlZTZmOTM0NDFlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNhZmI4YjYzMTRhZjg5ZmRiM2Q4NTIyMmUyMTM0MDY4MzVhOWYwMzMxYmZiZGExYmQzOTMxMGRjODMxZTY2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ1MGFkYTM2NDcwYjJhMTg1MzY1NGMzOWJjNGQwMGViZmI0OTQzNjdjNWE2ZDZkYjA2ZDgxZGQxYzg4NzY1OSJ9"
+        },
+        {
+          "resource": "repo://lib/ai/provider-factory.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:a1f61cbe9b89ce69f46f0ed2e50b78bf068fa870aa23c7812a5792e37a5eec43:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNjc5M2EyNzc2YTg4MzcxNzBhNDk0YjQzNzE1MGVkMDRkZjA4NTU2NjQ2OWNhMjNjYjgzZjM2ZWNlMDRlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTE2N2QwYjNjNTkwZWYxMDUxZjc5YzllOGI3YjAxYzkzOTIwNzdmNjRlZWUxYjVjYjIxYWE2MWIyM2E4ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNDk0Y2UzNDAyOWRhYmFlYTYzMjM4NzJkOTc4MWI0NWMyYzZjYjJkNTM2Njk1NjJiMWE2MGYyZjg5NDdkNDEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

@@ -5,10 +5,12 @@ description: Layered architecture of the Next.js 16 App Router application (pres
 tags: [architecture, patterns, design, nextjs, edge-runtime, server-actions, drizzle, ai-providers]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-82011d1f415d0854aea9e374
     resource: repo://actions/agent-credential-entry.actions.ts
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-8598af3cbb76444be7b81922
     resource: repo://app/api/healthz/route.ts
   - id: openwiki-source-0368f31087d0a0318a6cceef
@@ -57,7 +59,7 @@ sources:
     resource: repo://types/actions-types.ts
   - id: openwiki-source-332d01f75f1145e9c6107e5e
     resource: repo://utils/roles.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # System Architecture
@@ -118,7 +120,7 @@ Server action patterns used across the codebase:
 | `lib/logger.ts` | Node logger (winston-backed) and request-scoped logger factory |
 | `lib/capabilities/`, `lib/tools/` | Code-defined manifests that are synced into the database at startup |
 
-`lib/README.md` still describes the database layer as using the RDS Data API. That is out of date. The current client is `postgres.js` through Drizzle (`lib/db/drizzle-client.ts`).
+`lib/README.md` and `lib/db/README.md` still describe the database layer as using the RDS Data API. That is out of date. The current client is `postgres.js` through Drizzle (`lib/db/drizzle-client.ts`), so use the source rather than those READMEs for database behavior.
 
 ## Request Flow
 
@@ -156,6 +158,8 @@ Rules for code reachable from `middleware.ts`, `auth.ts`, and `lib/auth/token-re
 - Do not import `@/actions/*` from Edge code. A `"use server"` action imported from server or Edge code is inlined into the caller's bundle rather than becoming an RPC hop.
 - `await import()` with a static specifier is not a runtime boundary. The module is still bundled into the importing runtime's chunk, so dynamic imports do not keep Node-only code out of the Edge bundle.
 
+The Edge-safe logger keeps the same log call shape but behaves differently from the Node logger. It always writes `warn` and `error` entries so that Edge auth and token-refresh failures stay visible in production, writes `info` and `debug` entries only in development, and replaces long token-like metadata values with a redaction marker before output. Token-shaped values and the token subject are therefore not emitted verbatim.
+
 Crossing into Node needs a real network hop, such as a Route Handler with `export const runtime = "nodejs"` called over HTTP, or an Edge-primitive reimplementation. A function call is not a boundary.
 
 One deliberate exception exists. `auth.ts` reaches `@/lib/auth/agent-token-sync`, which imports `@/lib/logger` and therefore `winston`. The import is lazy and the function `syncCognitoRefreshForAgentBackground` returns early when `globalThis.EdgeRuntime` is defined, so the module is never evaluated on Edge. This edge is listed in `GUARDED_EDGES`, and the test requires the guard to remain in `auth.ts`. Do not add new entries to silence a violation.
@@ -165,7 +169,7 @@ Regression coverage:
 - `tests/unit/lib/auth/edge-refresh-boundary.test.ts` walks the static import graph from `middleware.ts`, `auth.ts`, and `lib/auth/token-refresh-client.ts`. It follows `import`, dynamic `import()`, and `require` specifiers and fails when it reaches `winston`, `@/lib/logger`, `@aws-sdk/*`, `node:*`, or `@/actions/*`. It runs in normal CI with no build step. A new Edge entrypoint must be added to its `ENTRIES` list.
 - CI also runs a production `next build` and `scripts/test/auth-edge-production.smoke.cjs`, which loads the emitted middleware through Next's Edge sandbox and checks that an expired session refreshes.
 
-See [the Edge runtime boundaries guide](../../docs/guides/edge-runtime-boundaries.md) for the full rationale, including the known footgun in `next.config.mjs` where `isServer` is also true for the Edge compiler.
+The same rules are summarized in the Edge Runtime section of [AGENTS.md](../../AGENTS.md). See [the Edge runtime boundaries guide](../../docs/guides/edge-runtime-boundaries.md) for the full rationale, including the known footgun in `next.config.mjs` where `isServer` is also true for the Edge compiler.
 
 ## Middleware Responsibilities
 
@@ -200,6 +204,8 @@ External API access uses bearer API keys (`lib/api-keys/`) and OAuth2/OIDC endpo
 
 Any other provider value throws a validation error. `isSupportedProvider` and `getSupportedProviders` expose the same five names.
 
+The factory's location is `lib/ai/provider-factory.ts`. [AGENTS.md](../../AGENTS.md) describes AI calls as going through `/app/api/chat/lib/provider-factory.ts`, but that path does not exist in this repository. Use `lib/ai/provider-factory.ts` for AI provider changes.
+
 A second entrypoint, `createProviderModelWithCapabilities`, resolves a provider adapter from the registry in `lib/streaming/provider-adapters/index.ts` and returns the model together with `ProviderCapabilities`. `NexusProviderFactory` in `lib/streaming/nexus/nexus-provider-factory.ts` uses it, and the streaming layer uses that factory to select models. The adapter registry maps `amazon-bedrock` to `ClaudeAdapter`, which means Bedrock adapter behavior is Claude-oriented, with OpenAI GPT models on Bedrock handled by the separate Responses API path described in [streaming.md](streaming.md#amazon-bedrock-adapter-and-openai-gpt-models).
 
 Bedrock clients take their signing credentials from stored keys or the ECS task role. See [Credential Resolution for Bedrock Clients](streaming.md#credential-resolution-for-bedrock-clients).
@@ -231,7 +237,7 @@ All application database work goes through the helpers in `lib/db/drizzle-client
 - Transaction callbacks are retried on transient failure, so they must be idempotent and must contain database work only. Email, external API calls, S3 writes, and queue publishes belong after the transaction commits.
 - Note that some existing modules still wrap `db.transaction` inside `executeQuery`, for example `lib/db/drizzle/user-roles.ts` and `lib/db/drizzle/chain-prompts.ts`. Do not copy that pattern into new code. Move such work to `executeTransaction`.
 
-`DbTransaction` is exported as the type of the `tx` argument for helpers that participate in a caller-owned transaction.
+`DbTransaction` is exported as the type of the `tx` argument for helpers that participate in a caller-owned transaction. These rules match the Drizzle guidance in [AGENTS.md](../../AGENTS.md). Table definitions, migrations, and schema ownership are covered in [data-models/overview.md](../data-models/overview.md).
 
 ### 4. Request Tracing
 

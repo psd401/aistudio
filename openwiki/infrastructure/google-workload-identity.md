@@ -50,7 +50,7 @@ openwiki:
     - bunx jest --silent tests/unit/lib/ai/google-provider.test.ts tests/unit/lib/ai/provider-factory-google.test.ts tests/unit/lib/ai/google-vertex-wif.test.ts tests/unit/lib/ai/gemini-deep-research-service.test.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-a25a7844edb7706eacee6dfd
     resource: repo://infra/lambdas/agent-cron/index.ts
@@ -58,6 +58,10 @@ sources:
     resource: repo://infra/lambdas/agent-router/google-chat-wif.ts
   - id: openwiki-source-160f379d4ffe09d91a691f0b
     resource: repo://infra/lambdas/agent-router/index.ts
+  - id: openwiki-source-56927226050e057d03c3bd4b
+    resource: repo://infra/lambdas/agent-triage-digest/index.ts
+  - id: openwiki-source-5c686e93659636aa8948cd95
+    resource: repo://infra/lambdas/agent-triage-poll/chat.ts
   - id: openwiki-source-3ce98076bf897729c023981e
     resource: repo://infra/lambdas/group-sync/config.ts
   - id: openwiki-source-3113d3e51b632da172325459

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3909880807afa7f64dc92c66ac6884c584a654700e1eac238d7970d2539e8cd6",
+  "pageVersion": "sha256:4023a44b79b474b624f91c882922fd8bb19456d40e92c850bae8483722aa3bb0",
   "claims": [
     {
       "id": "claim_60607a0da1964fbc8e4ecb707ae28d1d",
@@ -32,25 +32,33 @@
       "evidence": [
         {
           "resource": "repo://infra/lambdas/group-sync/directory-auth.ts#L1-L57",
-          "version": "repo-lines-v1:sha256:10cef29381f4d6aebc981c701d40ff7cd562f83c0faa5c325ae34e59c8ff7145:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:65c37a54886957ef15eedd7d4c8a750061a95a1a86dd205a5de77e78c778af4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://infra/lambdas/shared/google-chat-wif.ts#L1-L30",
-          "version": "repo-lines-v1:sha256:0356d57e521aa09ea6d70d816e437bc1504754950c6eec6151e949d17e0fc76c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTE0NmEzZDc4YzM3YWM1NWZmZmJlMDRlZmRjMjRmMGUzNWE2ODlhYzk2MDVlNzY1ZmUwNjViNWQyZjgxZjUifQ"
+          "resource": "repo://infra/lambdas/shared/google-chat-wif.ts#L68-L68",
+          "version": "repo-lines-v1:sha256:a68ea1422ec2b2d841201700f455bd6848d9704a865a198a10ba74a61f92c68a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY4ZWExNDIyZWMyYjJkODQxMjAxNzAwZjQ1NWJkNjg0OGQ5NzA0YTg2NWExOThhMTBiYTc0YTYxZjkyYzY4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY4ZWExNDIyZWMyYjJkODQxMjAxNzAwZjQ1NWJkNjg0OGQ5NzA0YTg2NWExOThhMTBiYTc0YTYxZjkyYzY4YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZiYThkYjVjZThkMmI3MWQ3MjQxNmJhOGQyMWE1MzY2MzFlOGIwNjc0MTI1MjA2YjM5NWZjNDZlNWE0OGQyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYThmODgxOTU4MGEyNTc4ZGMzYzEyMjZkMWY5YzVlMTdiYTY2YWIzYWQxMTk2NTk2YThhZjFlNTNlMWU2MjVmMCJ9"
         },
         {
-          "resource": "repo://lib/ai/google-vertex-wif.ts#L1-L20",
-          "version": "repo-lines-v1:sha256:a66f51304cb4e3c16dad2e43b7577b78797901291f1d7b5fd1a3b86a3eb99c6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzBlMGZiZDk0NjY3MDhjOTlkMzlhOTQ0NWRkNTQwMjBjZWM2NzMzN2Y3MDNmNWViNWYxMzE5MzQ1YzZkNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAifQ"
+          "resource": "repo://infra/lambdas/shared/google-chat-wif.ts#L9-L29",
+          "version": "repo-lines-v1:sha256:fd65ed5210aa273057f6f8a5025950ec4b928ee512c35a785688076f897b6aa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMDQzODE2ZjY5OWVjMDA1ZGE4MDhmZWNjYjU1OGIxMTM1ODU3NGQ4YWI4NWQwMDk2NjIwMzRhYjFkMjZmNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiMmE1YzE3NjZiNDg4OTlhZGY5MTM2YTE3NjljM2VkMDRhYzZiNjMyOGU0OTVmMjYxNTU3NTkzNDc1N2FlYTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNWFjYWM3Y2FjYjQzOGVjM2M2ZTViZTEyOTBkZDRhOGYwMTdiZTBjNDUyZTNmYjBmMmYzODViYTZiYWY5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3YTI5YTgyZTZiYjk4NzM2OTlmN2QyZTMxZGU0YTI0MmVjNzY4N2JhNjkxN2RhNWYyZmFkNWY0ZmM2NTY4MWEifQ"
+        },
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L14-L21",
+          "version": "repo-lines-v1:sha256:e035d6772e7297363b63ca20f0ef0a6036fd58e34ae9eb663c7f9dddee0f3bce:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFlYWMxZTQzMTVjMTg3MjFiN2ZmY2JiOGUzZDMyYTM3OGRkZGI3ZDM5MmFhNTI1OWU0MTk1YWE3MzA5NDExZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODczMGUwZmJkOTQ2NjcwOGM5OWQzOWE5NDQ1ZGQ1NDAyMGNlYzY3MzM3ZjcwM2Y1ZWI1ZjEzMTkzNDVjNmQ1MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTU5ZDQ2OWQ4OWQwYzkwNDQ3MzNmZjVkNzQ4ZmZmZGE3NTQ2Yzk3NzVhMWRkODUyNTBjNmIzMWY0MzE1M2E1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTRhMzkxOTE4MDI4MWFiYmJmNmE0ZDcyYWRhMTRkMGYxYWZiNTQ0Nzg1ODUwMDllYzQ4NDFiYjg0NTM0MTI1MCJ9"
+        },
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L68-L68",
+          "version": "repo-lines-v1:sha256:5e4c716a387d1d017fb9e748b63781515399cfef4fde863d5a05dd61a90ef150:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU0YzcxNmEzODdkMWQwMTdmYjllNzQ4YjYzNzgxNTE1Mzk5Y2ZlZjRmZGU4NjNkNWEwNWRkNjFhOTBlZjE1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWU0YzcxNmEzODdkMWQwMTdmYjllNzQ4YjYzNzgxNTE1Mzk5Y2ZlZjRmZGU4NjNkNWEwNWRkNjFhOTBlZjE1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWVjNGU2YmY2OTNhOTIxNDcxMmFhNjkxNDFlMDQ5OTJiYjI0MGJmOTI4ZjllNjVjN2NkZTA5M2M1ZGU4YzJiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTA5ZjBlNmQxMmJkMWZhMjFmNWEyZjYwOWQyMzUwYjA4MDg3MDMyNWE0ZWIxM2VlZWFkYWRhMWM2MzhjODAxZSJ9"
         }
       ]
     },
     {
       "id": "claim_f3fe9986dba6444b8d315e44f56d5003",
-      "statement": "agent-platform-stack.ts defines the Chat WIF audience for the chat-app provider in the aws-agent-broker pool and per-environment Chat service accounts for dev and prod; googleChatAuthEnvironment() throws during synthesis when no service account is defined, so staging synth fails closed because no staging Chat app exists.",
+      "statement": "agent-platform-stack.ts builds the Chat WIF audience for the chat-app provider in the aws-agent-broker pool and reads each environment's Chat app service account from googleCloud.chatServiceAccounts; googleChatAuthEnvironment() throws during synthesis when no service account is defined for the environment, so staging synth fails closed because no staging Chat app exists.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L121-L170",
-          "version": "repo-lines-v1:sha256:9e7cab8f095d39ca297f7bceb626773b2fb8486e424ec0df1558b730003ee87b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZWRjN2ZmMzJjMGFhNWY2NmU4NjIyMTJlZGMzZTI4YmFlOTBlZDYzNmIzNTI3YTI0NGU4MTNhNjUzNzZlY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYTcwYWNlNzc4ZjhmODAyMGNkYzY1NjI3YTQ3MGM0NzdkYjAzY2ZhNTBjNGRkMDljNTU0MGJiMjYzZDA2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3NGYzMzZhODEwNWU3Mzc2NjE0MTQ5NzEyYTY1NWZiYWIxMWFmOWU1NzgyNWVhZTkzMGEyY2I5NmY0NDhmZDkifQ"
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L126-L162",
+          "version": "repo-lines-v1:sha256:6d2cd6733116df46f5196bea628259b3f661b0e2fa01deab4bbbb56cdfb677e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYTY1MzRlZmIyMTQ3NWZhNjZiYzBkMjdiYjI1YjY4MDc5NTNiYjAxYzdjYjEzNzJjYmE3MDQzNDRmODIzYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NjRjN2JhOTk4Nzc1OGEzYTNjNmRhMjYzOGUzNTYzMzU5MGM3NTEzNDk4ZTE5OGYxYWFlZTdiZWM2Y2U1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhOTg5MDczNDU1ZmI5Y2IyNzljYTE1ZGNlYzlmMTNjYjJjMTFkODgzMjk3NWI0ZmIzZTk3OTkxMDk4ZTI3YmUifQ"
         }
       ]
     },
@@ -59,14 +67,14 @@
       "statement": "The Google chat-app provider trusts the Chat-calling AWS roles by exact name (router, cron, triage worker, triage digest Lambda execution roles and the job-runner task role); renaming one of those roles in CDK, or adding a Chat caller, must first be matched in the psd401/psd-gcp-infra Terraform or Chat posts fail closed.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L121-L140",
-          "version": "repo-lines-v1:sha256:dc56244f672121c55704640d5149255c3d873f788da93091e1e7048feebff41d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZWRjN2ZmMzJjMGFhNWY2NmU4NjIyMTJlZGMzZTI4YmFlOTBlZDYzNmIzNTI3YTI0NGU4MTNhNjUzNzZlY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YjAwNDQ3ZGQxOGM3OTBkZWRiN2FhYWQ0YTZkNjNjMmIyN2U1NzU5NzUyMWM0MzU3NjFjZDdhMzM5NDUxN2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwYTcwYWNlNzc4ZjhmODAyMGNkYzY1NjI3YTQ3MGM0NzdkYjAzY2ZhNTBjNGRkMDljNTU0MGJiMjYzZDA2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YmQ4ODhmNzg3NDY1MGE2ZWUxZTk4ZTgzYWVlMmFmOTI5MmFmNTc0YzQxNWUxYzFiYzdiNzNmMzc4Y2FjMzYifQ"
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L126-L140",
+          "version": "repo-lines-v1:sha256:7ae6612f0602a1bef9ae9b609dcd8b0512523e2239c7ae34adf75920096bfcd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYTY1MzRlZmIyMTQ3NWZhNjZiYzBkMjdiYjI1YjY4MDc5NTNiYjAxYzdjYjEzNzJjYmE3MDQzNDRmODIzYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NzEzOWQxNWE1ZjhlNjczYTU1ZDk4OTdmYzg3ZGVhZmFmOWQ4YWY2MjMwYjg2MGY0N2RmOGQyNDljYmFkODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NjRjN2JhOTk4Nzc1OGEzYTNjNmRhMjYzOGUzNTYzMzU5MGM3NTEzNDk4ZTE5OGYxYWFlZTdiZWM2Y2U1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1ZjU0MGMyMmMzMmNhODZiN2Y5OWRkNWVlZmUwZDVhZTVkNzNkZDUwMTVmZjE1ODVjZjNjZmMwNjYyZTJlNjAifQ"
         }
       ]
     },
     {
       "id": "claim_11cd7ef9505649b9b3e573a2e94ce277",
-      "statement": "The job-runner Fargate task receives the Chat audience and service-account variables and carries the trusted role name, but no source file in this repository imports createGoogleChatWifAuth() into the job runner; only the four Lambda directories import the helper.",
+      "statement": "The job-runner Fargate task receives the Chat audience and service-account variables and carries the trusted role name, but no source file in this repository imports createGoogleChatWifAuth() into the job runner; only the four Lambda directories (router, cron, triage poll, triage digest) import the helper.",
       "evidence": [
         {
           "resource": "repo://infra/lambdas/agent-cron/index.ts#L59-L59",
@@ -77,8 +85,16 @@
           "version": "repo-lines-v1:sha256:a69a80c615c87959ae83544f54567c70515c4f8a741581f14811255e46d7c0e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZmYThmMTc0ZjdlZmNkZmY0YzZkMjI1ZjNiNmMxMjQ1YmU1MTc5NGI3NjU0YjEwNjg4NzUxN2I4ZDFhYzJjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIyMDk4ZDdiNDdlY2M3YjY5Y2ZlYzc3MTBmMTRhOGNhZGNiMTdlYjllNmUwMTQyNWVhZGUzN2QwMzJhZDA0MiJ9"
         },
         {
-          "resource": "repo://infra/test/agent-google-chat-wif.test.ts#L1-L120",
-          "version": "repo-lines-v1:sha256:b6d0089c4b902fde5b7d215d0069ca9e77811c058290cdd3f4e0ce8c99a435c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5NTYzYjBjZGIxMzlhYTg0OTkyOGU4M2ZjZjI5ZGFlMDcxY2Y1OGE4MTQxOGE4ZjFhNDkwOWI0ZWI2MGQ1ZmZhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyMzY5NzY5OGJhMjQ0MjE4ZTAwMDIzY2VlNzhiMDcxMzI5MGJhZDM0NWY4MzNlMDY2YWFmZjc1YzI1NzJhYzFjIn0"
+          "resource": "repo://infra/lambdas/agent-triage-digest/index.ts#L27-L27",
+          "version": "repo-lines-v1:sha256:e7c7108a19fe5b4b301ac5e16b07d3d14021941ac96da5626837bfbb1ed195b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjNzEwOGExOWZlNWI0YjMwMWFjNWUxNmIwN2QzZDE0MDIxOTQxYWM5NmRhNTYyNjgzN2JmYmIxZWQxOTViOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjNzEwOGExOWZlNWI0YjMwMWFjNWUxNmIwN2QzZDE0MDIxOTQxYWM5NmRhNTYyNjgzN2JmYmIxZWQxOTViOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzM3MTY3NjM2ODg5OTk5NzM1NmE2YjBhMzM0NDYxNjYwMGNhMWQ5N2JkOTAyNzI5ZmQ4YmIzMTM1NzRjOTg4NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZkOGQyZGE0Yjc3NDM4ZWZhNGIzYTYwMTJmMmIxYTE2MWMzYmI4Mzg3ZWY0MmQ5Yjk5ZGI3Nzc4MTgwNzAwNSJ9"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-triage-poll/chat.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:e7c7108a19fe5b4b301ac5e16b07d3d14021941ac96da5626837bfbb1ed195b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjNzEwOGExOWZlNWI0YjMwMWFjNWUxNmIwN2QzZDE0MDIxOTQxYWM5NmRhNTYyNjgzN2JmYmIxZWQxOTViOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTdjNzEwOGExOWZlNWI0YjMwMWFjNWUxNmIwN2QzZDE0MDIxOTQxYWM5NmRhNTYyNjgzN2JmYmIxZWQxOTViOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUzYTU1ZTM4MTM0NWNiM2VkMDBkNDIxN2ExZjM0OTAwZTBlNWY0ZWRmMTY2YmFhOWM4MjI5OTBiMzc0NTY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWU3MGMyMTJlZGM0YzEzM2RkM2FiN2Y2ZjEwNTU5ZThiMjVmMmQ5ODZhZTI3YWMwNzMwYmUzM2I0ZTM3NGY5NCJ9"
+        },
+        {
+          "resource": "repo://infra/test/agent-google-chat-wif.test.ts#L1-L131",
+          "version": "repo-lines-v1:sha256:12b9f2a95b3c5f22b25827597e296c1e394e2dfa172a1a11dfee19b9a5b51477:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmNmY1YjQwYjE1ODQ1N2QxNzg2NGYyMTc5MDc4NmRkNWEyZWNkYjY0YjY2YTY1MWY3ODhkNGUyNWNkMzMwM2QyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -98,11 +114,11 @@
       "evidence": [
         {
           "resource": "repo://infra/lambdas/group-sync/directory-auth.ts#L1-L57",
-          "version": "repo-lines-v1:sha256:10cef29381f4d6aebc981c701d40ff7cd562f83c0faa5c325ae34e59c8ff7145:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:65c37a54886957ef15eedd7d4c8a750061a95a1a86dd205a5de77e78c778af4f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://infra/lib/processing-stack.ts#L25-L32",
-          "version": "repo-lines-v1:sha256:ad470bca7a872e0ababa453d00bd0103dd199caed0b71fc7867a04509f72e8ee:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUxMjJmODMyZGU5YzljOWEyYWJiOWFlN2ZiNzBkNzFlZmNiNGU2ODYwZWRjMmVkNzc4NWM5NjJhM2M3M2I2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ3ZWFhN2U1NDQ0NTdiMDhlMzZiYmEwOTkyOTE1YjFmZjg3YWY3MGM1YWZkNGE3OGUxYzIzZjc1YmExNmQ1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRmMmYxZTJmY2MyMmMzYzg4OWIwMWVkZWU0NDBjZjBjNGMzZDk0YzhkZWRiNjlhN2EwNTIyODYwMTMyMDdmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRhOTNmZDdkZTdhZTc0OGQ3Yzc1ZTY4NTJkNDM5ZmQzOWQ3MWUyYTFhYjA4NWU3NGEyNzExZTk0NTU1NDY5OSJ9"
+          "resource": "repo://infra/lib/processing-stack.ts#L521-L522",
+          "version": "repo-lines-v1:sha256:ad8562a95b2660a0338385e27eaf82040783871e211c8df88b262b587ec58d86:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwNjM5MmU0MmRlZWNhODAyMWM0MWUxZWE2NzBmM2M5NjUxODA2MGFhNzk4MmM3NmE1YWI5NTNjMTRjMTcxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIzNjM4MjI1MjNmYWIxZWQ0MWZjYzYyYzhiNTlhY2YxZWNiMzljYzYwYTA0NTI0ZDk0MDkxZmJmNWJkMmVmMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWZiNjVhNjFhMWI2YmY1YjZlMTYxZWQ5MmM3YTJhMjgwNjdiODNkNGMwZjYwOWQ2ODJkZGNkMTBjNzI2OTc1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQyNTVmZDAyMDkzYzBmY2YwODkwY2JkYTFjY2Y1OTFjNGQzNWFlMTRkY2MzY2MxZTcxYTZmMGM5NTVhYjcyMyJ9"
         }
       ]
     },
@@ -125,7 +141,7 @@
       "statement": "readVertexWifConfig() returns null when none of GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL, or GOOGLE_VERTEX_PROJECT_ID is set; it throws 'Vertex AI auth is partly configured' naming the missing variables when only some are set, and it throws when no AWS region is available.",
       "evidence": [
         {
-          "resource": "repo://lib/ai/google-vertex-wif.ts#L24-L50",
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L25-L51",
           "version": "repo-lines-v1:sha256:bdbd0f2650f079d28e8ab8c37b70c7441479ba029bac1ee6c39ca28d52aea30b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZTRhN2E1YmIxMTc3ZWVkOWM5MDIyZjgxMTY2NTgwYTE5MWIxZjNjNjNiY2IwZGRmNTU2MTNiYTk2ZmUwZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwZTI3M2YzYWI1MmZkNmQ3NGViMTRmZGE1MjQyYTM0Zjk1MzcyMGNhYTNhZmNiYjJlOWJhYmJmMGI2NDZmYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkOTcyNTIyMDU4NGRiNzc4MjlmYzg5Y2UwOWExZWM5NjZiMDA4OWJkYmM4NGNiNzJjM2Y3MWYwZGFkYzU5YWUifQ"
         }
       ]
@@ -135,12 +151,12 @@
       "statement": "In lib/ai/google-provider.ts, createGoogleModelProvider() and getGoogleGenAIOptions() call readVertexWifConfig() before any API-key read: a complete Vertex config uses a federated auth client, and only the no-Vertex branch reads Settings.getGoogleAI() and the key. A partial Vertex config therefore throws before the key is read and never falls back to the API key.",
       "evidence": [
         {
-          "resource": "repo://lib/ai/google-provider.ts#L1-L72",
-          "version": "repo-lines-v1:sha256:140cccf5cb10cb9c025b561dd95ada0f85917f9fcd15fe1fa65c3739f2f94ea9:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://lib/ai/google-provider.ts#L38-L72",
+          "version": "repo-lines-v1:sha256:873564b26b8dee1a80e58049e31ed510c6aab9ce24c3aea5c644da932880b567:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNTg3YjAxYWRlYWNiM2MxYWU4OGFlNzYyZTczZWQxYmJlZjljYjI3M2I0Y2YwZDA5MjhhNGUyMTlhNDUyMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiNDEzN2Q5MzhmZjg0MTFlNjIwODYyN2RiYzFmMzZkNThhYzIxYzc4N2EwZDk2ZDU1OGIzM2Q0YmRkYTAxYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://tests/unit/lib/ai/google-provider.test.ts#L81-L84",
-          "version": "repo-lines-v1:sha256:8e52b94468320802c7d463f959072be3a92a75a9af1ed2bd4362ff675f7e6215:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5ZDgyOTBkMWQ5NDUwMTk1MzA5NTk5MGFmNzVjZTlmNTY2ZDE3ZDc2NDIxZjQzZmNkM2YxNGJmZmM2ZTI5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkwYTM4MTFiOWI3Mjg0OWQxNzQ4YzIwMmZhNzFlMWUyZjk0ZmMxMGNiOWI0NWNhNDY5NWM3ODU0OGEzZDliZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIwYzk0ZTdmNzFlNGI4N2E4NWE3MjQwMTkwOTYwMDcyMjhjMjU3NzQyOWEzZjdhZTNlZTBlMGE3NWU5NWIzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3OWQxMThkNmUzY2JmNDUwNTM5NzQ4ZGVlN2E0MzA3YWNiZTY0NDZjYmEyOTdmMjc2MGZhNWQwYmJhMWJjMiJ9"
+          "version": "repo-lines-v1:sha256:446b02307d930753fda67557aba83bd72c7af8012703ab8959a2d5bac65177fd:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzk5ZDgyOTBkMWQ5NDUwMTk1MzA5NTk5MGFmNzVjZTlmNTY2ZDE3ZDc2NDIxZjQzZmNkM2YxNGJmZmM2ZTI5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkwYTM4MTFiOWI3Mjg0OWQxNzQ4YzIwMmZhNzFlMWUyZjk0ZmMxMGNiOWI0NWNhNDY5NWM3ODU0OGEzZDliZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIwYzk0ZTdmNzFlNGI4N2E4NWE3MjQwMTkwOTYwMDcyMjhjMjU3NzQyOWEzZjdhZTNlZTBlMGE3NWU5NWIzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjc3OWQxMThkNmUzY2JmNDUwNTM5NzQ4ZGVlN2E0MzA3YWNiZTY0NDZjYmEyOTdmMjc2MGZhNWQwYmJhMWJjMiJ9"
         }
       ]
     },
@@ -163,7 +179,7 @@
       "statement": "getVertexWifAuthClient() caches one AwsClient per process keyed by audience, service-account email, and region, impersonates the aistudio-vertex service account with the cloud-platform scope, and the cache is cleared only by the test-only __resetVertexWifCacheForTests().",
       "evidence": [
         {
-          "resource": "repo://lib/ai/google-vertex-wif.ts#L52-L94",
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L53-L95",
           "version": "repo-lines-v1:sha256:ccd4e4f337330ac52c5bc35f6432aa36e2e192990689c3be78c4b10e77272a96:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNDc5YTQ2MTFlY2QyZDI2ZDA1OTgwNzg0YzA3NTM1OWNhMTIyMjExZWIxZjBmYjRkY2ZjMzc4NWI5MzAzNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkY2I2NGQ4MzFmNGViNTEwNjk0ZDk2MDE3ZjcyZDc3NmMwMWYxYjg0YTE1OGEyOGE5YjhmYjg3YWI4NWI5N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -173,12 +189,16 @@
       "statement": "Vertex locations are chosen per model family: VERTEX_GEMINI_LOCATION is global for chat and image models, VERTEX_INTERACTIONS_LOCATION is global for Deep Research, and VERTEX_LIVE_LOCATION is us for Gemini Live.",
       "evidence": [
         {
-          "resource": "repo://lib/ai/google-provider.ts#L1-L25",
-          "version": "repo-lines-v1:sha256:f1747b149e03d04ad57b692f0f59f459f90f849e20daf5325135ed44ac7137ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2OGE4N2UyNzBjNjQ0ZmYwMDM0YTk3NDM1NThjNGY3NzA3MGMzMzU4ZmY2NTBiNWE2MGYxMGI0Mjk3OWU0NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNjFiZmQ3M2EwYWQ3ZjY1MzQ5NTNmOGU0NmIzYzFmNzQ2NThlZmViMzY2NjI4NDY3MDczNzhmY2FlZTE4YjUifQ"
+          "resource": "repo://lib/ai/gemini-deep-research-service.ts#L273-L274",
+          "version": "repo-lines-v1:sha256:a6c8905a0d5a1ee050ab660c7ece66b512770f7843ec1ba0072f6967a7824363:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU3NzE5Y2EyY2NkZjdhNDlmZWMwYmQyZWVhNjcxMWVmMWZhM2Q3NTM1YzIwY2M4N2E5YzgxMWIyODUxM2YxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2Y2YzQ3NzU4MTRkYzEwZTRmM2Q1ZTNjMTM4MjY5OTY3NGNhMzhkMzNkMTc3Y2JjZTM3N2MyYTY0OWRjN2Y4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDlhYzM2MGY1ZjQxMTE2ZmQ1M2YwODZhZjkwOGVjYTc5NDA4MmM4NjgwMWNjY2MyZTdkOTYwOTViZWNiNzEyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzc5MjllOTFlMGY5OWMzZTgyNWRlNjliNDM1ZmI2NDg0ZDFiMGExZGYyZjQ2NTYxYWJmMWEyOWYwNDE4OGI4OCJ9"
         },
         {
-          "resource": "repo://lib/ai/google-vertex-wif.ts#L1-L20",
-          "version": "repo-lines-v1:sha256:a66f51304cb4e3c16dad2e43b7577b78797901291f1d7b5fd1a3b86a3eb99c6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MzBlMGZiZDk0NjY3MDhjOTlkMzlhOTQ0NWRkNTQwMjBjZWM2NzMzN2Y3MDNmNWViNWYxMzE5MzQ1YzZkNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTM5MTkxODAyODFhYmJiZjZhNGQ3MmFkYTE0ZDBmMWFmYjU0NDc4NTg1MDA5ZWM0ODQxYmI4NDUzNDEyNTAifQ"
+          "resource": "repo://lib/ai/google-provider.ts#L17-L23",
+          "version": "repo-lines-v1:sha256:5779ceb50aff7d68a8d074a9c38ad0e1cb71fada163def37ef7cea6c6176e4fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY0NzY2M2I5NTJiNzljYjk3NGEyM2Y2MTIwOTdjYjA1MWIyYTkzZjY4ZWExMGE5ZWMzZTZlNmJiMjJkYzFkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWViZjRiNTI0NTJjMTJkYmQ1ZDQxNWFiOGRmNTk2ZTBlN2RkMmJlNmRkNjhiODZjNmIwNDA2ZDgxMjY5NDE1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2VhNjg0YmMxZmQwZmFkNDc5YmY1Mjg5ZTk1ODJlZjE1MGVhNzFhNmQwZTBkYTRkNzdiMTc2Y2Y3NzRiYWVkNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdhZTgxNWYxYjFlMDQ2ZmM4NThkMDk5MzBkYzY1OGM0NTJhYWQxMzlhNmZjOTRkNTdiNGU3NTMzOGEwZjBkYiJ9"
+        },
+        {
+          "resource": "repo://lib/ai/google-vertex-wif.ts#L25-L26",
+          "version": "repo-lines-v1:sha256:61deb3de875cd47e8a1d4fbd45ff1d305ab90d1a2604f3e6d78b2618e25c1f31:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDBlNGE3YTViYjExNzdlZWQ5YzkwMjJmODExNjY1ODBhMTkxYjFmM2M2M2JjYjBkZGY1NTYxM2JhOTZmZTBkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGI3NWE4ZWM1ZGJlNzkwYzBhZmIyM2JlZTE0NzlmYjE1YjEzMGJiNmViYmI5MjE5ODA0YzBjOTk2M2FiYjZiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTRhMzkxOTE4MDI4MWFiYmJmNmE0ZDcyYWRhMTRkMGYxYWZiNTQ0Nzg1ODUwMDllYzQ4NDFiYjg0NTM0MTI1MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q2M2Y1ZTI4MjlhMTc1ZTIyNzQ2ZGZhMDIyMTUyYTE5NDk1M2MxNGFlY2I5M2U3ODA3MWNiMGI1NDgzYjZkOSJ9"
         }
       ]
     },
@@ -187,14 +207,14 @@
       "statement": "The ECS web-app container receives the GOOGLE_VERTEX_WIF_AUDIENCE, GOOGLE_VERTEX_SERVICE_ACCOUNT_EMAIL (aistudio-vertex in the environment's Vertex project), and GOOGLE_VERTEX_PROJECT_ID values as plain environment variables; the vertex-ai provider trusts the web-app task role by its CDK-generated name, so replacing that role fails every Gemini feature closed until the Google side is updated.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1051-L1070",
-          "version": "repo-lines-v1:sha256:a103b3e4f95b7d2cdd4b35b5fb40c2e2d6ad3c64de42c93d373f0a2f0ccec6c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjE1NzZmZTcyNWQ4ZmY4YzNlNjUyNWJiMjlmZTU0NzFjNGM4ZmI1YjRmMmMyYTBhNGFlMjQzYjAxNWJjNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZGQ5NjRmNjMxODQ5MDEyODUzYWUyMjE5ZTZlNzE5NDIxZGQ5ZGI0NTk0NWIzNTBlOWQ2ZTBjNWI5MTdiMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNThiMjY0NTZlZDhlMjkyNjA3M2ZkYjJhYzNjYWY1NmFjNzE2N2U5NTdmM2M3YTg5ZDRhY2I0MjRkOWFmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjYTViOGQ4NGIwZDRlZDk0MDQzNTYxZmE3ODMxOTAwNzFhNmRkMmYyMzAzMDFkZDFiMjNlY2RhODMzNTY3NWEifQ"
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1063-L1072",
+          "version": "repo-lines-v1:sha256:c341dc78529d3a2303934519781dd10f3728dddd104aaa071db0fdf2919e8a71:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiM2Q2ZWZlYmFmZmZhZTFjMzkwOWFmMjc3ODY3YzE1YWU1ZDM5MDQ2OWZlNjViZmJmYzc0MDMwNmY2YjlmNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NTFmZjE5OGRjODgxMjg1OGNmMDUxYjU4Zjg5NmFjNTNmNzQxMTE1ODE3ODc0YzI2YzQ2NTE4ZmY0N2Q3ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNTE4NzAyZmRlNWRmNDkyYWM5MzJhM2ZlZjQ3MTgwOGQ4YTQ1YmRiYjI0MDBiYTlkN2JhMzliM2JiNWQyNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNGQ5ODZlY2Q5NjBjZmM2NzVlMDM2Y2NjZTMxNDc1MWFkMWIwODY3OGRmMDcxMjk5M2Q3NTUzOGYxYzIyOGYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

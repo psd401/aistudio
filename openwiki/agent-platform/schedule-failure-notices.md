@@ -35,8 +35,10 @@ openwiki:
     - bun run test:smoke:schedule-failure-streak
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-2079e91359f13e31412303b8
     resource: repo://infra/agent-image/skills/psd-schedules/list.js
   - id: openwiki-source-ba7d89b42cfb420cfffb1a74
@@ -61,6 +63,8 @@ sources:
     resource: repo://lib/db/schema/tables/agent-scheduled-runs.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-3c12aa46fdb5a5d3065aaca8
+    resource: repo://tests/smoke/agent-schedule-failing-marker.smoke.ts
   - id: openwiki-source-866791f3b3b86cb233a0d914
     resource: repo://tests/smoke/agent-schedule-failure-streak.smoke.ts
   - id: openwiki-source-551c9cfaae1c0ebe659b324b

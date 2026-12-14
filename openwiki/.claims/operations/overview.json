@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f4f1dbbc499e1bf6cd537daf570436597352f3267ad9cfdb80e270387e6cd7d6",
+  "pageVersion": "sha256:4f64eb0410137ce3ce73521c2630824d832b4a17076fb6e605532757fd885c7b",
   "claims": [
     {
       "id": "claim_8218e234bc7944eaadc3eb2c6a1bb3a7",
-      "statement": "Operators must run cdk synth before any deploy, and incremental changes are deployed one stack at a time with cdk deploy <stack> --exclusively using the commands in infra/DEPLOYMENT_COMMANDS.md; cdk deploy --all is reserved for full rebuilds.",
+      "statement": "Operators must run cdk synth before any deploy (AGENTS.md forbids deploying infrastructure without it). Incremental changes deploy one stack at a time with cdk deploy <stack> --exclusively using infra/DEPLOYMENT_COMMANDS.md; the individual-stack examples in docs/DEPLOYMENT.md omit --exclusively. cdk deploy --all is for full rebuilds and for the first deployment after OAuth/SSM parameter changes that the command reference calls for.",
       "evidence": [
         {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
           "resource": "repo://docs/DEPLOYMENT.md",
-          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+          "version": "repo-file-v1:sha256:f17109a62f6b70cbaa139a0b7eddfdc62c8f5a164426aa1577e7591535770124"
         },
         {
           "resource": "repo://docs/operations/agent-schedule-legacy-backfill.md",
@@ -22,11 +26,15 @@
     },
     {
       "id": "claim_23b057e3958940c69a6a5d1cfca0ce8b",
-      "statement": "CI runs cdk synth --all with dummy account context on pipeline runs as a compile-time gate; it does not deploy stacks.",
+      "statement": "CI's cdk-validate job runs cdk synth --all --no-lookups with dummy account context and the example tenant config, on pull requests to main and dev only, as a compile-time gate. It deploys nothing; its CDK diff step on pull requests is informational.",
       "evidence": [
         {
+          "resource": "repo://.github/workflows/ci.yml#L1-L8",
+          "version": "repo-lines-v1:sha256:2bdbb314e6796f06d26bd041c395d466e8188d855d4236a2a0c501c8f00680ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA3YjM2YzMwYWUxMGIwNDk1ZGEzOTkxNTk4NjViOTY2NGI3OTBmMzY2MWJlNWJiODEwODU0MTFiNzQzNTU5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBhODYxMTcyZTY0ZGVmN2E1NTAxN2ZlZDc5YzgyMTY4YzA2ZTc5ZGM2ZWE0YjQ4NWIwZmQ3ZjU3MDFjZDE1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg5MzE2ZGFiMThlODQwZDE4NDRhMmYyMzNhNzliMDQ3Njk0MWE3OWVhOGU2ZWYzNjA1MDJjOTNkYmEwODVkOCJ9"
+        },
+        {
           "resource": "repo://.github/workflows/ci.yml#L637-L655",
-          "version": "repo-lines-v1:sha256:5e068782b02971279e36de9226f1d6c2ba0655ff68762fa473b2e0518f34fa44:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTUwZTUzMGYwNjk4M2U1NTNjNzg0MDg0NzNiY2Y2OTEzOGM1ZGQ3ZjZkNjRmYjg0YjBjZmI3MWViMTY1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMDBiZDgxNDQ2YjJkMjYwYzBjMTJiNzAyNmQzMzJlMWQwMDJjNDhmZjYzMTEyNTNlZGNiNWYxNjk4ZGY5NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMWU1ZWRjMDMxZGYyMmY3OWQ0Yjc0NzlhMzhjNjNjYzNhZmJjMTgxZDU3MTU0NDk5YTU0OTNmYjUzNDI2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOThhZmE2NmZjZDMxMDBjMjExOTczZmRkNjM4YzIxODYxMGIxMTViYzg1M2ZjODIwNjQyNWNmNTJkNjI0YmQifQ"
+          "version": "repo-lines-v1:sha256:683e32c339bdb252b16555008ac5dad1b2ebdb3564f5770dbda62c458be45337:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTUwZTUzMGYwNjk4M2U1NTNjNzg0MDg0NzNiY2Y2OTEzOGM1ZGQ3ZjZkNjRmYjg0YjBjZmI3MWViMTY1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDliYzQxYmYyNmZjZmY2MTAxZTI2MjBkMzIzY2IzYjYzZjI0ODRiYWE5MWQ1MDc4ZDg4NTNiMzEzMzk2ZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMWU1ZWRjMDMxZGYyMmY3OWQ0Yjc0NzlhMzhjNjNjYzNhZmJjMTgxZDU3MTU0NDk5YTU0OTNmYjUzNDI2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1MGJlZmIwMDQwMGUxMmY0NTc1ODBiZTYyMzUxNGNmYjI2NjNkOGEyY2NiZTNjMzUwOTI4NDZkNzYwMDkzNTYifQ"
         }
       ]
     },
@@ -36,7 +44,7 @@
       "evidence": [
         {
           "resource": "repo://docs/DEPLOYMENT.md",
-          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+          "version": "repo-file-v1:sha256:f17109a62f6b70cbaa139a0b7eddfdc62c8f5a164426aa1577e7591535770124"
         }
       ]
     },
@@ -78,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://docs/DEPLOYMENT.md",
-          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+          "version": "repo-file-v1:sha256:f17109a62f6b70cbaa139a0b7eddfdc62c8f5a164426aa1577e7591535770124"
         }
       ]
     },
@@ -134,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://docs/DEPLOYMENT.md",
-          "version": "repo-file-v1:sha256:e666c05788538c0f5b87c3a5e002aa52953c03ad226eeed5108dbc60e775550f"
+          "version": "repo-file-v1:sha256:f17109a62f6b70cbaa139a0b7eddfdc62c8f5a164426aa1577e7591535770124"
         }
       ]
     },
@@ -175,7 +183,7 @@
           "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
         },
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L1680-L1680",
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L1673-L1673",
           "version": "repo-lines-v1:sha256:550ef26e8baf141b7ca3b0b5d81ba215f80579a27e90d2c5ff6462863ede500b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2QzMzYxYjQ1NTdmNzNjZjU3NTM5YWVmYjFmMTRkMGRlNzZkYTQyYjZiMzFjYWNiMTEyYjVkY2U3ZTQxZDIyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMyM2E3OWUwNjZkZTRjMThlYjExMjBmNTJiYWE5NjVjOTBmZGE0OGNjNmMxOWQwNTMxMDVmNzU2NzEyZmIyMSJ9"
         }
       ]
@@ -189,7 +197,7 @@
           "version": "repo-file-v1:sha256:504f9b3261fb94d19a2958fa7e7f0ba9e7357cf0e7cb800f90e6650a0d3374ba"
         },
         {
-          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1223-L1225",
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1230-L1232",
           "version": "repo-lines-v1:sha256:a69dce604384a2220b93d28ef2da1d6e1f922cedb915a09caf879524435a6a18:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGYxNTY4MjlkOGVkYWNjYWRlNWIwYzFmODc0YTExZGM4NThiNjBlMzg3MTBmODBjYzQ2MjNhZGM3OTI5ZTdkYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjViYjBjMmQxZGUyMTVmZDBkOWE1ZGFlZGMyYTA5MThkYzE2ODc5NDlmMTA2YTEyMjljMzQ4ZTY4NmU4OWIyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNjMzMzMzEyYWVmMTQ1ZDUzYTJlYzZjNTZlOTUzZTc3OGJmNmIwZmEwNjRhYWI1OTJhMjRjMjE1OWJlMGU0ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDFhYTAwNWQ4MzllNjU4ODU2ODk5ODlhOGE3OTA0ODY2NTQxYmM3MjM0MTUwYjRiZTM2NDNhMmFjNjllZDUyNyJ9"
         },
         {
@@ -295,10 +303,70 @@
           "version": "repo-file-v1:sha256:ba0b302bf7b1484889e8c54ae0502b3829d0583a3421abb5ab559ea1af2b056d"
         }
       ]
+    },
+    {
+      "id": "claim_6b0c9e3ee9154b6ba36e6b6537775466",
+      "statement": "docs/DEPLOYMENT.md's prerequisites still tell operators to create aistudio-<env>-google-oauth secrets manually, but AuthStack creates and retains aistudio/<env>/google-content-oauth, and the safety checklist says no manually created content OAuth secret is required.",
+      "evidence": [
+        {
+          "resource": "repo://docs/DEPLOYMENT.md",
+          "version": "repo-file-v1:sha256:f17109a62f6b70cbaa139a0b7eddfdc62c8f5a164426aa1577e7591535770124"
+        },
+        {
+          "resource": "repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md",
+          "version": "repo-file-v1:sha256:9b6a4809e25d7bdbd33c8d63790c4b8d7e7b0f94fdc33bd8d7f75dc6650e90e7"
+        },
+        {
+          "resource": "repo://infra/lib/auth-stack.ts#L30-L45",
+          "version": "repo-lines-v1:sha256:30c03ae65f9d1b46684a823cc27f9f7390c414f0371ac4d9201a6fc5db129c69:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzNkMGVhOWVjZjJmMzljOWE1MDQwNzM5NWVlNDExNzJmZTY4MmM5Yzg4NWEzNTA4Zjc1YmRlZTE1MWVmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDgyYjRjZDZmMTgyNDk4NGRiZDI0YWE4YmRmYTBmMmI0OGJmMjMzNDZjMDE3YzZjNzYzYjY2NDNjNmM0YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjYmQwMDU3MzZkMWFlZTRmYjIwNWZlNDA3MGRjZTFmY2ExMGU3Mzk2NDkxZDIxOTFiMGNkN2QzMmM5ZGRjOWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_27d8531fb418435b8f8ee3a3b9279aa4",
+      "statement": "Changing atriumAllowedArtifactCdns requires rebuilding the agent image in addition to deploying the sandbox and frontend stacks, because the agent skills state the allowed origin as prose that ships in the agent image.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-atrium/SKILL.md",
+          "version": "repo-file-v1:sha256:529f263a8ec4be9713e557c65617d5f59e46b1657f945b9b79885e6dd767fd7a"
+        },
+        {
+          "resource": "repo://infra/cdk.json#L95-L96",
+          "version": "repo-lines-v1:sha256:bfa373d6c45937b418b99eb6214d2f4139e06ac7d6692753c6171b1c995c418a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODUyZjFhNmE1MjFmY2U4ZjAwNTk3ODkzMzJkNDA2YWNmNmQ4NzU0Zjg1NjE5NmNjNGM5OGU1M2VjMTQ0YTVkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWIzMjBkN2Y5MjA2ZmRkNDdhYTJmZDM4MmViYjc0NzlkNzNlNTI1OTE1ZjQ4MTI1OTkzNDdkMmYwMzMxZTZiYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDZmNTMyNTk2MDc2OTllZWI5YWY0YTQyZjc4Y2JhMGFmMzllMTIzNjgyZTZiOTgwNmYzOWQyZmNlYzhiMjk3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGY3MzlhMDZjMWNiYjEyNDRlMzM2M2QzOGJjZjlmYTUwY2U4NGZlZDM5OWMyMTkzYTNjN2YwOGQ1OTkxOGIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_abdc464fc89a4980b91e9666c5343228",
+      "statement": "The db-init custom resource that applies database migrations is defined in DatabaseStack, so a pending migration is applied during that stack's deploy and must succeed before dependent application stacks roll.",
+      "evidence": [
+        {
+          "resource": "repo://infra/database/lambda/db-init-handler.ts",
+          "version": "repo-file-v1:sha256:2e209ae0ad5c97747a235b27ec95c467101c21269c41b834c3451017030f357e"
+        },
+        {
+          "resource": "repo://infra/lib/database-stack.ts",
+          "version": "repo-file-v1:sha256:c6dc5f1b8e8cdbe8a27f21ee6e2ee892718ccc6a81fb6a38b504e14e30ce86ca"
+        }
+      ]
+    },
+    {
+      "id": "claim_1126644ebde44af8943d67a79f3c1176",
+      "statement": "The OpenWiki Update workflow runs on a Monday 08:00 UTC schedule, on manual dispatch, and on pushes to dev that do not touch openwiki/**; it calls a reusable workflow pinned to v1.22.4 with dev as the base branch. AGENTS.md describes its result as a docs PR that is opened and auto-merged, and says openwiki/ must not be hand-edited.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/openwiki-update.yml",
+          "version": "repo-file-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f"
+        },
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

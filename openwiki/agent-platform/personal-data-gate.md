@@ -7,10 +7,12 @@ openwiki:
   roles: [domain, integration, testing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-9eb2118e289a5f196075f52c
     resource: repo://app/api/agent/credentials/route.ts
+  - id: openwiki-source-fc9636339da0435aab3a0f31
+    resource: repo://infra/agent-image/build-and-push.sh
   - id: openwiki-source-7593ec0663b855902017204e
     resource: repo://infra/agent-image/personal_data.py
   - id: openwiki-source-bc347e4df93bfec62c112083
@@ -35,7 +37,9 @@ sources:
     resource: repo://lib/safety/personal-data-patterns.json
   - id: openwiki-source-5a94611da3f5d7ee4b749f07
     resource: repo://lib/safety/personal-data-scan.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+  - id: openwiki-source-1eaf0d1a73dda3bad5cec8fa
+    resource: repo://tests/unit/agent-image-personal-data-ship.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Personal Data Gate
@@ -122,9 +126,9 @@ Scan failures that throw are different from unreadable files. If reading the sta
 
 ## Detection rules
 
-The patterns live in `lib/safety/personal-data-patterns.json`, which is the only place they are written. The TypeScript scanner (`lib/safety/personal-data-scan.ts`), the agent image's JavaScript loader (`infra/agent-image/skills/_shared/personal-data.js`), and the Python loader (`infra/agent-image/personal_data.py`) all read that file, and `tests/unit/agent-image-personal-data-ship.test.ts` checks that the image copy stays in step.
+The patterns live in `lib/safety/personal-data-patterns.json`, which is the only place they are written. The TypeScript scanner (`lib/safety/personal-data-scan.ts`) imports that file directly. The agent image's JavaScript loader (`infra/agent-image/skills/_shared/personal-data.js`) and the Python loader (`infra/agent-image/personal_data.py`) read it as well, but from a copy: in the image, `build-and-push.sh` stages the committed file into `skills/_shared/personal-data-patterns.json` (`/opt/psd-skills/_shared/` at runtime), and the loaders fall back to the repository copy only when running from the repository. `tests/unit/agent-image-personal-data-ship.test.ts` checks that the staging step and the ship configuration stay in place, and the staged copy is git-ignored so it cannot drift.
 
-Four kinds are defined: `psd-student-id`, `ssn`, `email`, and `us-phone`. Matching is case-insensitive and global, and each runtime uses the same regular expressions.
+Four kinds are defined: `psd-student-id`, `ssn`, `email`, and `us-phone`. The `source` strings are shared, but matching flags differ by runtime: the TypeScript scanner compiles each pattern with `gi` and counts every match, the Python loader uses case-insensitive `finditer`, and the JavaScript loader uses a non-global case-insensitive `test`, which is enough for chat-chart's refuse-on-any-match rule.
 
 Thresholds count distinct values, not occurrences:
 
@@ -158,6 +162,7 @@ The `chat-chart` skill defaults to the `local` engine, which keeps the data in P
 - `tests/unit/lib/agent-workspace/public-artifact-personal-data.test.ts` covers the scan rule, the size cap, decoding, and the unreadable and needs-OCR outcomes.
 - `tests/unit/lib/agent-workspace/storage-broker-public-artifact-scan.test.ts` covers the broker wiring: the scan runs before promotion, a refusal leaves no public object, the staged version is deleted, and the error names kinds rather than values. Its header describes the issue's acceptance case, a CSV with three student IDs.
 - `tests/unit/agent-image-personal-data-ship.test.ts` checks the shared pattern file, the image staging, and the Python loader.
+- `infra/agent-image/skills/_shared/personal-data.test.js` loads the canonical file through the JavaScript loader; the loader's comment says `tests/fixtures/personal-data-cases.json` is run through all three loaders so they cannot drift on what the patterns match.
 - `infra/agent-image/test_tts_synthesize.py` covers the narration refusal and the Python pattern counts.
 - `infra/agent-image/skills/psd-publish-file/publish.test.js` covers how the skill reports `personal_data_detected`.
 - `tests/unit/agent-owner-operation-broker.test.ts` and `tests/unit/agent-credentials-route.test.ts` cover the owner-operation broker and the route.

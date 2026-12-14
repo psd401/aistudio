@@ -5,7 +5,7 @@ description: Drizzle ORM schema organization on Aurora PostgreSQL, the key table
 tags: [database, schema, drizzle, postgresql, migrations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -47,7 +47,7 @@ sources:
     resource: repo://lib/db/schema/tables/repository-items.ts
   - id: openwiki-source-261aae8d7c019cc50d8ef107
     resource: repo://tests/unit/db-migration-manifest.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Data Models
@@ -478,7 +478,7 @@ Use `bun run migration:create` for hand-written SQL and `bun run migration:list`
 - **Always register new files in `migrationFiles`.** `/AGENTS.md` requires it, and `tests/unit/db-migration-manifest.test.ts` fails when a schema file on disk is not listed, when a listed file is missing, or when a file is listed twice.
 - **Rollback scripts are not forward migrations.** Files named `*-rollback.sql` (for example `028-nexus-schema-rollback.sql`) are operator-run recovery scripts. The manifest test excludes them on purpose.
 - **Every `updated_at` table needs the trigger.** A table with an `updated_at` column needs a `CREATE TRIGGER ... BEFORE UPDATE ... EXECUTE FUNCTION update_updated_at_column()` in its migration, as in migrations 085, 096, 116, and 157. The function itself is defined in migration 017. The trigger is a single statement with no `DO $$` block, which keeps it compatible with the statement splitter.
-- **CI enforces strict ordering.** `.github/workflows/ci.yml` replays migrations below 116 with `ON_ERROR_STOP=0` (the historical bootstrap) and migrations from 116 onward with `ON_ERROR_STOP=1`.
+- **CI replays the manifest in two passes.** The `unified-content-integration` job in `.github/workflows/ci.yml`, which runs on pull requests to `main` and `dev` against a pgvector PostgreSQL service, replays every manifest entry numbered below 116 with `ON_ERROR_STOP=0` (the historical bootstrap, replayed the same way as `init-local.sh`). Migrations from 116 onward run with `ON_ERROR_STOP=1`, so a failing strict migration fails the PR, and the job then seeds the database with `scripts/db/seed-local.sql`.
 
 ### Documentation
 
