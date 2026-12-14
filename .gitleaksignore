@@ -3,26 +3,31 @@
 #
 # False positives: docs and API examples (sk-your-key, YOUR_DOMAIN, placeholder JWTs, ARNs, an SES DNS verification record),
 # test fixtures, and an S3 key column name in agent-skill-initializer SQL.
-
-# agent-workspace storage-broker test fixtures: a placeholder token ("AbCd...") on a fake socket
-# path, not a credential. Reviewed (the CIO, 2026-10-10).
-# PR #1915 (#1887): test fixture "fs-key-abcdef123456" in two unit tests, since replaced with a low-entropy placeholder.
-# PR #1960: placeholder Bearer value ("bedrock-sigv4") createOpenAI requires but the SigV4
-# fetch strips before signing; not a credential. Since renamed to a low-entropy non-key constant.
-# PR #2033: async execute curl example in the API docs; "sk-your-key" is the same
-# placeholder every other curl example there uses, not a credential.
-# The same line after #2033 was squash-merged to dev (new commit, new fingerprint).
-012daa114f7c320a804ab91c0edb9b6b85699129:tests/lib/logger.test.ts:generic-api-key:36
-012daa114f7c320a804ab91c0edb9b6b85699129:tests/lib/logger.test.ts:generic-api-key:37
-08ffb88d75659654644edd654489f5f037a964f0:docs/API/v1/context-graph.md:curl-auth-header:1103
+#
+# 2026-12-14: re-keyed to the rewritten dev history. Every entry keeps its reviewed file:rule:line;
+# only the commit SHA changed. A future history rewrite needs the same re-key.
+f110ac14dc07c2464b8f587dc88eb36280988742:docs/API/v1/context-graph.md:curl-auth-header:817
+b6753c654689d5ac1f2405d039a4f387cc228564:docs/operations/agent-usage-telemetry-backfill.md:generic-api-key:68
+f6f9dfc42440d2f445c84db260a7be21de132d7f:docs/API/v1/context-graph.md:curl-auth-header:936
+e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:520
+e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:559
+e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:575
+8b5a54fc29c866c37317b8d05c12862b04fa1a8c:docs/API/v1/context-graph.md:generic-api-key:1233
+8b5a54fc29c866c37317b8d05c12862b04fa1a8c:docs/API/v1/openapi.yaml:generic-api-key:1830
 0d4d3f63bd00a3d0b874a24a4da475a5f5a3c800:tests/unit/lib/agent-workspace/storage-broker-upload.test.ts:generic-api-key:142
-13e0e652430bde05b09b8d5719e35d9defcb1c93:docs/API/v1/context-graph.md:curl-auth-header:2063
-4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/retired-exec-approvals.test.ts:generic-api-key:15
-4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/storage-broker-checkpoint.test.ts:generic-api-key:306
-4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/storage-broker-list.test.ts:generic-api-key:41
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:723
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:777
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:860
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:918
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:950
+97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:997
+d7c732045458b9397e1e3dc50c3efa1fe1eae4ef:infra/lambdas/agent-router/invocation-context.test.ts:generic-api-key:4
+d7c732045458b9397e1e3dc50c3efa1fe1eae4ef:tests/unit/agent-invocation-context.test.ts:generic-api-key:9
+a07e468d00813487184a486263f5614dd7fc708a:docs/API/v1/context-graph.md:curl-auth-header:526
 6718ec4ebfcd232574f3ef2838ffd4293f48efd6:docs/API/v1/context-graph.md:curl-auth-header:826
 6718ec4ebfcd232574f3ef2838ffd4293f48efd6:docs/API/v1/context-graph.md:curl-auth-header:878
 6718ec4ebfcd232574f3ef2838ffd4293f48efd6:docs/API/v1/context-graph.md:curl-auth-header:911
+c952ae449748db2f14945c390f28d2dbbc3f6f4d:tests/integration/docker-image-cache-test.sh:generic-api-key:130
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/api-quickstart.md:curl-auth-header:40
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/api-quickstart.md:curl-auth-header:47
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/api-quickstart.md:curl-auth-header:60
@@ -30,43 +35,37 @@
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/api-quickstart.md:curl-auth-header:81
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/api-quickstart.md:curl-auth-header:88
 7ba6959310efd1e551fddcbcfc8eef6a6a053e0e:docs/guides/oauth-integration.md:curl-auth-header:101
-8b5a54fc29c866c37317b8d05c12862b04fa1a8c:docs/API/v1/context-graph.md:generic-api-key:1233
-8b5a54fc29c866c37317b8d05c12862b04fa1a8c:docs/API/v1/openapi.yaml:generic-api-key:1830
 974634d07d2ce0e085f35949d8342bade263d19a:docs/API/v1/context-graph.md:curl-auth-header:163
 974634d07d2ce0e085f35949d8342bade263d19a:docs/API/v1/context-graph.md:curl-auth-header:211
 974634d07d2ce0e085f35949d8342bade263d19a:docs/API/v1/context-graph.md:curl-auth-header:271
 974634d07d2ce0e085f35949d8342bade263d19a:docs/API/v1/context-graph.md:curl-auth-header:357
 974634d07d2ce0e085f35949d8342bade263d19a:docs/API/v1/context-graph.md:curl-auth-header:407
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:723
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:777
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:860
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:918
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:950
-97eb678044c359163ef3a36762405c110b4f287a:docs/API/v1/context-graph.md:curl-auth-header:997
+e806525c935aea79de5af1a68300899329baade3:docs/features/mcp-server.md:curl-auth-header:46
+e806525c935aea79de5af1a68300899329baade3:docs/features/mcp-server.md:curl-auth-header:55
 9df55909365793c8242b153393cfe72f93309c9d:docs/API/v1/context-graph.md:curl-auth-header:745
 9df55909365793c8242b153393cfe72f93309c9d:docs/features/assistant-architect-tools.md:generic-api-key:334
 9df55909365793c8242b153393cfe72f93309c9d:tests/unit/api/temporary-attachments-route.test.ts:generic-api-key:95
 9df55909365793c8242b153393cfe72f93309c9d:tests/unit/lib/repositories/temporary-attachment-client.test.ts:generic-api-key:58
 9df55909365793c8242b153393cfe72f93309c9d:tests/unit/lib/repositories/temporary-attachment-client.test.ts:generic-api-key:94
-a07e468d00813487184a486263f5614dd7fc708a:docs/API/v1/context-graph.md:curl-auth-header:526
-a1b1684ed3beb427a7e8b0e66a5f9822757e7e96:docs/deployment/ses-email-configuration.md:generic-api-key:28
-a1b1684ed3beb427a7e8b0e66a5f9822757e7e96:docs/deployment/ses-email-configuration.md:generic-api-key:61
 a8ca6406fc190cbdf70bf4b4b7353e174755a8b8:infra/lambdas/agent-skill-initializer/index.ts:generic-api-key:123
-a9bc4e58de67e24ab49604dbad1fe43e0252d646:docs/API/v1/context-graph.md:curl-auth-header:599
-b6753c654689d5ac1f2405d039a4f387cc228564:docs/operations/agent-usage-telemetry-backfill.md:generic-api-key:68
-b8c28baa1df1743ba7b006331a4f4dd068045822:docs/API/v1/context-graph.md:curl-auth-header:1286
+13e0e652430bde05b09b8d5719e35d9defcb1c93:docs/API/v1/context-graph.md:curl-auth-header:2063
+08ffb88d75659654644edd654489f5f037a964f0:docs/API/v1/context-graph.md:curl-auth-header:1103
 c21cb89bb306d2a3fa1913a1a2f3947db321c826:lib/voice/__tests__/ws-handler.test.ts:generic-api-key:341
 c21cb89bb306d2a3fa1913a1a2f3947db321c826:lib/voice/__tests__/ws-handler.test.ts:generic-api-key:348
-c952ae449748db2f14945c390f28d2dbbc3f6f4d:tests/integration/docker-image-cache-test.sh:generic-api-key:130
+012daa114f7c320a804ab91c0edb9b6b85699129:tests/lib/logger.test.ts:generic-api-key:36
+012daa114f7c320a804ab91c0edb9b6b85699129:tests/lib/logger.test.ts:generic-api-key:37
+db9f3ab0a6051020d4509c39b13887f66fcf2ae6:tests/integration/docker-image-cache-test.sh:generic-api-key:52
+a9bc4e58de67e24ab49604dbad1fe43e0252d646:docs/API/v1/context-graph.md:curl-auth-header:599
+a1b1684ed3beb427a7e8b0e66a5f9822757e7e96:docs/deployment/ses-email-configuration.md:generic-api-key:28
+a1b1684ed3beb427a7e8b0e66a5f9822757e7e96:docs/deployment/ses-email-configuration.md:generic-api-key:61
 cdc0ef2347b2912e47d76b5d7d667908d072c90c:app/api/nexus/voice-info/__tests__/route.test.ts:generic-api-key:130
 cdc0ef2347b2912e47d76b5d7d667908d072c90c:app/api/nexus/voice/availability/__tests__/route.test.ts:generic-api-key:140
-d7c732045458b9397e1e3dc50c3efa1fe1eae4ef:infra/lambdas/agent-router/invocation-context.test.ts:generic-api-key:4
-d7c732045458b9397e1e3dc50c3efa1fe1eae4ef:tests/unit/agent-invocation-context.test.ts:generic-api-key:9
-db9f3ab0a6051020d4509c39b13887f66fcf2ae6:tests/integration/docker-image-cache-test.sh:generic-api-key:52
-e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:520
-e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:559
-e6927d145bfbf92bc52c677f37c8e06a9137374c:docs/API/v1/context-graph.md:curl-auth-header:575
-e806525c935aea79de5af1a68300899329baade3:docs/features/mcp-server.md:curl-auth-header:46
-e806525c935aea79de5af1a68300899329baade3:docs/features/mcp-server.md:curl-auth-header:55
-f110ac14dc07c2464b8f587dc88eb36280988742:docs/API/v1/context-graph.md:curl-auth-header:817
-f6f9dfc42440d2f445c84db260a7be21de132d7f:docs/API/v1/context-graph.md:curl-auth-header:936
+
+# agent-workspace storage-broker test fixtures: a placeholder token ("AbCd...") on a fake socket
+# path, not a credential. Reviewed (the CIO, 2026-10-10).
+4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/storage-broker-list.test.ts:generic-api-key:41
+4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/storage-broker-checkpoint.test.ts:generic-api-key:306
+4a132c4976624792f93350ae890c301a4525d821:tests/unit/lib/agent-workspace/retired-exec-approvals.test.ts:generic-api-key:15
+# PR #2033: async execute curl example in the API docs; "sk-your-key" is the same
+# placeholder every other curl example there uses, not a credential.
+b8c28baa1df1743ba7b006331a4f4dd068045822:docs/API/v1/context-graph.md:curl-auth-header:1286
