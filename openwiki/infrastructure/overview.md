@@ -57,7 +57,7 @@ openwiki:
     - infra/lambdas/document-processor-v2/__tests__/handler.test.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-79b37831c9c81206da1d88ec
     resource: repo://.github/dependabot.yml
@@ -109,7 +109,7 @@ sources:
     resource: repo://infra/README.md
   - id: openwiki-source-233b6bbec7a3460c4ef735a8
     resource: repo://infra/test/frontend-waf-body-signatures.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Infrastructure
@@ -128,6 +128,14 @@ cd infra && bunx cdk deploy --all                          # Deploy all stacks
 cd infra && bunx cdk deploy AIStudio-FrontendStack-ECS-Dev # Deploy single stack
 cd infra && bunx cdk diff                                  # Preview changes
 ```
+
+The package scripts in `/infra/package.json` drive the local and CI checks for this tree:
+
+- `bun run build` runs `tsc`, the `typecheck:unified-content` and `typecheck:google-content-sync` projects, and `test:lambdas`.
+- `bun run test` runs `jest --runInBand`. The serial flag is required, not a preference; see [CI wiring](#ci-wiring).
+- `bun run build:lambdas` runs `./build-lambdas.sh`; `build:all` runs the build followed by the Lambda build.
+
+Deploy runbooks, approval steps, and rollback procedures are in [Operations](../operations/overview.md). This page describes what the stacks contain and how they are wired.
 
 ---
 
@@ -150,9 +158,33 @@ cd infra && bunx cdk diff                                  # Preview changes
 
 `bin/infra.ts` also defines the `AIStudio-PermissionBoundary-{env}` stack, which holds the permission boundary policy, and `AIStudio-InfraStack`.
 
+The app entrypoint has these load-time rules:
+
+- It requires the git-ignored `infra/cdk.local.json` (tenant configuration such as `googleCloud` and `chatIngress`). If the file is missing, the app throws before any stack is created. Keys from that file must not also be set in `cdk.json` or by `--context`.
+- The Dev and Prod frontend stacks are created only when the `baseDomain` context is set. `setupDns` is false when `baseDomain` is `example.com`, which is the CI synthesis placeholder.
+- The `retireLegacyContent` context flag suppresses both `AIStudio-DocumentProcessingStack-{env}` stacks.
+- Standard tags `Project` and `Owner` are applied to every per-environment stack, alongside `Environment`.
+
 ### Stack Dependencies
 
-Ordering is declared with explicit `addDependency` calls in `bin/infra.ts`. `FrontendStackEcs` (`AIStudio-FrontendStack-ECS-Dev` and `-Prod`) depends on the database stack (for its VPC), storage, auth, guardrails, agent platform, Atrium sandbox, Atrium events, processing, and, when enabled, document-processing stacks, because it reads their exports. Within the agent platform, the cron Lambda depends on the router (see [Agent Cron](#agent-cron)).
+Ordering is declared with explicit `addDependency` calls in `bin/infra.ts`, not inferred from references alone. `FrontendStackEcs` (`AIStudio-FrontendStack-ECS-Dev` and `-Prod`) depends on the database stack (for its VPC), storage, auth, guardrails, agent platform, Atrium sandbox, Atrium events, processing, and, when enabled, document-processing stacks, because it reads their exports.
+
+```mermaid
+flowchart LR
+    DB["DatabaseStack (owns VPC)"] --> FE["FrontendStackEcs"]
+    ST["StorageStack"] --> FE
+    AU["AuthStack"] --> FE
+    GR["GuardrailsStack"] --> FE
+    AP["AgentPlatformStack"] --> FE
+    AS["AtriumSandboxStack"] --> FE
+    AE["AtriumEventsStack"] --> FE
+    PR["ProcessingStack"] --> FE
+    DP["DocumentProcessingStack (optional)"] --> FE
+```
+
+*Caption: per-environment dependencies declared in `bin/infra.ts`; the same edges exist for Dev and Prod.*
+
+The `DatabaseStack` → `StorageStack` edge is declared explicitly because `DatabaseStack` reads the documents bucket name from an SSM parameter through a CloudFormation dynamic reference, which CDK cannot infer (see the `#1330` comments in `bin/infra.ts`). `ProcessingStack` also declares explicit edges to `DatabaseStack`, `StorageStack`, and `AuthStack`. Within the agent platform, the cron Lambda depends on the router (see [Agent Cron](#agent-cron)).
 
 ---
 
@@ -185,10 +217,23 @@ CDK constructs provide consistent, secure patterns:
 These rules apply to new code under `/infra`:
 
 - **IAM roles come from `ServiceRoleFactory`.** New Lambda and ECS roles use `ServiceRoleFactory.createLambdaRole` or `ServiceRoleFactory.createECSTaskRole` (`/infra/lib/constructs/security/service-role-factory.ts`), which take the environment for tag-based scoping. Roles built directly with `iam.Role` do not get that scoping and should not be added.
-- **Networking comes from `VPCProvider.getOrCreate`.** `VPCProvider` (`/infra/lib/constructs/network/vpc-provider.ts`) creates the VPC in the owning stack and imports it elsewhere. New stacks call `VPCProvider.getOrCreate` rather than `Vpc.fromVpcAttributes`; inside the provider, the import path uses `Vpc.fromLookup`, which resolves at synthesis time.
+- **Networking comes from `VPCProvider.getOrCreate`.** `VPCProvider` (`/infra/lib/constructs/network/vpc-provider.ts`) creates the VPC in the owning stack and imports it elsewhere. The owner is chosen by stack name: `getOrCreate` creates the shared VPC only when the stack ID contains `DatabaseStack`; every other caller goes through the provider's `import` path, which calls `Vpc.fromLookup` for the VPC named `aistudio-{env}-vpc`. New stacks call `VPCProvider.getOrCreate` rather than `Vpc.fromVpcAttributes`, and `Vpc.fromLookup` is used only inside the provider. Lookups resolve at synthesis time, so CI synthesizes with `--no-lookups` against a placeholder context fixture.
 - **New resources carry `Environment` and `ManagedBy` tags.** Examples: the unified content worker sets both on its Lambda (`/infra/lib/constructs/processing/unified-content-processing.ts`), the WAF log group sets `ManagedBy`, and the frontend stack applies `Environment` to itself. Tags are the basis of the tag-conditioned IAM statements in the service role factory.
 
 ---
+
+## CI Wiring
+
+The `cdk-validate` job in `/.github/workflows/ci.yml` ("Validate CDK Infrastructure") is the only CI job that builds and checks this tree. On `ubuntu-latest` it:
+
+1. Installs the root and `infra` dependencies with `bun install --frozen-lockfile`, plus the `aws-cdk@2` CLI.
+2. Builds the CDK TypeScript with `cd infra && bun run build`.
+3. Runs the infra and Lambda Jest suites with `cd infra && bun run test`. The suites run serially (`--runInBand`) because parallel workers deadlock while staging CDK Lambda assets on a clean checkout. The job comment records about 58 suites and roughly 100 seconds of runtime.
+4. Synthesizes every stack with `bunx cdk synth --all --no-lookups --context baseDomain=example.com`. It first copies `test/fixtures/cdk.context.json` to `cdk.context.json` (placeholder accounts) and `cdk.local.example.json` to `cdk.local.json`, and it sets `CDK_DEFAULT_ACCOUNT=123456789012` and `CDK_DEFAULT_REGION=us-east-1`. These values are for synthesis only.
+5. Runs the exact Lambda artifact smokes for the unified-content and embedding Lambdas.
+6. On pull requests only, runs `cdk diff` and appends its output to the job summary.
+
+Because the job synthesizes with dummy values, it validates templates but not deployment. Deploy runbooks are in [Operations](../operations/overview.md).
 
 ## ECS Fargate (Frontend)
 

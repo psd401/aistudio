@@ -4,8 +4,10 @@ title: "API Integration: REST v1, OAuth2/OIDC, MCP, Scopes"
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-13bebe41f9819c62ffbbf607
@@ -50,7 +52,11 @@ sources:
     resource: repo://lib/tools/catalog/sync.ts
   - id: openwiki-source-64dc829db5cf63af5bafa241
     resource: repo://lib/tools/catalog/version-resolver.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+  - id: openwiki-source-7a30b22cf5bfbfb7e48fcf4d
+    resource: repo://scripts/openapi/generate-from-catalog.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 
@@ -96,7 +102,7 @@ Scope checks happen in the route. `requireScope` returns `403 INSUFFICIENT_SCOPE
 
 ### Rate limiting
 
-`checkRateLimit` in `/lib/api/rate-limiter.ts` reserves one slot per request before dispatch. It serializes per principal with a PostgreSQL advisory transaction lock and counts reservations in a sliding 60-second window. The principal is the authentication type plus the key id, client id, or user id. The limit is the key's `rate_limit_rpm` when set, otherwise 60, or the value of `API_RATE_LIMIT_DEFAULT_RPM` when that environment variable is a positive integer. The code applies the limiter to every authentication mode, including session and OAuth principals, even though the file's header comment and the `withApiAuth` comment describe it as API-key only. When the limit is exceeded the response is `429` with `Retry-After` and `X-RateLimit-*` headers. If the limit check itself fails, the request is denied.
+`checkRateLimit` in `/lib/api/rate-limiter.ts` reserves one slot per request before dispatch. It serializes per principal with a PostgreSQL advisory transaction lock and counts reservations in a sliding 60-second window. The principal is the authentication type plus the key id, client id, or user id. The limit is the key's `rate_limit_rpm` when set, otherwise 60, or the value of `API_RATE_LIMIT_DEFAULT_RPM` when that environment variable is a positive integer. The file header describes the limiter as shared by every authentication mode, and the code applies it to session, OAuth, and JWT principals as well as API keys. The doc comment on `checkRateLimit` is stale and still says it applies only to `api_key` auth. When the limit is exceeded the response is `429` with `Retry-After` and `X-RateLimit-*` headers. If the limit check itself fails, the request is denied.
 
 ### Response conventions
 
@@ -113,6 +119,8 @@ Scope checks happen in the route. `requireScope` returns `403 INSUFFICIENT_SCOPE
 ### Documentation rule
 
 Adding or changing an `/api/v1` endpoint requires updating both `docs/API/v1/openapi.yaml` and `docs/API/v1/context-graph.md`, as stated in `AGENTS.md`. Include request and response examples, error codes, and auth and scope requirements. Tool-derived REST bindings come from `TOOL_MANIFEST` through the generator, so a manifest `rest` binding is also part of the documented surface.
+
+The generator, `scripts/openapi/generate-from-catalog.ts`, writes the tool-endpoint portion of the spec to `docs/API/v1/generated/tool-catalog.openapi.json`. `bun run openapi:generate` regenerates it, and `bun run openapi:check` (the `openapi:check` script in `package.json`) exits non-zero when the committed file drifts from the manifest. CI runs `openapi:check` in `.github/workflows/ci.yml`, so a manifest change that is not regenerated fails the build. The hand-written `openapi.yaml` and `context-graph.md` are not covered by this check, so they still need manual review under the rule above.
 
 ### Key endpoint categories
 
@@ -299,6 +307,8 @@ AI Studio includes an OAuth2/OIDC provider built on `oidc-provider` (Issue #686)
 - `RESOURCE_SERVER_SCOPES` advertises the API resource server scopes: every `mcp:*`, `content:*`, `platform:*`, and `repositories:*` scope, plus `assistants:execute`.
 - The other API key scopes, such as `chat:*`, `graph:*`, `documents:*`, `models:read`, `tools:read`, and `assistants:read`, `assistants:write`, and `assistants:list`, are not advertised to OAuth clients. An OAuth client cannot manage assistants.
 
+Focused tests: `tests/unit/lib/oauth/oauth-scopes.test.ts` asserts the advertised set, including `assistants:execute` and the absence of the other assistant scopes. Run it with `bunx jest --silent tests/unit/lib/oauth/oauth-scopes.test.ts`. Run `bun run openapi:check` alongside it when the tool manifest changes.
+
 ### OpenClaw client scopes (migration 189)
 
 The first-party OpenClaw client that agents connect through requests `AISTUDIO_OPENCLAW_SCOPES` from `/lib/oauth/openclaw-client.ts`. These are `openid`, `profile`, `email`, `offline_access`, `platform:read`, the `repositories:list`, `repositories:read`, `repositories:search`, and `repositories:changes` read scopes, and the write scopes `repositories:write` and `repositories:create`. The OIDC provider rejects an authorization request that asks for a scope not listed in the registered client's `allowed_scopes`, so the two must stay in step. Migration 189 (`/infra/database/schema/189-openclaw-repository-write-scopes.sql`) widened that column with `repositories:write` and `repositories:create` (#1907).
@@ -397,7 +407,7 @@ Tool identifiers are `domain.action`. The MCP wire name stays snake_case for bac
 
 **Focused tests**: `tests/unit/atrium-mcp-content-tools.test.ts` covers version bump expectations and legacy version coexistence.
 
-### MCP OAuth flow
+### MCP connector tokens
 
 Per-user MCP connector tokens are stored in `nexus_mcp_user_tokens` with encryption:
 

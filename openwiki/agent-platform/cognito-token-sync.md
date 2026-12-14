@@ -26,7 +26,7 @@ openwiki:
     - bunx jest --silent agent-token-sync agent-connect-data-page auth-jwt-callback
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-03f9da4fd530a6b534a74727
     resource: repo://actions/db/get-current-user-action.ts
@@ -54,7 +54,7 @@ sources:
     resource: repo://scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts
   - id: openwiki-source-bcf27f569bfc1f67e3cc47eb
     resource: repo://tests/unit/lib/auth/edge-refresh-boundary.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Cognito Token Sync
@@ -191,11 +191,11 @@ Within `persistCognitoRefreshSecret()`, `PutSecretValue` runs first. On `Resourc
 
 ### Expired-secret purge
 
-`scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts` clears secrets created before the fix. It is modelled on `purge-agent-slot-tokens.ts`.
+`scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts` is a one-off cleanup for the expired-secret backlog left by the pre-fix sign-in writes. It is modelled on `purge-agent-slot-tokens.ts`. Nothing in the repository calls it: no `package.json` script and no module imports it. The operator runs it by hand with `bunx tsx`, as its header describes.
 
 - **Selection**: lists secrets with the `name` filter, then re-checks the full `…/user/{email}/cognito-refresh` shape locally, because the filter is not anchored.
-- **Expiry heuristic**: deletes only secrets whose `LastChangedDate` is older than `--max-age-days` (default 31, which is the 30-day user-pool refresh validity plus a day). The heuristic holds only because an active user re-mirrors daily, since the 24-hour session max age forces a Node-side sign-in. If `SESSION_MAX_AGE` is ever raised past the pool's refresh validity, revisit this rule.
-- **Keeps**: never-read but still-valid secrets, and secrets with no timestamp.
+- **Expiry heuristic**: deletes only secrets whose last write (`LastChangedDate`, falling back to `CreatedDate`) is older than `--max-age-days` (default 31, which is the 30-day user-pool refresh validity plus a day). The heuristic holds only because an active user re-mirrors daily, since the 24-hour session max age forces a Node-side sign-in. If `SESSION_MAX_AGE` is ever raised past the pool's refresh validity, revisit this rule.
+- **Keeps**: any secret whose last write is inside the window, whether or not it has ever been read, and any secret with neither timestamp.
 - **Race guard**: re-reads each secret with `DescribeSecret` right before `DeleteSecret`, and keeps it if it has been rewritten since the list.
 - **Delete mode**: `ForceDeleteWithoutRecovery: true`. A scheduled-for-deletion secret would make the consent `CreateSecret` fail for up to 30 days.
 - **Output**: dry run by default, printing secrets only by the random ARN suffix. `--apply` prints counts only. AWS error text is scrubbed of email addresses.

@@ -5,12 +5,14 @@ description: "Operational map for deploying and running the AI Studio platform: 
 tags: [operations, deployment, runbook, cdk, migrations, secrets, oauth, agent-platform, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
   - id: openwiki-source-cb8dbb28d49f672186ae4f68
     resource: repo://app/api/health/route.ts
   - id: openwiki-source-1f2994ce2c818471371d726c
@@ -37,6 +39,10 @@ sources:
     resource: repo://docs/README.md
   - id: openwiki-source-fc9636339da0435aab3a0f31
     resource: repo://infra/agent-image/build-and-push.sh
+  - id: openwiki-source-10a71d410750efa77c3defb7
+    resource: repo://infra/agent-image/skills/psd-atrium/SKILL.md
+  - id: openwiki-source-143b76de393ceb87a36a7e36
+    resource: repo://infra/cdk.json
   - id: openwiki-source-645a4d7913fd03cc4404c954
     resource: repo://infra/database/lambda/db-init-handler.ts
   - id: openwiki-source-6e0cd6d7636d3fcbc905fe06
@@ -49,13 +55,17 @@ sources:
     resource: repo://infra/DEPLOYMENT_SAFETY_CHECKLIST.md
   - id: openwiki-source-003c8a4d691b8a090a528df1
     resource: repo://infra/lib/agent-platform-stack.ts
+  - id: openwiki-source-bc200f84daee9756cd4829df
+    resource: repo://infra/lib/auth-stack.ts
   - id: openwiki-source-a8a90baf626ce349e826ab89
     resource: repo://infra/lib/constructs/ecs-service.ts
+  - id: openwiki-source-64c01987a2506e27af756285
+    resource: repo://infra/lib/database-stack.ts
   - id: openwiki-source-ca01366fdba9944a1d613e1f
     resource: repo://infra/lib/frontend-stack-ecs.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Operations: Deployment, Runbooks, and Maintenance
@@ -92,17 +102,22 @@ them through [docs/README.md](../../docs/README.md).
 
 These rules apply to every change, regardless of which runbook is in use.
 
-- **Run `cdk synth` before any deploy.** The documented flow validates the
-  CloudFormation templates first (see [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)
-  and the synth step in the agent-schedule backfill runbook). CI also runs
-  `cdk synth --all --no-lookups` with dummy account context on every pipeline
-  run, in [.github/workflows/ci.yml](../../.github/workflows/ci.yml). CI synth
-  is a compile-time gate only; it does not deploy anything.
+- **Run `cdk synth` before any deploy.** [AGENTS.md](../../AGENTS.md) tells
+  agents not to deploy infrastructure without running `bunx cdk synth` first,
+  and the agent-schedule backfill runbook starts with a full synth. CI runs
+  `cdk synth --all --no-lookups` with dummy account context in its
+  `cdk-validate` job, but only on pull requests to `main` and `dev`, in
+  [.github/workflows/ci.yml](../../.github/workflows/ci.yml). That CI synth is a
+  compile-time gate only; it does not deploy anything.
 - **Deploy single stacks with the documented commands.** Incremental changes use
   `cdk deploy <stack> --exclusively` with the parameters listed in
   [infra/DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md). Use
-  `--exclusively` so a focused deploy does not pull in dependent stacks. Avoid
-  `cdk deploy --all` except for a full rebuild, because it rolls every stack.
+  `--exclusively` so a focused deploy does not pull in dependent stacks. The
+  "Deploy Individual Stack" examples in [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md)
+  omit `--exclusively`; follow the command reference instead. Reserve
+  `cdk deploy --all` for full rebuilds, because it rolls every stack. The
+  command reference also calls for a full deploy on the first deployment after
+  OAuth or SSM parameter changes, so that the SSM parameters exist.
 - **Apply the production migration checklist before a production database
   migration.** The checklist in
   [production-migration-checklist.md](../../docs/operations/production-migration-checklist.md)
@@ -145,7 +160,9 @@ dependencies matter for operations:
 [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) also covers Atrium artifact
 sandbox CSP changes: `atriumAllowedArtifactCdns` is consumed by both
 `AtriumSandboxStack` and the frontend stack, so the two stacks are deployed
-together.
+together. Changing the origin list also requires rebuilding the agent image,
+because the agent skills state the allowed origins in their prose
+(see the note in [infra/cdk.json](../../infra/cdk.json)).
 
 ## Database migrations
 
@@ -154,7 +171,9 @@ Migrations are applied by the database initialization Lambda, not by hand.
 runs the initial setup files only when the database is empty, runs every entry
 of the migration list that is not yet recorded, and records each result. The
 list comes from the single source of truth
-[infra/database/migrations.json](../../infra/database/migrations.json).
+[infra/database/migrations.json](../../infra/database/migrations.json). The
+`db-init` custom resource is defined in `DatabaseStack`, so a pending migration
+is applied during that stack's deploy.
 
 Operational consequences:
 
@@ -226,6 +245,11 @@ Rules that cut across these:
 - Shared agent credentials should be created or rotated through the admin
   **Provision** flow, which writes the audit row to `psd_agent_credentials_audit`.
   The older `aws secretsmanager put-secret-value` path is deprecated.
+- Do not create the Google content OAuth secret by hand. The prerequisites in
+  [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) still list manually created
+  `aistudio-<env>-google-oauth` secrets, but the safety checklist states that
+  `AuthStack` creates and retains `aistudio/{env}/google-content-oauth` and
+  that no manual content OAuth secret is required. Follow the checklist.
 
 ### OIDC signing keys
 
@@ -278,13 +302,15 @@ details; this page only states their shape.
 ## OpenWiki update process
 
 The wiki pages under `openwiki/` are refreshed by the
-[OpenWiki Update workflow](../../.github/workflows/openwiki-update.yml). It runs
-on a weekly schedule (Monday 08:00 UTC), on manual dispatch, and on pushes to
-the `dev` branch that do not touch `openwiki/**`. It calls a reusable workflow
-pinned to a specific release and targets `dev` as the base branch. It needs the
-`BEDROCK_API_KEY` and `PSD_AUTOMATION_APP_PRIVATE_KEY` repository secrets. Pages
-are updated in place; do not hand-edit the generated control metadata in the
-wiki directory.
+[OpenWiki Update workflow](../../.github/workflows/openwiki-update.yml). The
+workflow runs on a weekly schedule (Monday 08:00 UTC) and on manual dispatch.
+It also runs on pushes to the `dev` branch that do not touch `openwiki/**`.
+It calls a reusable workflow pinned to commit `bf041d7` (release v1.22.4) and
+targets `dev` as the base branch. It needs the `BEDROCK_API_KEY` and
+`PSD_AUTOMATION_APP_PRIVATE_KEY` repository secrets. [AGENTS.md](../../AGENTS.md)
+describes the result as a docs PR that the run opens and auto-merges. Do not
+hand-edit the generated pages under `openwiki/`; change the source code or docs
+and let the next run regenerate them.
 
 ## Related pages
 

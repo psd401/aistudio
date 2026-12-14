@@ -32,7 +32,7 @@ openwiki:
     - bun run test:skill:schedules
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-14T08:21:03.451Z
 sources:
   - id: openwiki-source-4b76cce485b0f46518224aed
     resource: repo://app/api/agent/schedules/route.ts
@@ -60,7 +60,7 @@ sources:
     resource: repo://tests/unit/agent-schedules-cron-domains.test.ts
   - id: openwiki-source-2781b16d271518ed0bec85db
     resource: repo://tests/unit/agent-schedules-service.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
 ---
 
 # Agent Schedules
@@ -96,7 +96,7 @@ The fix has three parts: stricter validation, a stored-meaning read-back, and an
 ```mermaid
 flowchart TD
     A["Owner expression"] --> B{"Wrapped cron, rate, or at?"}
-    B -- yes --> C["validateWrappedExpression: named days, numeric domains, year in field 6, ? in exactly one day field"]
+    B -- yes --> C["normalizeWrappedScheduleExpression: validateCronFields checks named days, numeric domains, year in field 6, ? in exactly one day field"]
     B -- no --> D{"Field count 5 or 6?"}
     D -- no --> X["Reject: 5/6-field cron required"]
     D -- "6 fields" --> E{"Field 6 is a 4-digit year or *?"}
@@ -257,7 +257,7 @@ bun run test:skill:schedules
 
 `bunx jest --silent agent-schedules` runs the root unit suites whose names match the pattern: the cron-domains, description, audit, service, and route suites above. `--silent` suppresses passing output but keeps failure diagnostics. `bunx jest --silent agent-schedule-failing-threshold` is a separate pattern because its file name does not contain `agent-schedules`. `bun run test:skill:schedules` runs the skill suite under `infra/agent-image/skills/psd-schedules` (`cd ... && bun test`).
 
-Conditional checks: `bun run agent:audit-schedules` reads a live DynamoDB table, so run it only against an environment whose `AGENT_SCHEDULES_TABLE` the operator has explicitly been given. It needs AWS credentials and is not part of routine validation. The streak and failing-marker SQL is covered by the Postgres-backed smoke tests described in [Schedule Failure Streaks and Owner Notices](schedule-failure-notices.md#tests-and-validation), not by these commands.
+Conditional checks: `bun run agent:audit-schedules` reads a live DynamoDB table, so run it only against an environment whose `AGENT_SCHEDULES_TABLE` the operator has explicitly been given. It needs AWS credentials and is not part of routine validation. The streak and failing-marker SQL is covered by the Postgres-backed smoke tests described in [Schedule Failure Streaks and Owner Notices](schedule-failure-notices.md#tests-and-validation), not by these commands. Those smoke scripts are `bun run test:smoke:schedule-failure-streak` (`tests/smoke/agent-schedule-failure-streak.smoke.ts`) and `bun run test:smoke:schedule-failing-marker` (`tests/smoke/agent-schedule-failing-marker.smoke.ts`); they are separate from the focused unit checks above.
 
 ## Related
 

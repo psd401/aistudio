@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9188979a0970a9cf707e1cfeadc056cb80e5a5ec77c8ebfd92644c407f5b44c7",
+  "pageVersion": "sha256:a534e58af5d35269aa556703c7c8731dca85cfb8586ca81e50d9dc5292a770ff",
   "claims": [
     {
       "id": "claim_77a34f5ff3964d04a68307f349d577ae",
@@ -260,11 +260,11 @@
     },
     {
       "id": "claim_7486970ae005424ab4ae81608f463c0c",
-      "statement": "The one-off purge script is a dry run by default. It deletes only mirror secrets whose LastChangedDate is older than the max age (default 31 days), keeps secrets without timestamps, re-describes each secret right before deleting, and deletes with ForceDeleteWithoutRecovery so a re-created secret can be made immediately.",
+      "statement": "The one-off purge script is a dry run by default. In apply mode it deletes only mirror secrets whose last write (LastChangedDate, falling back to CreatedDate) is older than --max-age-days (default 31), keeps secrets with no timestamp, re-describes each secret right before deleting and keeps it if it was rewritten since the list was taken, and deletes with ForceDeleteWithoutRecovery.",
       "evidence": [
         {
           "resource": "repo://scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts",
-          "version": "repo-file-v1:sha256:e6af0d4349e50e279f387fd6e4c860776dd98de6f8bfb18f768c70242782e397"
+          "version": "repo-file-v1:sha256:ddcdbd816b090f03b9e1529307eec998440c499dcd8ac7aa5ee6d3e953b4ef09"
         }
       ]
     },
@@ -299,10 +299,20 @@
           "version": "repo-file-v1:sha256:076873b7ed7159b3c592c151a8a9aab6d2366e6a7204d34daddba7da310cbfa3"
         }
       ]
+    },
+    {
+      "id": "claim_1739b44481204755ac4a647932cd704d",
+      "statement": "Nothing in the repository invokes the expired-secret purge script: no package.json script or module imports it. It is a manually run operator tool, documented in its header as run with bunx tsx and dev first.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts",
+          "version": "repo-file-v1:sha256:ddcdbd816b090f03b9e1529307eec998440c499dcd8ac7aa5ee6d3e953b4ef09"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

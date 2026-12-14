@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:86866cf85ef29d21ae541d0714bc92cebe685ec25c13ce3d30621755553a8106",
+  "pageVersion": "sha256:9005dc493a6dff417f7501bbb48b078e19e168aea9953c6d15284732b6291ad6",
   "claims": [
     {
       "id": "claim_a05fa4d631a6492e8b31338092b398c9",
       "statement": "bin/infra.ts instantiates dev and prod copies of the CDK stacks (suffixes -Dev and -Prod), and FrontendStackEcs (AIStudio-FrontendStack-ECS-<env>) explicitly depends on the database, storage, auth, guardrails, agent platform, Atrium sandbox and events, processing, and (when enabled) document-processing stacks because it reads their exports.",
       "evidence": [
         {
-          "resource": "repo://infra/bin/infra.ts#L119-L486",
-          "version": "repo-lines-v1:sha256:06acf8d1c0d04631d96a5f52781e643119399992aca435b9a9a4a0b11bb66d43:eyJzZWxlY3RlZExpbmVDb3VudCI6MzY4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlZmYyN2NkNjliMzg2MWU5MGFhYTlmZmI3Y2JlYjJlM2E2YzU0YTFhMzBlMWNkNjlmYWY0MTZhZjY5M2RkNWIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZDE5MTA2ODFhNmQyM2Q4NWYyOWYxZDJjOGMxZjQ2ZTQ4MDA2MzgwOTAxZjUzNzRmOWVhYmMxZDc5MGIwMzBmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1NmEyNTI5MjExZTMzOTVhYzFhMDQ1NmI5ZDVjMzJkZTQ3MGRkOTk2MzllMTYxODA2ODk3NTExODJhYzRhY2Y1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMzAzOTMxNDI2OTE0NWVmZjY1ODA5MjVkMWIzZjllMDExOWJiZTdlZjcyNjljZWUxNzQxNjA2NmY0NThjMzc1In0"
+          "resource": "repo://infra/bin/infra.ts#L119-L513",
+          "version": "repo-lines-v1:sha256:e3c042931500ddf40cfcdf7df6abb5a7ce9f3b1925739c2cd65a0d13f7077853:eyJzZWxlY3RlZExpbmVDb3VudCI6Mzk1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjZjFjNDRjOThkNTI4NzJkYTZmYzgwNDgyNGZkN2E3ODU4Y2YxMDNkNmU0OWMxZTEzZmIzOWIzN2RlZGZiMGYxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyMGY5ZGNhNDQzNjNmZDVjYWE2MmNhNzM0YjgzNDZiNWNiMmUxZmZiYmEzNDJkYzVhODE5ODI3OWJkYzVhNjhhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZDA3MDY0YWM2NDVjZTgxMzExNDBjOGRhNmJmYTA1OTc5MDRkMTMwZTUzNWQxYWQyNjdjZTlhYTAzMGQ1ODQyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhNDQ2ZjQ0MzcwYWU4ODZlYjhhNmYzZjMyZTBlMTYxODJjNGE4ZTY2ZTk0ZjhjNDc3MTA4N2I1ZTIwNzY4YzFmIn0"
         }
       ]
     },
@@ -53,7 +53,7 @@
       "statement": "Production ECS scheduled scaling evaluates cron schedules in America/Los_Angeles: weekday MorningScaleUp at 06:00 (min 4, max 20), weekday EveningScaleDown at 20:00 (min 2, max 10), and a Saturday midnight WeekendScaling floor (min 1, max 5), with CPU and memory target tracking still scaling above these floors.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/constructs/ecs-service.ts#L171-L203",
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L172-L204",
           "version": "repo-lines-v1:sha256:5199caefe263044b77eb877c475f030fd358b3550ee884c916621df3ab39f852:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNTlkZDMzY2YzYWYyMzlkMGZhMTg0ZWFmYWQ0NTUzOTJmOTZlY2VhMzhkNGViMjVlOTU0YzFkZDUyYTVkMDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyYTI0NjcyMjI4YjNiYTUyMWQ0MTAyZGIyNGQ3MjUyNzQ5OWJlYmE4MDk2MGYzNTg2MTZmZDk4YTk4NzE2MjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQyZWE1YTdiMGUyMjQ0ODAxYzNhOGE2YTRmZjRmZGYwNDIxZmI0N2VhNzk4NjBkMjYxMTdkNmRkOGZlN2VmY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzNjE5ZTQzMzcwY2YwNDM0N2IxMzM5NTRhYTM4MzY3MmQyODBjZWMxZjE0ZDRhYThhNGM4ZDExMmRiNDkyYTMifQ"
         }
       ]
@@ -108,11 +108,11 @@
     },
     {
       "id": "claim_cd114a7ca0fc4f7db5d1d9a748b041ea",
-      "statement": "@aws-sdk/client-cloudwatch is pinned to the exact version 3.1160.0 in infra/package.json, not a caret range like its sibling SDK clients, which keeps the bundled worker's dependency versions fixed under the infra lockfile.",
+      "statement": "@aws-sdk/client-cloudwatch is pinned to the exact version 3.1184.0 in infra/package.json (no caret), while its sibling @aws-sdk clients use caret ranges.",
       "evidence": [
         {
           "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
         }
       ]
     },
@@ -125,8 +125,8 @@
           "version": "repo-lines-v1:sha256:0355406a05bb1214cb7cd1ff244253d5dd84c3edff4ea8551b15c93621b038c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxMTEyNzA2NmQ1MGZjOGQ2MGUxNzBkY2YzZDIwY2M1ODQ0YTkxYTdkMmQzNGY2Mjc5N2UwMWMzYzM0MTk3NWJiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZmU0NjIzZTUxMTUzYTY0YmQzMTNiZGEwYmIxYTY2MTdlMzA1YmUyYTIwYjAyYTc1ZjNmMDdhMzdhMTY3ZTI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://infra/lib/constructs/network/vpc-provider.ts#L305-L330",
-          "version": "repo-lines-v1:sha256:a609af02ed83357248c391631f2ed4f74e53afc3cfdae5abeccb067878a6dd8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMDI4MDczM2Y4MTliNDg2OTFiZGExODY2NTM5ZThjYmUxNjJkMjUyNTZkODhmYjRiZWZiYmE4ZDYwZWE3YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyMmQxMGYyNDk3NjVlNmJkNWRmMGFlMmRhZmYwOGViYmI5ZjM4NzgzYzljNGZiNzA2MmVmM2FjNmU1OTY1YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OWQwODQ0N2Q0NDg0ZWZlZDY3ZmFmZTI4MmZlODQ2NTFlNDNhOGQ2YzZlOGYyMjYzYWM0ZTc1NzhhNzA4ZWQifQ"
+          "resource": "repo://infra/lib/constructs/network/vpc-provider.ts#L305-L332",
+          "version": "repo-lines-v1:sha256:7a30ed1ca1d62209ec8e661bddf074cb840548426fb4ccda8bb7c0a2f702fd7c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMDI4MDczM2Y4MTliNDg2OTFiZGExODY2NTM5ZThjYmUxNjJkMjUyNTZkODhmYjRiZWZiYmE4ZDYwZWE3YjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyMmQxMGYyNDk3NjVlNmJkNWRmMGFlMmRhZmYwOGViYmI5ZjM4NzgzYzljNGZiNzA2MmVmM2FjNmU1OTY1YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5OWQwODQ0N2Q0NDg0ZWZlZDY3ZmFmZTI4MmZlODQ2NTFlNDNhOGQ2YzZlOGYyMjYzYWM0ZTc1NzhhNzA4ZWQifQ"
         },
         {
           "resource": "repo://infra/lib/constructs/processing/unified-content-processing.ts#L477-L480",
@@ -181,8 +181,8 @@
       "statement": "The CI job Validate CDK Infrastructure builds the CDK TypeScript, runs the infra and Lambda Jest suites, synthesizes all stacks with --no-lookups and dummy account and region values, and on pull requests runs cdk diff into the job summary.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L592-L667",
-          "version": "repo-lines-v1:sha256:7bfe731144960c855033d8cc161704d5896e6aeec2bf8811468523faf6a2d71d:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYTZmZmRkMDc1NTczOGEzOTk4NWU2NmVkM2FhZjkwNjJkNTBlZGU1YjE4NzI4MTg0MzBjOGJkNTI4NjA3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYzU0ZDAyZWMxMzAwOTE3YmJjNGEzZGI3ZDliMmI1MmZhMTFlYjI5NTcxYWQxNDUyNzZjOTVmNzk1ZGRlODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzA2NWMxMGM5YzMxZjhiNmViZGMwOTVhYjBmOTBiYzQ5MzkzOGI5Yjc5M2Y4MmYyMjhjN2MxODU1OTI2NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjRmMjg3OTJkYjRiNTAzMTJmMDY3MTg3YTkzN2ZhNGM0ZmFiYzM4NDg2YmRlZGQ5NDdhMmJmNDZjYzg4MzgifQ"
+          "resource": "repo://.github/workflows/ci.yml#L592-L672",
+          "version": "repo-lines-v1:sha256:fc620819c60fab75cfb452c6d654c3100b6ad943eb0d7f7602ad41c7523ec071:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYTZmZmRkMDc1NTczOGEzOTk4NWU2NmVkM2FhZjkwNjJkNTBlZGU1YjE4NzI4MTg0MzBjOGJkNTI4NjA3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYzU0ZDAyZWMxMzAwOTE3YmJjNGEzZGI3ZDliMmI1MmZhMTFlYjI5NTcxYWQxNDUyNzZjOTVmNzk1ZGRlODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzA2NWMxMGM5YzMxZjhiNmViZGMwOTVhYjBmOTBiYzQ5MzkzOGI5Yjc5M2Y4MmYyMjhjN2MxODU1OTI2NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjRmMjg3OTJkYjRiNTAzMTJmMDY3MTg3YTkzN2ZhNGM0ZmFiYzM4NDg2YmRlZGQ5NDdhMmJmNDZjYzg4MzgifQ"
         }
       ]
     },
@@ -206,7 +206,7 @@
         },
         {
           "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
         }
       ]
     },
@@ -277,10 +277,82 @@
           "version": "repo-lines-v1:sha256:e096cbcab35f04806fe39856d8be9fa70e3af85393df9b11f8817a1148420656:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NzVmOTI4NTQ2YWVlNzg1NWNiMWRiOWFmYzhhYjNmMWE4YTM0ZDQzZGU1YmJkNjJmNzA3NmQ3YmE5ZjM5MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxNWRjYWNjYjNjNDQ0MzY2MmU5NTBiYTJlOGE3MTY2Y2Y3OGE1YTMzYzMwZWUzNTkyZmZkOGZmY2NkMzEwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_ba111164fe5a495b96d6af88bf6feb03",
+      "statement": "bin/infra.ts refuses to synthesize unless the git-ignored infra/cdk.local.json exists, and it rejects any key that is also set in cdk.json or by --context, so tenant configuration such as googleCloud and chatIngress lives in exactly one place.",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L35-L56",
+          "version": "repo-lines-v1:sha256:542d815a6a0da4e97ea16505d5355487af20d5c6a3f6ffd1932bbaf0b31ae118:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NTUwNmQ2N2Y4NzQ2NjQ0ZTAwNzExOWJmNWRiOTM4ZWIyOGYwMmVhNDA1ODU2MWM4N2NkOWZkOGE2MTY3MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0NzhjYTZiZDNhYmM4NGI5YjA2YmZlN2RhMzRlYTIwMThiYmM3NzI5MjhhNmJlNTM1YzViYTlkMGVlMjNhMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZTEyYmI5YWQ3N2E5ZWM4M2FhZWI2Yzg2YjI1ZGRiNmIxMWZhM2Q2NDVmNzAwOGU2M2FiYjM4ZDMwOGM0NzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_929fd78ba0ae48298754c946814c450c",
+      "statement": "The Dev and Prod FrontendStackEcs stacks are created only when the baseDomain context is set, and setupDns is false when baseDomain is example.com (the CI placeholder), so CI synthesis skips DNS and certificate setup.",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L454-L480",
+          "version": "repo-lines-v1:sha256:98ee8aed8d1ee45f74215fbbede232d59143d9c816aff9d6490e6f948d722c99:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0MzAxOWIyZGViZDYwZGFmYzQ5N2RmOTY2ZmIyN2M1Y2RiZjk3NDM1MzAxMTUzYTlkZWM0MTBiYTNkMDkxZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1Y2M2MDMxNmM3OWQzMDk3YmY4YjlkMDk1MDJlZjM0NGI1MDY1ZTk5MzM2Nzc1MmM0MTBmY2U3YzM2MGMxNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3NmI0ODQ3Y2NjZjM2M2MzNjMyOTY2ZGExOWZiNjExZDI0MGI1Y2M1MWRjYmQ4OTc5YzRkOWVjYTg3OTNhZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkODYyYzRjYzg1NDQ4ZDEzY2Q0MjA1ZDY3OTcyYzFiMjAyMDcwNzY3Mzc0MDA4MDcyMjIxZTZiMzRlZTZmNWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0e7070143c54f11b51682d7d423f253",
+      "statement": "The retireLegacyContent context flag suppresses creation of both AIStudio-DocumentProcessingStack-Dev and -Prod, so the document-processing stacks exist only when that flag is not true.",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L301-L302",
+          "version": "repo-lines-v1:sha256:3ec245325949c138e263b19111f23baa2e1d0538d3498df352b04a390599bd1e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODk1NGNkZDIwZDMwOTlmZjBmYTk3OTM5YzZmMDk2NDZlZDZiZGNmYmQ3MGU3MGIyNmI3NTg3OTVhZGRmMWYzYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY3NTc3NTczZDFlZjY4YjI1ZDY1M2EwZjY4NTA2YmU3MjgyMWE2OTZlMTUyZmVjYjk0NjhmZTk2MDUwZmU3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQ3NzViZjkwZmZlYjEwMmI3N2QyZDFlZGZjMjc1MDNlNmQzMjk5NWZmNzM3MWJlOTEyNTQ5OWMzN2RmYjVkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZmZWRkZTI5MGVjNDg0NWZlMjZlZTdmNTYzNmYyZGZlZmZjZDgwNWZmNTgxNDM5NThlNjRjNDU1MzQ1Y2I0MSJ9"
+        },
+        {
+          "resource": "repo://infra/bin/infra.ts#L435-L436",
+          "version": "repo-lines-v1:sha256:83a4559b4e79b6f7f7e797a60bb1ccf068408986e22c85a4d1ceb70f450ece9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzU4YWE0OTY3ZTk2MmI1OGJmYTA0NjE4ZDJiMGZkZGZkOWZkNzg3MjJkMjM2ODM5NDhkNTI5Njc2ODI5MDE5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWY3NTc3NTczZDFlZjY4YjI1ZDY1M2EwZjY4NTA2YmU3MjgyMWE2OTZlMTUyZmVjYjk0NjhmZTk2MDUwZmU3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDBkOWI3ODUwNzRjMWM0YmRjNDU4ZDE4YjRiMGNiNDJiY2Q4YmEyZjk2ODJlNDU3NzhmNTU1Mzk1NzRjYTVhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTdhOTBmZWM1MmQyNTQ0YmI4MDBlZGFlM2VlMzUyYjkwNjA5ZjE3NmIwYjg2NGRhZmQ3ZmQ2ODVhNGFhMTc4ZCJ9"
+        },
+        {
+          "resource": "repo://infra/bin/infra.ts#L66-L68",
+          "version": "repo-lines-v1:sha256:fc3decb887166814ddee4adb5c074c4e39a51b4b83f2016dbd506c4c669cbef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ4YjJlNjQzZDdhOWE2NzI5M2JjMDZiMmQxZTdjZDkxMzQ4NjNjMjIzNDJiOGI5NzJmOGE1MjgyNmY5NTVhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDcyNjE0YjE0ZTZhZmRlODc4ZjMxY2I4NDk4NDUxMjk4NWNhOWIxOTBiMWEyNWI3YjlhNWU1Yjc2NTQ4ODYxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNhMTNiM2Q4ZDRlYWVhZTU1Zjc0ZGI1YzM2OGY4NTFlNzViMmE5OTg0ZDQ2ZGY5NjVkNWY3OGFmMWQyOWUxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzliM2Y4MDcyOTZlMjJjYjEwNzk5NGY1ZWY1NTRhM2MzMDkyM2ZmMWU3ZmQ2NzdjYjFhMmMwZjRlZDAwNDgyYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f085d80a468413d9d2df3bd7a3d55bb",
+      "statement": "DatabaseStack declares an explicit dependency on StorageStack because it reads the documents bucket name from an SSM parameter through a CloudFormation dynamic reference that CDK cannot infer as an ordering dependency (issue #1330).",
+      "evidence": [
+        {
+          "resource": "repo://infra/bin/infra.ts#L290-L293",
+          "version": "repo-lines-v1:sha256:7a759947b46726faf03452b5a6c2a415ad730ca406f9f2c0eaa631c088599ad2:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGMxOGJhNzY3NjA3MTkxODZlZmUxMzJkZjVkZGRkNTdkOTc5ZDJhZjcyMWNlYmU2Y2M1MWYzOTUzZDVkMzgwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDFiZGQxNTYzMTA4OWNmM2E4ZTFjNDBmMzcwZDg0NWI3NTlmZDFmMjkzNmJmMGJmMWM5ZjYxZDYzNWU4NjhiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTE4MDcwYjA5ZDIyMjI0YjdkOGNlZjA4NGQ0MWIwMzA1OTk1Y2Y5MDQxYjFmOTRhNzcxNWUyMzc4MDI3OTA4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDA1MTk0Y2I0Zjk1NzJiZGVmNGY0MzRiZTAxYjQ5ZjVlMTJjOGQyNzE4YjY5MmMzYzNlMDMwNzdiZTVlNzc0YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea4d8c5ccd8144499f745faf4752c005",
+      "statement": "VPCProvider.getOrCreate decides VPC ownership by stack ID: only stacks whose ID contains DatabaseStack create the shared VPC and its SSM metadata parameters, while every other stack imports the VPC through the provider's import path, which uses Vpc.fromLookup on the VPC named aistudio-{env}-vpc.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/constructs/network/vpc-provider.ts#L305-L330",
+          "version": "repo-lines-v1:sha256:4b795ebedd92ba74829b70cd494ee5b56704ba863944078cce1bc13ea4b183ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwYjIxNTFiZTMwODA0MjBiNTBkMjBlMzliYzMzY2ZlZmJmNDU0NWU4OWY5NjI5ZTA3YzcxNjBlZGIzNmI4NzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyMmQxMGYyNDk3NjVlNmJkNWRmMGFlMmRhZmYwOGViYmI5ZjM4NzgzYzljNGZiNzA2MmVmM2FjNmU1OTY1YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxZGY4MWFiNTZiMTU4ZjFmNjZkNzY3NDY1ZGUyMGI1ZjViYzI0YTU2NjU0NzQyNDA0MmZjZDhiYzZlZmY3ZjgifQ"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/network/vpc-provider.ts#L62-L80",
+          "version": "repo-lines-v1:sha256:4e1ca0c28322bf5319bf7150c601803e4dd9d08ee6bde37ccd369358c6ff5aae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlYzBjMjE3NjczNjllNjNmNDE0MTVmZjQwZmQ0NGE3MGJjOGU1OWNlMGU4ZGJjM2FhNzRiODIwZTQ1NWNhODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhNThmYTI1MjI1OGEzZTljODQ5ZjE5ZWRmYjM1ZTJjY2ExYzAzMjM5YzEyYWM4OTk1ZGVhYWU0MmJhMGQ1NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNTcxOTI2OWZkZjgyNDI4ODhjNjdmMWM1ZWRmNDlkOWY4YTljY2M0MzhkNGRmMjk4OGYxODU1ZGVhYzUwMjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bdf2add175254dd9966a6bdc353614b9",
+      "statement": "The infra package.json test script runs jest --runInBand, and the build script runs tsc, the unified-content and google-content-sync typechecks, and test:lambdas, so bun run build also executes the Lambda test suites.",
+      "evidence": [
+        {
+          "resource": "repo://infra/package.json",
+          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

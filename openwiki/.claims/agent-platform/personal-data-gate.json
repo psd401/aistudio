@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cf2f37efbd8ba223b5ce93c35a02e1d3aa2698d1d7408758e1be852db51d9e17",
+  "pageVersion": "sha256:d36b865006949a5e2c7e34f0c73e2b283cb755c983c58bc7cd7c7411b4596a0a",
   "claims": [
     {
       "id": "claim_635def8baa4747248e78f400c464ddb4",
@@ -168,23 +168,31 @@
     },
     {
       "id": "claim_0eabe2de005748eabde4c289ae999843",
-      "statement": "The personal-data patterns are defined once in lib/safety/personal-data-patterns.json for four kinds (psd-student-id, ssn, email, us-phone), and the TypeScript broker, the agent image's JavaScript loader, and the Python narration loader all read that file.",
+      "statement": "The personal-data patterns are defined once in lib/safety/personal-data-patterns.json for four kinds (psd-student-id, ssn, email, us-phone). The TypeScript scanner imports that file directly, while the agent image's JavaScript and Python loaders read it from a copy that build-and-push.sh stages into skills/_shared (or the repository copy when run from the repo), and a ship test checks that staging.",
       "evidence": [
         {
-          "resource": "repo://infra/agent-image/personal_data.py",
-          "version": "repo-file-v1:sha256:7e86e47af5c8bba801d080d75d5bcc4f18f6ecdf2e0af29fc4afef1a3c27e462"
+          "resource": "repo://infra/agent-image/build-and-push.sh#L55-L60",
+          "version": "repo-lines-v1:sha256:ebdbd16d3232915845bc7038697fffa83a27cdc1bb6f2e97b9ed3fb21a6b9cdd:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGIzZGIyZTI5MGZjNDk3NDM2YWIyNjdiYjk4ZDUwOWIyODQxODFlMTM5MDQ2NWZjZWE1ZmZiZDk1NDVmNTk2NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg2MjJlMGYxY2RlYzBlNWJlMmQ4MDFkNmExYTY4MDJhMGYzZDhhMjU0MDk5ODI4ZTU0NmQxNGZkZDliZjQ1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTU2YWRhZWE0NDUxZGFkY2U3ZWQ5MWMxZTIwN2JkYWYwNjEwOGRiZmQwMDQzMTA2YWU5MTUzMjYxNTVlYmE3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjZmYzliNDI0Y2M3NjY4MDI0NWZlZWY0YjAyNDg5N2YzMTNmZmY1YTY0M2U3YjJhNTQ4NTFiNGQyZmJjYTdlMyJ9"
         },
         {
-          "resource": "repo://infra/agent-image/skills/_shared/personal-data.js",
-          "version": "repo-file-v1:sha256:2a68a099e42c4af2f108eb344d06acddf1bc4770456d085e996a4a0d68093338"
+          "resource": "repo://infra/agent-image/personal_data.py#L1-L40",
+          "version": "repo-lines-v1:sha256:d958e342d39c951fcf0e2ce8c4a66590851568c55688e33b76f5a0a888815178:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNDI0NGZkZmI1Yjk5OTNkMTIyMmI1ZGRhOTRhYmEwNzI0OGM5ZjcwYTE5NTU4OTZlYTU4YzZhNjAwNjVkN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkMDk0ZWIyNTNmN2Q1NjRjNzBmNGNlMzBjYzllMmE2ZGYxZmQxNTI4MWRlNzVhMGI5NDIyZDBmMDhiNDE5Y2MifQ"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/_shared/personal-data.js#L1-L45",
+          "version": "repo-lines-v1:sha256:d18e675b1a06c921574026ef57af5c6040ca790b2d5f41b8a5006921759c88f1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NWYzY2NhOWE0NjM3YzM0NTkzYzViNGRjNTY5OGQ2MzY4YjkxY2U0M2Y2ZDI2MjczYTcwYzQzMGE2NmI3MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyZGJkZGQwM2MwMzYyYmQ2N2YwMDkxNmI1NDg3MGZlMTVhMDM5YmE1ODE1ZWEwYmU4ZTgwZTBiZjlkMjQxMjIifQ"
         },
         {
           "resource": "repo://lib/safety/personal-data-patterns.json",
-          "version": "repo-file-v1:sha256:38099af1729310676c5e0f2c1fcbcfd822daa2ee3191d65551ab4e9f7d2f6fc1"
+          "version": "repo-file-v1:sha256:46b84bc3920ea32baac38624ad06a692e143c72b65fb704164e0e980b5f5ad34"
         },
         {
           "resource": "repo://lib/safety/personal-data-scan.ts#L1-L30",
           "version": "repo-lines-v1:sha256:1875770d5ec8539d71cb8914980e632d5dad8a5a2aabf625122a9703018638ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YjlhZGY1NzMzODY0NzgyZTFhNzlhOTdmNDVjZWUxMDRlZjQyN2Y3NjI4ZDc0MWNjYmRlNDNjMGM0NTgyYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExZDQ3MDBjZTkxMWJhNTI4ZDhmYjM0ZWEyMmZkOGFjYWEwY2NkOTM2OWI5N2EzOTE0ZjhkZjY0MzIxOTY5NWIifQ"
+        },
+        {
+          "resource": "repo://tests/unit/agent-image-personal-data-ship.test.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:8cd26237dffd7950f3397b179f9a3fe9e7bdc24a3c082961954f4191af5e0743:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNzUzOGU1NjE5MGUwNzVlNjg1MjhhODNiNDFkNTBkZTRlOGYzZWI0YmM3MTFiMTgxYWQ3MzUzNTE4ZGJmYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0ZWQwNDI2ZjBiYjg2OTFhM2UyZTU5M2YwNWE4MTk3OTI5OTgyY2I1ODJlODNlM2U1MjUzNzNiMjQ0MmE0OWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiOWU1M2NkNDUzZGE3NWI5MWM5ZjYzZjEyZWFkNzAwMjBhMTEwNzMxYzVhMGNmNDNmOWQ3YjkyZTNlM2ZhYmIifQ"
         }
       ]
     },
@@ -194,7 +202,7 @@
       "evidence": [
         {
           "resource": "repo://lib/safety/personal-data-patterns.json",
-          "version": "repo-file-v1:sha256:38099af1729310676c5e0f2c1fcbcfd822daa2ee3191d65551ab4e9f7d2f6fc1"
+          "version": "repo-file-v1:sha256:46b84bc3920ea32baac38624ad06a692e143c72b65fb704164e0e980b5f5ad34"
         },
         {
           "resource": "repo://lib/safety/personal-data-scan.ts",
@@ -259,6 +267,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

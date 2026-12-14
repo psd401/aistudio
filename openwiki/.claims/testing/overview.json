@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c6ff757e089c8848a00bc7e1f839e123ad01441b0111d53f44eb7569b796808e",
+  "pageVersion": "sha256:0c557ba117134eb069b90689ebe568721d402a0592c06735ad14cc5ac1c151eb",
   "claims": [
     {
       "id": "claim_63cdce48bca9497dad139fd7109554f0",
-      "statement": "The root `bun run test` script runs Jest with jest.config.js, which uses a jsdom environment, loads jest.setup.js and tests/setup.ts, and excludes tests/e2e and most of infra/ (only infra/lambdas/agent-triage-poll/__tests__ is kept).",
+      "statement": "The root `bun run test` script runs plain `jest`, which loads jest.config.js by default; that config uses a jsdom environment, loads jest.setup.js and tests/setup.ts, and excludes tests/e2e and most of infra/ (only infra/lambdas/agent-triage-poll/__tests__ is kept).",
       "evidence": [
         {
           "resource": "repo://jest.config.js",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         }
       ]
     },
@@ -26,7 +26,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         }
       ]
     },
@@ -112,25 +112,29 @@
     },
     {
       "id": "claim_e842e421b40c4e0ba5d280984282b780",
-      "statement": "The full authenticated E2E suite runs locally through scripts/test/e2e-local.sh (`bun run test:e2e:local`), which starts or reuses a worktree-owned dev server on port 3100, seeds data, warms routes, and exits without running in CI.",
+      "statement": "The full authenticated E2E suite runs locally through scripts/test/e2e-local.sh (`bun run test:e2e:local`). The runner starts a dev server on port 3100, or reuses one only when it belongs to the same worktree (otherwise it scans nearby ports), seeds the local database and E2E fixtures, warms routes, and exits without running when CI=true.",
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         },
         {
           "resource": "repo://scripts/test/e2e-local.sh#L1-L60",
           "version": "repo-lines-v1:sha256:25a8da7ec52652e29c83d1a14b6abd7315aa67cd0ef2587c43747524a49f56cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlMmYxMzJiYjhiNTQzNzhjY2M4MGE4ZDM3NTM2OTc5ODQ5ZmM5YWQ4YjQ2NmE3ODlhNjhmZTFmMTZhNDMyZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNTBlOTJlYWViZmRlN2VmYzVjYzFlZDYyM2IwNmJjOWY5ODdjM2E4MWE1NWUzNmRjMGFlYzBlNzNjYTUyNWMifQ"
+        },
+        {
+          "resource": "repo://scripts/test/e2e-local.sh#L420-L475",
+          "version": "repo-lines-v1:sha256:4f97582aa25617f73f2efe87a0493de2738f84b5e8aaaa1b72b47aab40edaac6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYzNlN2M1YTRkZTg4ZTFmNWIyYWI4Njg3YmZkMjMyZTA3NTFlY2VkMjExMmIwYzUwMzVhZjE4MTE5YzA1MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MjY2NTM0OWI5ODljYmFiODI4MjUyMzVkY2NjNGExMWVhOTI0MjlhODc2NTI4NDc4NWI4NGI0MGVlOGUyY2QifQ"
         }
       ]
     },
     {
       "id": "claim_ca3db60831b54f30852c5fb429ddbad3",
-      "statement": "The committed pre-push hook runs the local E2E runner before pushes, skips delete-only pushes, and honors SKIP_E2E=1 as a per-push bypass.",
+      "statement": "The committed pre-push hook runs the local E2E runner before pushes, except delete-only pushes and pushes where every changed file is under infra/, docs/ or openwiki/ or is a Markdown file; it fails open (runs the suite) for new branches or failed diffs, and SKIP_E2E=1 bypasses one push.",
       "evidence": [
         {
-          "resource": "repo://.githooks/pre-push#L1-L40",
-          "version": "repo-lines-v1:sha256:adab6f1c318caca3df53c084fc4975cdcb15028573df3ba5a02b57b7c61ed994:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMmFiZTNkYWFkZGM1NDBiNzY4OTk5NmQwYWRjYTc3ZDRlMWMzOTY4NjU5MjExY2QzZDE5ZjVjMTI3ZTg4YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlY2NmYWQ4MzQ5NjRjODdmMDE5MzNkMmNlNzA0NzQ1YmFmMzU4N2ZkY2M0YzM3NGNlZDNhMDI5MzNlMjA5NzcifQ"
+          "resource": "repo://.githooks/pre-push#L1-L107",
+          "version": "repo-lines-v1:sha256:eea98808371222b4446ac61566e8c5ec18a53547670f64b49bbaa460b78c2559:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxZDk1ZmMwNGE4MGM5NTJmNDljZTQxODg2MjdjNTNiMGZiZThjNDQwNDFiOTUyZDU5MmFjZDFkZTk5ODYxNDY2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmYzllMjgzYWRmNmNhNWFkZDY4Nzc1YmVhY2ZhOWQ3NzZiMGZiNjMyODJlZWYzZjBjYjhjZDA0MDkxNDBkODJiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -176,17 +180,17 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         }
       ]
     },
     {
       "id": "claim_bc648b78b6194e3a9733da6840fe9bb6",
-      "statement": "Lambda and skill Bun tests run through root scripts that change into each component directory and run `bun test` (or node --test for psd-workflows), and the Python observances extraction tests run through `uv run ... unittest`.",
+      "statement": "Lambda and skill Bun tests run through root scripts that change into each component directory (infra/lambdas/* and infra/agent-media, plus infra/agent-image/skills/psd-*) and run `bun test`, or `node --test` for psd-workflows; some scripts pass only named test files, and test:lambda:triage-poll and test:lambda:group-sync run `bun install --frozen-lockfile` before testing. The observances extraction Python test runs through `uv run --python 3.12 --no-project -m unittest`.",
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         }
       ]
     },
@@ -200,17 +204,17 @@
         },
         {
           "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:f5dc19956aee49d83d4cac86d12808d416f06b206251811e853921a847125c2c"
+          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
         }
       ]
     },
     {
       "id": "claim_d80db6d83cef4b7eb73b3f52823c1a34",
-      "statement": "Smoke tests under tests/smoke are standalone Bun scripts run with `bun run test:smoke:<name>`; the DB-backed smokes require a local Postgres DATABASE_URL with DB_SSL=false and seeded fixtures.",
+      "statement": "Smoke scripts under tests/smoke are launched by root test:smoke:<name> entries, mostly with `bun run`; test:smoke:auth-edge-production runs under Node and test:oauth-public-flow under tsx. The DB-backed smokes get DATABASE_URL and DB_SSL=false inline in package.json, and the Atrium visibility smoke additionally needs tests/e2e/fixtures/atrium-reference-seed.sql applied.",
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         },
         {
           "resource": "repo://tests/smoke/atrium-visibility-reference.smoke.ts#L1-L15",
@@ -227,10 +231,86 @@
           "version": "repo-lines-v1:sha256:6bfd5bad7d4161691c6a6ee78e773ecf4089464b6d2022bd45b8295e84b248bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2YjBmZTI5NTgxMjIzYTFjYzMwNDk5OTRlZjAxYWRlMmQwZGYxZGJjNzBmYmE4M2VlZTU3YzgyN2M5OGRjOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZDIxNDdiODYyMDRlNjAzZGVkZTZjZDY5YmEyMTI1MDkwMGZhNmM4MzA2ZDUzZmFmMmRmNWFiMDFlYzhkZjIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_63bd9faf1d39403e9757ddf03bdf69cd",
+      "statement": "CI runs a fixed list of agent-image Python unittest modules with `uv run --python 3.12 --no-project -m unittest`, and runs the direct-AWS relay tests with `python3 -m unittest`, so Python harness coverage is split between one root script and CI-only module lists.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        }
+      ]
+    },
+    {
+      "id": "claim_7dff1d79bcbb4b1aac471e93e146ca81",
+      "statement": "CI runs `bun install --frozen-lockfile` in infra/lambdas/agent-router, infra/lambdas/agent-cron and infra/agent-media before their Bun test steps, because those Lambdas resolve SDK packages from their own package.json and the root test:lambda:* scripts do not install them.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/package.json",
+          "version": "repo-file-v1:sha256:012801644486f39ec80cf9284ca919b04878f9342b12870725b0b019b2e36ee0"
+        }
+      ]
+    },
+    {
+      "id": "claim_30c2f8c631004f65807a42ebe7ce11fd",
+      "statement": "The Atrium markdown render pipeline cannot be loaded by Jest because its pure-ESM unified, remark and rehype imports are not transformed by next/jest; tests reaching it must mock it, and the pipeline is verified by the Bun smoke tests/smoke/atrium-markdown-render.smoke.ts run in CI through `bun run test:smoke:atrium`.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        },
+        {
+          "resource": "repo://jest.config.js#L25-L31",
+          "version": "repo-lines-v1:sha256:0742dcb91df2a75d9c3330741c66a675c18031e749866859143052b8f8e177d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQwNmM3OGYwNTI5YzVhYWVkNWYzMDZlMzZjMzM5MGYyZDE0NjQyZDM3YmY2MTIyM2JmYmI2Y2Y3ZDA3YzRiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjA4MjdkZjI4ZTdiY2QzZWM0YzMxMGQzYmJlYThkMzNjNGFkNGRjMjViOGFlMjAwNjkzZmEwMDllYTY4NDg4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNiY2U5MDdmYzc1YTQzN2QzYTllMGFjNTc0MDRlYTU3YWI3NzEwNTc5NWZmMDNmYzMzYzAyM2E1ZmFhNThjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWUyN2MxNjhiZGYyZjlkYmI5YzhjY2NkNDcyZmM1MTA5MDA1NTBiMmQyOTI1YTljMTg3OGQ2OTc0MmRlOGU4MyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0af21fa79ea64d60803a164d6a678b05",
+      "statement": "AGENTS.md's quick reference lists `bun run test:e2e`, but package.json defines no such script; the authenticated E2E suite is run with `bun run test:e2e:local`, and a direct run uses `bunx playwright test tests/e2e/`.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e9fa0b148d84e0ea8cb35707a7c5008",
+      "statement": "CI's unified-content-integration job migrates and seeds a pgvector PostgreSQL service and then runs the unified-content foundation smoke against it, covering durable lifecycle behavior (claim, lease, DLQ, activation) that mocked Jest queries cannot prove.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        }
+      ]
+    },
+    {
+      "id": "claim_75835eca0b814650a0e68064077971bb",
+      "statement": "psd-freshservice has no root test:skill script; its tests use node --test through its own package.json test script, and CI runs that script from the skill directory.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        },
+        {
+          "resource": "repo://infra/agent-image/skills/psd-freshservice/package.json",
+          "version": "repo-file-v1:sha256:c198975e832273b57a750787e690cb07e086c89b8181aaea5a878c95aa66a6fb"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

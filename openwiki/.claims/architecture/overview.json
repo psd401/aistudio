@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3ffc609840ad0aec2f6e9376a2ad4eaf6f2bc5ebedd52797d34481db6c80cfe6",
+  "pageVersion": "sha256:fc882d77e469eabe1a5617e5c36098f034fed25a2afd9dca7ecd3f6a3fdcac2f",
   "claims": [
     {
       "id": "claim_87494320a9fc4c7682dbdbe0a5fbefa0",
@@ -215,7 +215,7 @@
           "version": "repo-lines-v1:sha256:a974d5a63944a2594bbaaad056f36410e8e98957f5bce551a76edba414d065b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1M2QyMTM0YjI5YzUxNDFhOGQyYzgyZmM5MmNlYWIxODUwN2VjOGNiNGY0NWYwN2I4YzE3YzE5NzBjYWY0OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzZmYxYTNmZWI0OThlZGM5NDQ4MWVlZTkwZDI0OTZhMDVmNDI1NmFkNmIyMTk1OGQ0ZTgwYWVhZTdjMDE0MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmY2E1MWZmOGQ3ZTI4MWEwZGJlMmQ4MjRjZDZmNDk3NDQwYzA0MDRmNTg4N2U4N2FiN2U1MTAyMGQ3ZGQxN2YifQ"
         },
         {
-          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1345-L1352",
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1352-L1359",
           "version": "repo-lines-v1:sha256:64e7fe1cf69c25bdbd07dd9a37e5479e03c08e7a0eefb0460cc3a60fa593ac15:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdkZTY2ODQyYjZjZWVjNjUwODgxY2IwOGMwMGUwMWQ4MzkwM2E2NjVhNjM4MTBjNDRhM2RhYTdlYjIyOThmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzI5N2U3YTQ1NDc1MGMwNGMzNDA0OGFhMzRkOWNlNjViNzUzYzM5MWI3NjAzODVmOGRhMDdkNmFjMTYyMDgzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzU1NDE2YzMxNWNlNTc5MTg1OGM0YTYzZmM2OTQ0OTM5MGY2MjU4NDc3NjFjODdiY2E4MTQzZTA4Y2MzMThiOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDczMzQ2NjViYzFmNjIzOGRiN2Q3OThkNTg3OWE1ZjY3MDI4ZDY4Zjc4ZWVlMmI3M2VhNjdjZjkzYzQ3NzcxNiJ9"
         }
       ]
@@ -253,7 +253,7 @@
       "statement": "The application is built with Next.js output standalone, packaged in a Dockerfile, and deployed as an ECS Fargate service (FARGATE and FARGATE_SPOT capacity providers) behind an Application Load Balancer, backed by an Aurora Serverless v2 cluster.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1478-L1516",
+          "resource": "repo://infra/lib/constructs/ecs-service.ts#L1485-L1523",
           "version": "repo-lines-v1:sha256:77aafcb744b04128c246b4cbec139ee965cd67c8c0da679148f17a34e306d289:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2JlN2JmYzViYmVhMmUwODQ5MDFjMmVlMjU5YmNkZWEyNDM5ODM1YWYyOTYzZDY5YzFkMTg2NDk5NzVjMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMDJiMTNhMjEzMTRkYTQ1Yzc5ZGFhYjE5ZjQ2YzRjNTQwYjRmMWQ4ZWIxZTc5MTUxNmZkYzg2OTdiYWM4MzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3MDNkMmVmMjM5ZDBkNDJmNzUwZGIzZWM1OTM3MDIzYzc4ODM2YmM2NDA5NzI5MmRlYWE3NDlkYmQwZjAzYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4M2NhMzI0ZjQ3YmNkMWQ1YWEyMzI4N2Q2ZWYxOGQ3YTUzYTBjNGYxMGE5N2VjMTY4ZGIwMmMzNzEzZTYwZTkifQ"
         },
         {
@@ -313,10 +313,34 @@
           "version": "repo-lines-v1:sha256:120bc2a3dd82b78f408b5046f585b15527f84b2c80db67367ce44f549d7b081c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYWNmYmM4MmI1ZmZlNmYzNzYxZTMyNmViNzg4OWRjMTQ2NWMzNzBjZjA3Yjg3Y2MwN2VjNDhhNDE3OTYwYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1MzVhYmM2YzZiNWMwYjQzNGI3ODVmZDRiZWE3ZWZhYTM3MDU3NmNlZTExOWRmYTY1ZjFmOGIzODE5ZTFlZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c714548fb452461d82071f4bcc57606a",
+      "statement": "The Edge-safe logger used by Edge-reachable auth code always writes warn and error entries in every environment, writes info and debug entries only when NODE_ENV is development, and redacts long token-like metadata values and truncates the token subject in production before output.",
+      "evidence": [
+        {
+          "resource": "repo://lib/auth/edge-logger.ts#L20-L110",
+          "version": "repo-lines-v1:sha256:bf12b2a3b8609652b0d89068abe04d287cf964621ceef386e998bffa089ff08a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYmRlNzhiYTUwMmNiZmNmZjE4ODE0YTBhMzQyZGNlZGE3MGYxOTM4ZTIwZTc3NWZmZDBhNjA1OWYyZDRmM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiYmY4NmNmNGZkOTUzYzUwMTc2NGZkYzQxMzUyOGQ5YmU4MTY4ZjdmM2RmZDMyMDY3NWFlOTk0OWNkMTczNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxZWNjZDc1NmNkYmRjM2U1MTEyNzViZDU0ODlkZTgzNmYwNDliNzRlNzQzNzEyNjE0NDhiZmRjNzA3ZTFiZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_03d9a5ad95f644718092bd2f24035985",
+      "statement": "AGENTS.md describes AI calls as going through /app/api/chat/lib/provider-factory.ts, but that path does not exist; the provider factory is lib/ai/provider-factory.ts, which exports createProviderModel and createProviderModelWithCapabilities.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/ai/provider-factory.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:4ee10c9beaa1515b70894ae6c282162d03c74ce4b8564698f7036fa5f003b032:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNjc5M2EyNzc2YTg4MzcxNzBhNDk0YjQzNzE1MGVkMDRkZjA4NTU2NjQ2OWNhMjNjYjgzZjM2ZWNlMDRlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZjMxOTk3OWYxZTgzZTkwMWVhZGQ4Yzg2ZDkxNmQyNzVlN2UzZWQzZWYwYWU1MzIyMGU5YzBkYmZmNTJkNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiOWIxMDZlNThjMzM4NWM1MGIxM2FjZTUyYzJhMGQ5ZjRiYzM0OTU3OTViZDljMjdlOGRlZmJkZjg2YmNjYTkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0be1c217f660405af871bbbb68d04ff414b3dde0b6cb8f09adf17e1f957483eb",
+  "pageVersion": "sha256:fe9ebc793fdbfc9e6bf75db4d96321c53bcc50847cf144ac5a1dcf5482caca00",
   "claims": [
     {
       "id": "claim_f7cb53caa4cf4aa68745c8c25fa5a424",
@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:5e3687c9f21f9f862d6f36d2209063a252dc09268faeed94b185a63780c0b577"
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
         },
         {
           "resource": "repo://server.ts",
@@ -416,7 +416,7 @@
         },
         {
           "resource": "repo://lib/voice/__tests__/gemini-live-provider.test.ts",
-          "version": "repo-file-v1:sha256:216fbc4f1e410cd9d9b8b991eeb91853adc051e4c9aee610be680f26ce2e572c"
+          "version": "repo-file-v1:sha256:4499b69aceaff6d2447d2a23e1a1918f6e57ed031ec8e0ed9cd73c18a063fe25"
         },
         {
           "resource": "repo://lib/voice/__tests__/transcript-service.test.ts",
@@ -435,10 +435,42 @@
           "version": "repo-file-v1:sha256:4f5f53ade2795518613f5ffb7e06a13730ebbb8180f6352f3d2f339371e0a9ec"
         }
       ]
+    },
+    {
+      "id": "claim_20653547de8c4869963208555b165257",
+      "statement": "The builder stage of the production Dockerfile and Dockerfile.graviton produces the voice and Atrium-collab WebSocket handler bundles in a single RUN step by invoking scripts/build-voice-ws-handler.mjs and scripts/build-collab-ws-handler.mjs, and then asserts that ws-handler-bundle.cjs and collab-handler-bundle.cjs exist in .next/standalone, so a missing bundle fails the build rather than failing at runtime.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L79-L98",
+          "version": "repo-lines-v1:sha256:622b5dadb4776c4027a10a8d97c60f9c692c6695b4fefdaef5bb2b09f04936f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViNDkyM2Y3ZWQxMDM2MjAzMzUzYWRjNWQxODI3YWNkNTkwOGI0NWE1MTY2Mjc3MmUzMDdiYjc4NTcyYjA0MTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNmQ1NDU5YmIzMjM3MjE4NDAwM2MwOTQ3NWNlMjY2NGQwMjcyZjIwM2NkZDAyZjE3MzA0ZGQzMTMyYmM4ZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNzVjNjVkNDU5MWJiNjg3NmIwMzQwZWViYTg2NmU3NzZkYmMxMThjNTk0YjNjNzQ5YjIxMjhjM2RlZGM2MTYifQ"
+        },
+        {
+          "resource": "repo://Dockerfile.graviton#L88-L99",
+          "version": "repo-lines-v1:sha256:e63ab5db24cb3177886a34201409adeb99590c69e328cc6102014ec9bff543a5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMzM5ZWMwNWM3ZjhhNWRjMDcyOGI2NDdkM2M1ZGNlNDMxMzk3NGIwOTM3MGNhMjJhMTc3YmNhNzMyMDUwYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwOWJlZjY5ZmZjZmVhMzAyNmRiYTdlZjQxZTBiYmI2YWM3MDNlMjIyZTNlNjhhZjZmYmY0MDZmYTkzNDVhNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmNmFlNWZiNmY4ZjhlZmVhNmZkNzlmMjYzOGE4YWEyMzdiY2RiMzFhNTdhOWQyMzI1OTg3ZTgyN2JhMDNkYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NDI3YTQwYmMyOWNiMmFmODZlMGE1MWI1MDdjZTY1M2NiODNhZmUzNGIzY2UzMjhkOGEyYTIxNjIzMTZlNTIifQ"
+        },
+        {
+          "resource": "repo://scripts/build-voice-ws-handler.mjs#L1-L20",
+          "version": "repo-lines-v1:sha256:d633ba77a9fe83bf7a736b0d2c3d03b59d2fb79d5ef2dea12827df21cbda2be5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMzVhMGE0ODMyNzFlZTFkY2UwNWFlNzk2MmRlOWRiNTVhYmVmNjkzMmI5MDQ0MTg3ZmYwMWYyYzE3ZjdkNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxNDg0ODRhOWZhNTU4OWMxM2I5MDViMzYzMDBmMTJjNjAxNThlMjY1NWFjMGZjNTBiYzRkNjQ0ZDU1MDU2NDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e34b11f58774dfdb89cdc918a7b69b4",
+      "statement": "The package.json script build:voice-ws-handler runs scripts/build-voice-ws-handler.mjs, and the dev:voice script runs server.ts with DATABASE_URL pointing at a local Postgres, DB_SSL=false, and IS_LOCAL_DEV=true, so the development voice path does not use voice-server.js.",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+        },
+        {
+          "resource": "repo://server.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:dcb882e7a48f760ddcadf08db259f49b3a60c5e33b646b3a020eb32859892fc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxODg4M2IwZjg2YWIzYzVkYmY5ZjYyMzU5MDU0ZjU3NTMwMmRlODBjNmU0M2Q3NjRmYzE0YTU5NjAwYTVjMGMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-14T08:21:03.451Z"
   }
 }
