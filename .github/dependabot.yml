@@ -95,3 +95,8 @@ updates:
     # its pin lands here. Security updates are not held by the cooldown.
     cooldown:
       default-days: 7
+      # The org's own PSD401/.github reusables skip the cooldown (standards/04 rule 4; Kris, 2026-12-17).
+      # Dependabot names each one "PSD401/.github/.github/workflows/<file>.yml" and matches the
+      # pattern case-sensitively, so it must be written as the `uses:` lines write the owner.
+      exclude:
+        - "PSD401/.github/*"
