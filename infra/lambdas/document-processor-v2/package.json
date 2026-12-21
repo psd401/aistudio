@@ -15,7 +15,7 @@
     "@aws-sdk/client-textract": "^3.400.0",
     "@aws-sdk/util-dynamodb": "^3.400.0",
     "pdf-parse": "^1.1.1",
-    "mammoth": "^1.6.0",
+    "mammoth": "^1.12.3",
     "@e965/xlsx": "^0.20.3",
     "csv-parse": "^7.0.2",
     "marked": "^9.0.0",
