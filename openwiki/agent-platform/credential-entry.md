@@ -18,6 +18,7 @@ openwiki:
     - middleware.ts
     - infra/agent-image/skills/psd-credentials/request_entry.js
     - infra/database/schema/187-agent-credential-entry-consent-kind.sql
+    - infra/lambdas/agent-workspace-nonce-cleanup/index.ts
   test_paths:
     - tests/unit/agent-credential-entry.test.ts
     - tests/unit/credential-entry-form.test.tsx
@@ -36,7 +37,7 @@ openwiki:
     - bun run test:skill:credentials
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-21T08:17:48.003Z
 sources:
   - id: openwiki-source-82011d1f415d0854aea9e374
     resource: repo://actions/agent-credential-entry.actions.ts
@@ -60,6 +61,8 @@ sources:
     resource: repo://infra/database/schema/187-agent-credential-entry-consent-kind.sql
   - id: openwiki-source-a25a7844edb7706eacee6dfd
     resource: repo://infra/lambdas/agent-cron/index.ts
+  - id: openwiki-source-598d1fa73675201d59f0cd1a
+    resource: repo://infra/lambdas/agent-workspace-nonce-cleanup/index.ts
   - id: openwiki-source-26291d88253cba1a550f0643
     resource: repo://lib/agent-credentials/broker.ts
   - id: openwiki-source-6cf119151a0a4b6687ec9567
@@ -80,7 +83,7 @@ sources:
     resource: repo://tests/unit/agent-credential-entry.test.ts
   - id: openwiki-source-f5e6ff3d5ed05f761247613b
     resource: repo://tests/unit/lib/agent-credentials/broker-put-audit.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-21T08:17:48.003Z" }
 ---
 
 # One-Time Credential Entry
@@ -128,8 +131,8 @@ sequenceDiagram
 |---|---|---|
 | Name grammar | `CREDENTIAL_NAME_RE`, `isCredentialName` in `lib/agent-credentials/name-grammar.ts` | The one definition of a legal slot name, 1 to 128 letters, digits, dot, hyphen, or underscore. It has no AWS import, so the token layer and the mint route can share it. |
 | Token | `signConsentToken`, `verifyConsentToken`, `consentTokenExpiry` in `lib/agent-workspace/consent-token.ts` | A `credential_entry` token carries the slot name in a `cred` claim and expires in `15m`. Other kinds keep the 24-hour expiry. Signing and verifying both fail closed when `cred` is missing or invalid. |
-| Mint route | `POST` in `app/api/agent/consent-link/route.ts` (`resolveCredentialName`) | Requires `name` for `credential_entry` and rejects `name` for every other kind. The owner comes from the signed invocation context, never from the body. |
-| Nonce table | `psd_agent_workspace_consent_nonces`, migration `187-agent-credential-entry-consent-kind.sql` | Widens the `token_kind` check to include `credential_entry`. The nonce gives single use and a per-owner rate limit. There is no PKCE verifier because there is no OAuth round trip. |
+| Mint route | `POST` in `app/api/agent/consent-link/route.ts` (`resolveCredentialName`) | Requires `name` for `credential_entry` and rejects `name` for every other kind. The owner comes from the signed invocation context, never from the body. Mints are limited to 20 per owner per hour across all consent kinds; the 21st returns 429 with `Retry-After: 3600`. |
+| Nonce table | `psd_agent_workspace_consent_nonces`, migration `187-agent-credential-entry-consent-kind.sql` | Widens the `token_kind` check to include `credential_entry`. The nonce gives single use and a per-owner rate limit. Rows older than `RETENTION_DAYS` (default 7) are deleted daily by the `agent-workspace-nonce-cleanup` Lambda. There is no PKCE verifier because there is no OAuth round trip. |
 | Logic | `inspectCredentialEntry`, `submitCredentialEntry` in `lib/agent-workspace/credential-entry.ts` | `inspectCredentialEntry` is read-only and drives the GET render. `submitCredentialEntry` validates, claims, and then writes. The broker is injectable for tests. |
 | Server action | `storeCredentialFromEntryLink` in `actions/agent-credential-entry.actions.ts` | Receives the token and value as arguments, reads the session, and delegates to `submitCredentialEntry`. It logs no arguments. |
 | Write | `AgentCredentialBroker.put` in `lib/agent-credentials/broker.ts` | Writes `psd-agent-creds/{env}/user/{email}/{name}` and records a write-audit row with a longer retry budget (`CREDENTIAL_AUDIT_RETRY`). |
@@ -147,6 +150,7 @@ stateDiagram-v2
     Minted --> Ready: inspect passes
     Ready --> Ready: GET render again
     Ready --> Ready: invalid value, nonce still open
+    Ready --> Ready: no storage config, nothing claimed
     Ready --> Claimed: submit wins the conditional update
     Claimed --> Stored: broker put succeeds
     Claimed --> WriteFailed: broker put throws
@@ -172,7 +176,22 @@ stateDiagram-v2
 - **Owner selectors are rejected.** The mint route refuses any body containing `ownerEmail`, `userEmail`, or `userId` with a 400, so the owner comes only from the signed invocation context.
 - **Agent prompts never ask for paste.** `USER.md`, `SOUL.md`, and the `psd-credentials`, `psd-freshservice`, `psd-aistudio`, `psd-github`, and `psd-prr` skill docs tell the agent to mint a link and not to store a pasted value with `put.js`, because `--value` puts plaintext into the tool-call record.
 
-Middleware keeps `/agent-connect-credential` out of `PUBLIC_PATHS`, unlike `/agent-connect`. This rule must stay: a signed token alone proves integrity, not who opened it, so the session is the second factor. The page source states the same rule.
+Middleware keeps `/agent-connect-credential` out of `PUBLIC_PATHS`, unlike `/agent-connect`. Matching is by path segment (exact path or a `/` descendant), so the public `/agent-connect` entry does not cover `/agent-connect-credential`. This rule must stay: a signed token alone proves integrity, not who opened it, so the session is the second factor. The page source states the same rule.
+
+## Failure handling
+
+Each failure leaves the link in a known state. The rule is that the link is spent only when a write has been attempted.
+
+| Failure | Outcome | Link state |
+|---|---|---|
+| Inspection throws (database read error on GET) | Page shows "Something went wrong on our side" and asks the user to reload | Open; inspection never claims |
+| Missing, tampered, expired, or wrong-purpose token | `invalid-token` ("not valid, or it expired") | Untouched |
+| Nonce row missing at inspect or submit | `invalid-token` | Nothing to spend |
+| Deployment without storage config | `not-configured`; the form says the problem is on the AI Studio side | Open; checked before the claim |
+| Empty, short, long, placeholder, or wrong-prefix value | `invalid-value` with a reason; the form re-renders | Open |
+| Claim query throws | The action returns an error result and the form shows a failure message | Open, since no row was updated |
+| Broker write throws after the claim | `write-failed`; the user is asked for a new link | Spent |
+| Write succeeds but the audit insert fails | Logged after the longer retry budget; still `stored` | Spent |
 
 ## Agent-side contract
 

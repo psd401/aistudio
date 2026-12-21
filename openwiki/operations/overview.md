@@ -5,12 +5,18 @@ description: "Operational map for deploying and running the AI Studio platform: 
 tags: [operations, deployment, runbook, cdk, migrations, secrets, oauth, agent-platform, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-21T08:17:48.003Z
 sources:
+  - id: openwiki-source-79b37831c9c81206da1d88ec
+    resource: repo://.github/dependabot.yml
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-0767dcdcf3570ba72e794f9b
+    resource: repo://.github/workflows/dependabot-auto-merge.yml
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-2ec11422580d5c42b11b6396
+    resource: repo://.github/workflows/security-scan.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-cb8dbb28d49f672186ae4f68
@@ -65,7 +71,7 @@ sources:
     resource: repo://infra/lib/frontend-stack-ecs.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-21T08:17:48.003Z" }
 ---
 
 # Operations: Deployment, Runbooks, and Maintenance
@@ -92,6 +98,9 @@ does not repeat runbook steps; follow the linked file for the procedure.
 | Repository and content-platform recovery and promotion | [docs/operations/repository-reliability-recovery.md](../../docs/operations/repository-reliability-recovery.md) |
 | ECS streaming, load balancer, and streaming troubleshooting | [docs/operations/streaming-infrastructure.md](../../docs/operations/streaming-infrastructure.md) |
 | Monitoring, backups, user management, cost tags | [docs/operations/OPERATIONS.md](../../docs/operations/OPERATIONS.md) |
+| Dependabot auto-merge eligibility and the reusable workflow pin | [.github/workflows/dependabot-auto-merge.yml](../../.github/workflows/dependabot-auto-merge.yml) |
+| Dependabot update schedule and grouping | [.github/dependabot.yml](../../.github/dependabot.yml) |
+| Security scan on pull requests, `dev` pushes, and schedule | [.github/workflows/security-scan.yml](../../.github/workflows/security-scan.yml) |
 | Refreshing the OpenWiki pages | [.github/workflows/openwiki-update.yml](../../.github/workflows/openwiki-update.yml) |
 
 Other operational runbooks in `docs/operations/` (for example tool management,
@@ -244,7 +253,8 @@ Rules that cut across these:
   store them as secrets.
 - Shared agent credentials should be created or rotated through the admin
   **Provision** flow, which writes the audit row to `psd_agent_credentials_audit`.
-  The older `aws secretsmanager put-secret-value` path is deprecated.
+  That flow replaces the previous manual `aws secretsmanager put-secret-value`
+  workflow.
 - Do not create the Google content OAuth secret by hand. The prerequisites in
   [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) still list manually created
   `aistudio-<env>-google-oauth` secrets, but the safety checklist states that
@@ -299,6 +309,55 @@ details; this page only states their shape.
 - **Agent schedules.** Schedule rows and Scheduler targets are owned by the agent
   platform; the backfill runbook above governs their repair.
 
+## Dependency automation and CI gates
+
+Pull requests pass through three automated workflows before they reach `dev`.
+Only the Dependabot path can merge without a person, and only for the update
+types described below.
+
+```mermaid
+flowchart TD
+  A["Pull request opened or updated"] --> B{"Author is dependabot[bot]?"}
+  B -->|No| C["Normal human review"]
+  B -->|Yes| D["Reusable auto-merge policy classifies the update"]
+  D -->|"Dev-dependency patch, or shared-workflow patch or minor"| E["Enable squash auto-merge"]
+  D -->|Any other update| F["Wait for a person"]
+  E --> G["GitHub merges after required checks pass"]
+```
+
+**Dependabot auto-merge.** [dependabot-auto-merge.yml](../../.github/workflows/dependabot-auto-merge.yml)
+runs on every `pull_request`, but its only job runs when the author is
+`dependabot[bot]`. It calls the `PSD401/.github` reusable workflow pinned to
+`498efc8` (v1.25.0) with `merge_method: squash`, and it grants `contents: write`
+and `pull-requests: write` to that job. The eligibility policy is written in the
+file header: a Dependabot PR is auto-merged only when every update in it is a
+patch to a development dependency, or a patch or minor bump of the shared
+workflows in `PSD401/.github`. GitHub then merges the PR once its required
+checks pass. The update-type classification is not in this repository. The
+local file gates only on the actor, so a change to the policy means changing the
+reusable workflow or its pin, not the `if:` line here.
+
+**Dependabot schedule.** [dependabot.yml](../../.github/dependabot.yml) opens
+weekly update PRs on Monday at 10:00 America/Los_Angeles, targeting `dev`, for
+the root and `infra/` Bun projects. Minor and patch updates are grouped. Major
+updates are ignored, because they are scheduled as migration work; ignore rules
+do not suppress Dependabot alerts. `infra/lambdas/agent-router` is deliberately
+not listed because it ships without a committed lockfile.
+
+**Security scan.** [security-scan.yml](../../.github/workflows/security-scan.yml)
+runs on pull requests, on pushes to `dev`, on a Monday 09:00 UTC schedule, and on
+manual dispatch. It calls the org reusable security scan pinned to `bf041d7`
+(v1.22.4) with `contents: read` only.
+
+**CI.** [ci.yml](../../.github/workflows/ci.yml) runs only on pull requests to
+`main` and `dev`, not after merge. Its `test` job runs lint, typecheck, the
+generated OpenAPI and capability-catalog sync checks, the agent-image Python
+unittest suites, and the Bun and Node suites. Separate jobs replay migrations
+against a PostgreSQL service (`unified-content-integration`), exercise the
+production build's auth middleware in Next's Edge sandbox (`auth-edge-production`),
+and run the infra Jest suites plus `cdk synth --all --no-lookups` (`cdk-validate`).
+Test scope is described in [Testing](../testing/overview.md).
+
 ## OpenWiki update process
 
 The wiki pages under `openwiki/` are refreshed by the
@@ -318,3 +377,4 @@ and let the next run regenerate them.
 - [Infrastructure](../infrastructure/overview.md) for the stacks these runbooks deploy.
 - [Agent Platform](../agent-platform/overview.md) for the runtime behind the agent gates.
 - [Data Models](../data-models/overview.md) for the tables touched by migrations.
+- [Testing](../testing/overview.md) for the test suites the CI gates run.
