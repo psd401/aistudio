@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2fae02adbfd47af81d08908deb5a6906074b9be1cef36b806bffcfe999d5fcc8",
+  "pageVersion": "sha256:402e15e6fbd261d4d48bc5bc17db8121c4211ebfe3cd8db3abd97325ca09ee0e",
   "claims": [
     {
       "id": "claim_500ac5e661244bca95375d78a963672d",
@@ -195,10 +195,70 @@
           "version": "repo-lines-v1:sha256:a1f61cbe9b89ce69f46f0ed2e50b78bf068fa870aa23c7812a5792e37a5eec43:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNjc5M2EyNzc2YTg4MzcxNzBhNDk0YjQzNzE1MGVkMDRkZjA4NTU2NjQ2OWNhMjNjYjgzZjM2ZWNlMDRlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhYTE2N2QwYjNjNTkwZWYxMDUxZjc5YzllOGI3YjAxYzkzOTIwNzdmNjRlZWUxYjVjYjIxYWE2MWIyM2E4ODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNDk0Y2UzNDAyOWRhYmFlYTYzMjM4NzJkOTc4MWI0NWMyYzZjYjJkNTM2Njk1NjJiMWE2MGYyZjg5NDdkNDEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_de2da1a04a484c11ac2b3ee3fa51e36a",
+      "statement": "Database access for application code goes through Drizzle helpers: multi-statement transactions must use executeTransaction() from @/lib/db/drizzle-client, and db.transaction() must never be nested inside executeQuery().",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/db/drizzle-client.ts#L280-L310",
+          "version": "repo-lines-v1:sha256:095b4a4b94d8871ab643cc03bfc58fe20757e39f50266000b093271fab8653a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZjAwYjkxZThjZTc3NmIwZGFiNzhiZmZhOWEyYjZhYWNlMzAyYjlhNzRhMmNiOWVjOGJkOWMwMDA2N2JiMjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzZGY1MDMyNmU3Y2NlOWUwMWVjM2VhNTBhMGI0YWE5ZGQxY2JhNjZhZDY3MjBiNDhjNTgxZGFjY2FlNWQ4MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzZDA2OWRhOGQ3ZTk2MTc3NTllNzkzMDAzMTUxMGRjNzk3YTA4MDgzYTExYzBjZmJhNzk3OTFmMjUyYWVhYjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6f3de4697a364f20b2fd9b586abce423",
+      "statement": "AI Studio has two separate authorization systems that must not be mixed: capabilities, checked with hasCapabilityAccess() for role-gated UI features of signed-in users, and API-key scopes, checked with requireScope() for /api/v1/ and MCP callers; API/MCP endpoints must not be gated by capabilities and UI features must not be gated by scopes.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/api/auth-middleware.ts#L290-L305",
+          "version": "repo-lines-v1:sha256:b39e4b1f9bd8bcce738337c6b30ee7b0f46ae0b0da99c1c6170c5bcf3053c375:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZGIyZTA1ODJkZWYzNGNhZjVhZDIzMzZiNTZlNDEyZjZhZGQwNTU4Mzg3Y2Y0YmRiMGQzYjUzYWFmNTk1NWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4YzdlYjUzNmI0ODc2MWZiM2EwY2Y1ZWExNDEyYmI5Y2M4ODczODJhYmE3ZTEzM2VkNDYxZGQ4NWQ0MDM5OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5YTYzZjM0NTg4MzY3OGU5ZTk3M2Y3OTc5NzdjZjcwZDgzMzExYmNmNzlmYTFjYTQ0ODJmY2Q0YWFjMzcyMTIifQ"
+        },
+        {
+          "resource": "repo://utils/roles.ts#L79-L91",
+          "version": "repo-lines-v1:sha256:808c37bded818bacbb594c0cf794b325fe752c31d9285dafb2b0c7c4b3a6028e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5YzkzMDMyMjk4M2FlOTA2NGYzNGUxYmE1N2UyZDQ1Y2Y3YzMyMTk0MDg2ZDRkYjYyNWE1YWI1NmQ1NDM0OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRiYTcxNDQ4NTdiZGFhMzY0ZTQzZTljNTc2OGZiZmU5ODMwZmY1ZWIyMTM0NzRlOTEyNGZlYjdmNjE5NzMyYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3NDQzNDZkNzYwZDJjYTI4NzVjNTY0MThjYWY2MDlmNGE2YTliNzI4Mzk2MmU3NmNmMTM4NDU2NDI4Y2I3NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViYjJkYmQxMDIwOWFhOWNiYTgzZmRlNjE4ZDg5NjI2YjNjNmFjOTA3YzE4NmQ4NWM3MmZkYzcyYzE3NzlmZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bacf22d9a62a4479b86f6a1a0cfec7c4",
+      "statement": "All new Lambda and ECS IAM roles must be created through ServiceRoleFactory rather than manually, as required by the infrastructure least-privilege rules.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/security/service-role-factory.ts",
+          "version": "repo-file-v1:sha256:1f5380ad5f68d4308bf9a1161f28a821a6203f501e159153a382f5f7f51ee1f4"
+        }
+      ]
+    },
+    {
+      "id": "claim_dbe5690fbf104003a0643183061c47c8",
+      "statement": "SSE responses that may stay silent for a long time must emit ': keep-alive' comment frames instead of data-* chunks, because the ALB idles out SSE responses at 300 seconds and a data-* chunk counts as rendered output that suppresses the empty-turn notice.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        },
+        {
+          "resource": "repo://lib/streaming/sse-keep-alive.ts#L1-L70",
+          "version": "repo-lines-v1:sha256:040a1d0e4dbc5c2fd2b39f1b9eb8ebfaa076f2240dca4b5b68f3564fdf4f3498:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0YmEwNmZjZGI3YjdjZjc2ZTBkMTFiZGI1ZmJjMzNiOTAyMjdhYzMyMTVlMGJmNDZiNDMzYjc0ODJhMDZkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhMDNiMmU2ZTFlNGY3MmZkMDc0Mjk1NTVmZDEzMjk4MjBiNTczN2JiZDg0MWNiN2E5ZWJhNDdjYzc0MzhlNjcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-21T08:17:48.003Z"
   }
 }

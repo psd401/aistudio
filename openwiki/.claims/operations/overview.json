@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4f64eb0410137ce3ce73521c2630824d832b4a17076fb6e605532757fd885c7b",
+  "pageVersion": "sha256:6f36fd9af65ae482100b8685bb418a2a7704d5269217e58b99bd5ec64d56b103",
   "claims": [
     {
       "id": "claim_8218e234bc7944eaadc3eb2c6a1bb3a7",
@@ -236,7 +236,7 @@
     },
     {
       "id": "claim_a52c2e187be94263b3591cc52e29734f",
-      "statement": "District-wide shared agent credentials are stored at psd-agent-creds/{env}/shared/{name} and are created or rotated only through the Agents admin Provision flow, which writes an audit row to psd_agent_credentials_audit; the manual aws secretsmanager put-secret-value path is deprecated.",
+      "statement": "District-wide shared agent credentials are stored at psd-agent-creds/{env}/shared/{name} and are created or rotated through the Agents admin Provision flow, which writes an audit row to psd_agent_credentials_audit; that flow replaces the previous manual aws secretsmanager put-secret-value workflow.",
       "evidence": [
         {
           "resource": "repo://docs/operations/shared-secret-provisioning.md",
@@ -363,10 +363,60 @@
           "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
         }
       ]
+    },
+    {
+      "id": "claim_4e7106e7f2274f83b6700860009a996f",
+      "statement": "The Dependabot auto-merge workflow runs on every pull_request but its only job executes solely when the PR author is dependabot[bot]; it delegates to the PSD401/.github reusable Dependabot auto-merge workflow pinned to commit 498efc8 (v1.25.0) with squash merge, granting contents and pull-requests write permissions to that job.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/dependabot-auto-merge.yml",
+          "version": "repo-file-v1:sha256:ad1d40810536740f920c330bacfe28ddb84bab34396452e3511a21c8a13eae89"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c4438c224a24eb58627873ba38cb224",
+      "statement": "The Dependabot auto-merge eligibility policy (auto-merge only for a patch to a development dependency or a patch or minor bump of shared PSD401/.github workflows; every other Dependabot PR waits for a person) is stated in the workflow header and implemented in the external reusable workflow, not in the repository's local workflow file, which gates only on the actor.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/dependabot-auto-merge.yml",
+          "version": "repo-file-v1:sha256:ad1d40810536740f920c330bacfe28ddb84bab34396452e3511a21c8a13eae89"
+        }
+      ]
+    },
+    {
+      "id": "claim_c472a7112dec4d379f2ab13020eac424",
+      "statement": "Dependabot version updates are configured to open weekly PRs on Monday at 10:00 America/Los_Angeles targeting the dev branch for the root and infra Bun projects, grouping minor and patch updates, ignoring major version updates, and deliberately omitting infra/lambdas/agent-router because it has no committed lockfile.",
+      "evidence": [
+        {
+          "resource": "repo://.github/dependabot.yml",
+          "version": "repo-file-v1:sha256:8582dfde0832fbe9b4bf39dd771c560a22add947fc6c3725aa26c0551ece7111"
+        }
+      ]
+    },
+    {
+      "id": "claim_b409164996d2480e897063468628f7f9",
+      "statement": "The Security Scan workflow runs on pull requests, pushes to dev, a Monday 09:00 UTC schedule, and manual dispatch, and calls the PSD401/.github reusable security scan pinned to bf041d7 (v1.22.4) with read-only contents permission.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/security-scan.yml",
+          "version": "repo-file-v1:sha256:7abe79048a9126927a69a166cfd25dbb59f19faf74f275d356647f43d8a88c82"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ba807939c1c4756948976a3a73c85b6",
+      "statement": "The CI workflow runs only on pull requests targeting main or dev; its test job runs lint, typecheck, generated-catalog sync checks, agent-image Python unittest suites and Bun/Node suites, while separate jobs replay migrations against a PostgreSQL service, exercise the production auth middleware in the Edge sandbox, and run infra Jest suites with cdk synth --all --no-lookups.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-21T08:17:48.003Z"
   }
 }
