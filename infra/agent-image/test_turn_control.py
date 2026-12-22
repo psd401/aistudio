@@ -92,6 +92,14 @@ class ProgressEventTest(unittest.TestCase):
         for name in (None, "", "read the file for Pat", "x" * 65, "a\nb"):
             self.assertIsNone(progress_event(name, None))
 
+    def test_writing_a_request_file_is_not_a_step(self):
+        self.assertIsNone(
+            progress_event("write", "to /home/node/.openclaw/work/q.json (2 chars)")
+        )
+        self.assertIsNotNone(
+            progress_event("write", "to /home/node/.openclaw/work/report.html (9 chars)")
+        )
+
     def test_the_agents_title_is_sent_only_in_private(self):
         title = "Read tomorrow's calendar"
         self.assertEqual(progress_event("exec", title, private=True)["label"], title)

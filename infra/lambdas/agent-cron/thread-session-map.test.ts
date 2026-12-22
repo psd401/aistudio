@@ -374,6 +374,7 @@ describe('deliverScheduledResult writes the mapping for the delivered post', () 
   test('records the created thread against the run conversation', async () => {
     const log = silentLog();
     const recorded: Array<Record<string, unknown>> = [];
+    const titled: string[][] = [];
 
     const outcome = await deliverScheduledResultWithDependencies(
       context(log),
@@ -388,10 +389,14 @@ describe('deliverScheduledResult writes the mapping for the delivered post', () 
           recorded.push(input);
           return true;
         }) as never,
+        titleScheduledSession: async (threadName, scheduleName) => {
+          titled.push([threadName, scheduleName]);
+        },
       },
     );
 
     expect(outcome).toEqual({ status: 'success', scheduleId: 'sched-morning' });
+    expect(titled).toEqual([['spaces/owner-dm/threads/brief', 'Morning brief']]);
     expect(recorded).toHaveLength(1);
     expect(recorded[0]).toMatchObject({
       spaceName: 'spaces/owner-dm',

@@ -84,6 +84,7 @@ function dependencies(
         return 'spaces/owner-dm/threads/brief';
       }) as never,
       recordThreadSession: (async () => true) as never,
+      titleScheduledSession: async () => {},
       enqueueScheduledChatDelivery: (async (...args: unknown[]) => {
         if (options.enqueueFails) throw new Error('SQS unavailable');
         recorded.enqueued.push(args);

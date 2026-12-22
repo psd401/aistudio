@@ -41,6 +41,9 @@ function parseArgs(argv) {
     '--divider',
     '--image',
     '--button',
+    '--question',
+    '--option',
+    '--multiple',
     '--card-json',
     '--text-fallback',
     '--card-id',
@@ -57,7 +60,7 @@ function parseArgs(argv) {
       throw new Error(`unknown flag: ${tok}`);
     }
     // Flags with no value.
-    if (tok === '--divider' || tok === '--help' || tok === '-h') {
+    if (tok === '--divider' || tok === '--multiple' || tok === '--help' || tok === '-h') {
       args[tok] = true;
       args._order.push({ flag: tok, value: true });
       continue;
@@ -184,6 +187,167 @@ function buildHighLevelCard(args) {
   return card;
 }
 
+/** Card text accepts simple HTML, so plain text has to be escaped. */
+function escapeCardText(value) {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Parse an `--option` spec: "Label::explanation[::recommended]" */
+function parseOptionSpec(spec) {
+  const [label = '', explanation = '', flag, ...rest] = spec
+    .split('::')
+    .map((part) => part.trim());
+  if (!label || !explanation) {
+    throw new Error(
+      `invalid --option "${spec}" — expected "Label::explanation[::recommended]"`,
+    );
+  }
+  if (rest.length > 0 || (flag !== undefined && flag !== 'recommended')) {
+    throw new Error(
+      `--option "${spec}" — the only third part allowed is "recommended"`,
+    );
+  }
+  return { label, explanation, recommended: flag === 'recommended' };
+}
+
+/** `intent=answer` tells the router to swap the options for the answer. */
+function answerAction(answer, extra = {}) {
+  return {
+    action: {
+      function: 'psd-agent',
+      parameters: [
+        { key: 'intent', value: 'answer' },
+        ...(answer ? [{ key: 'answer', value: answer }] : []),
+      ],
+      ...extra,
+    },
+  };
+}
+
+/** One question, options that each explain themselves, and room to type. */
+function buildQuestionCard(args) {
+  const values = (flag) =>
+    args._order.filter((entry) => entry.flag === flag).map((entry) => entry.value);
+  if (values('--question').length !== 1) {
+    throw new Error('ask one --question per card');
+  }
+  const mixed = args._order.find(({ flag }) =>
+    ['--button', '--kv', '--divider', '--image', '--card-json'].includes(flag),
+  );
+  if (mixed) {
+    throw new Error(`${mixed.flag} cannot be used with --question`);
+  }
+  const options = values('--option').map(parseOptionSpec);
+  if (options.length < 2 || options.length > 6) {
+    throw new Error('--question needs 2 to 6 --option flags');
+  }
+  if (new Set(options.map(({ label }) => label)).size !== options.length) {
+    throw new Error('--option labels must differ');
+  }
+  if (options.filter(({ recommended }) => recommended).length > 1) {
+    throw new Error('recommend at most one --option');
+  }
+
+  const multiple = args['--multiple'] === true;
+  const optionWidgets = multiple
+    ? [
+        {
+          selectionInput: {
+            name: 'choices',
+            label: 'Choose any that apply',
+            type: 'CHECK_BOX',
+            items: options.map(({ label, explanation, recommended }) => ({
+              text: `${label}${recommended ? ' (recommended)' : ''}: ${explanation}`,
+              value: label,
+              selected: false,
+            })),
+          },
+        },
+      ]
+    : options.map(({ label, explanation, recommended }) => ({
+        decoratedText: {
+          text:
+            `<b>${escapeCardText(label)}</b>` +
+            (recommended ? ' <i>(recommended)</i>' : ''),
+          bottomLabel: explanation,
+          wrapText: true,
+          button: {
+            text: 'Choose',
+            type: recommended ? 'FILLED' : 'OUTLINED',
+            onClick: answerAction(label),
+          },
+        },
+      }));
+
+  return {
+    ...(args['--title'] ? { header: { title: args['--title'] } } : {}),
+    sections: [
+      {
+        widgets: [
+          {
+            textParagraph: {
+              text: `<b>${escapeCardText(args['--question'])}</b>`,
+            },
+          },
+          ...values('--paragraph').map((text) => ({ textParagraph: { text } })),
+        ],
+      },
+      { widgets: optionWidgets },
+      {
+        widgets: [
+          {
+            textInput: {
+              name: 'typed_answer',
+              label: multiple ? 'Anything to add?' : 'Or type your own answer',
+              type: 'MULTIPLE_LINE',
+            },
+          },
+          {
+            buttonList: {
+              buttons: [
+                {
+                  text: 'Send',
+                  onClick: answerAction(
+                    undefined,
+                    multiple ? {} : { requiredWidgets: ['typed_answer'] },
+                  ),
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** A card from --card-json, or from the high-level flags. */
+function buildPlainCard(args) {
+  if (!args['--card-json']) {
+    const card = buildHighLevelCard(args);
+    if (Object.keys(card).length === 0) {
+      throw new Error(
+        'nothing to render — pass at least --title, --paragraph, --kv, --image, or --card-json',
+      );
+    }
+    return card;
+  }
+  let card;
+  try {
+    card = JSON.parse(args['--card-json']);
+  } catch (err) {
+    throw new Error(`--card-json is not valid JSON: ${err.message}`, {
+      cause: err,
+    });
+  }
+  if (typeof card !== 'object' || card === null || Array.isArray(card)) {
+    throw new Error(
+      '--card-json must be a JSON object (the "card" field of a cardsV2 entry)',
+    );
+  }
+  return card;
+}
+
 function main() {
   let args;
   try {
@@ -197,38 +361,22 @@ function main() {
     process.stdout.write(
       'Usage: chat-card --title T [--paragraph P]... [--kv K::V]... ' +
         '[--divider] [--image URL]... [--button "label::intent[::k=v;k=v]"]... ' +
-        '[--text-fallback F] [--card-json JSON]\n',
+        '[--text-fallback F] [--card-json JSON]\n' +
+        '       chat-card --question Q --option "Label::explanation[::recommended]"... ' +
+        '[--multiple] [--title T] [--paragraph P]...\n',
     );
     process.exit(0);
   }
 
+  const isQuestion = args._order.some(({ flag }) =>
+    ['--question', '--option', '--multiple'].includes(flag),
+  );
   let card;
-  if (args['--card-json']) {
-    try {
-      card = JSON.parse(args['--card-json']);
-    } catch (err) {
-      process.stderr.write(`chat-card: --card-json is not valid JSON: ${err.message}\n`);
-      process.exit(2);
-    }
-    if (typeof card !== 'object' || card === null || Array.isArray(card)) {
-      process.stderr.write(
-        'chat-card: --card-json must be a JSON object (the "card" field of a cardsV2 entry)\n',
-      );
-      process.exit(2);
-    }
-  } else {
-    try {
-      card = buildHighLevelCard(args);
-    } catch (err) {
-      process.stderr.write(`chat-card: ${err.message}\n`);
-      process.exit(2);
-    }
-    if (Object.keys(card).length === 0) {
-      process.stderr.write(
-        'chat-card: nothing to render — pass at least --title, --paragraph, --kv, --image, or --card-json\n',
-      );
-      process.exit(2);
-    }
+  try {
+    card = isQuestion ? buildQuestionCard(args) : buildPlainCard(args);
+  } catch (err) {
+    process.stderr.write(`chat-card: ${err.message}\n`);
+    process.exit(2);
   }
 
   const cardId = args['--card-id'] || `c-${randomUUID()}`;
@@ -240,7 +388,10 @@ function main() {
   // back to its generic "Rich response" placeholder. Prefer the agent's
   // explicit fallback, then the card title, then a generic last resort.
   envelope.textFallback =
-    args['--text-fallback'] || (card.header && card.header.title) || 'Card';
+    args['--text-fallback'] ||
+    // The question itself is on the card right below this text.
+    (isQuestion && 'I need one answer from you:') ||
+    (card.header && card.header.title) || 'Card';
 
   process.stdout.write(
     `${RICH_ENVELOPE_OPEN}\n${JSON.stringify(envelope)}\n${RICH_ENVELOPE_CLOSE}\n`,

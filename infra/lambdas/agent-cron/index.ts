@@ -56,7 +56,11 @@ import {
   type PromotionReason,
 } from './job-promotion';
 import * as chatPkg from '@googleapis/chat';
-import { createGoogleChatWifAuth } from './google-chat-wif';
+import {
+  createGoogleChatWifAuth,
+  type GoogleChatWifAuth,
+} from './google-chat-wif';
+import { scheduledSessionTitle } from './chat-session-title';
 import * as crypto from 'node:crypto';
 import {
   ExecuteStatementCommand,
@@ -243,6 +247,8 @@ const AGENT_INVOCATION_SIGNING_SECRET_ID =
   process.env.AGENT_INVOCATION_SIGNING_SECRET_ID || '';
 const SESSION_LOCKS_TABLE = process.env.SESSION_LOCKS_TABLE || '';
 const THREAD_SESSIONS_TABLE = process.env.THREAD_SESSIONS_TABLE || '';
+/** Off unless the stack turns it on: the Chat app needs Agentic features. */
+const CHAT_SESSION_TITLES = process.env.CHAT_SESSION_TITLES === 'true';
 const JOB_CONTAINER_NAME = process.env.JOB_CONTAINER_NAME || 'job-runner';
 const ROUTER_QUEUE_URL = process.env.ROUTER_QUEUE_URL || '';
 const SCHEDULE_RECONCILIATION_QUEUE_URL =
@@ -270,6 +276,8 @@ const runTelemetry = createRunTelemetry(
 const CREDENTIALS_TTL_MS = 10 * 60 * 1000;
 
 let cachedChatClient: ReturnType<typeof chatPkg.chat> | null = null;
+let cachedChatAuth: GoogleChatWifAuth | null = null;
+const CHAT_TITLE_TIMEOUT_MS = 10_000;
 
 let cachedRuntimeId: string | null = null;
 let runtimeIdCachedAt: number | null = null;
@@ -477,9 +485,40 @@ async function getChatClient(): Promise<ReturnType<typeof chatPkg.chat>> {
   if (cachedChatClient) return cachedChatClient;
   cachedChatClient = chatPkg.chat({
     version: 'v1',
-    auth: createGoogleChatWifAuth(),
+    auth: getChatAuth(),
   });
   return cachedChatClient;
+}
+
+function getChatAuth(): GoogleChatWifAuth {
+  cachedChatAuth ??= createGoogleChatWifAuth();
+  return cachedChatAuth;
+}
+
+/**
+ * Name the Chat session a scheduled post opened, so the person can find it in
+ * their list. Best effort: the post is already delivered.
+ */
+async function titleScheduledSession(
+  threadName: string,
+  scheduleName: string,
+  log: Logger,
+): Promise<void> {
+  if (!CHAT_SESSION_TITLES) return;
+  try {
+    const { url, body } = scheduledSessionTitle(threadName, scheduleName);
+    await getChatAuth().request({
+      url,
+      method: 'PATCH',
+      data: body,
+      timeout: CHAT_TITLE_TIMEOUT_MS,
+      retry: false,
+    });
+  } catch (error) {
+    log.warn('Scheduled Chat session could not be titled', {
+      error: errorDetail(error),
+    });
+  }
 }
 
 async function getRuntimeId(log: Logger): Promise<string> {
@@ -1897,6 +1936,7 @@ interface ScheduledDeliveryDependencies {
   markOwnerNotified: typeof runTelemetry.markOwnerNotified;
   sendChatMessage: typeof sendChatMessage;
   mintOwnerConsentLink: typeof mintOwnerConsentLink;
+  titleScheduledSession: typeof titleScheduledSession;
 }
 
 const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
@@ -1908,6 +1948,7 @@ const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
   markOwnerNotified: (...args) => runTelemetry.markOwnerNotified(...args),
   sendChatMessage,
   mintOwnerConsentLink,
+  titleScheduledSession,
 };
 
 function deliverScheduledResult(
@@ -2072,7 +2113,7 @@ async function recordScheduledThreadSession(
   dependencies: ScheduledDeliveryDependencies = scheduledDeliveryDependencies,
 ): Promise<void> {
   if (!threadName) return;
-  const { schedule, sessionId, log } = context;
+  const { schedule, scheduleName, sessionId, log } = context;
   await dependencies.recordThreadSession(
     threadSessionDynamoClient,
     {
@@ -2084,6 +2125,7 @@ async function recordScheduledThreadSession(
     },
     log,
   );
+  await dependencies.titleScheduledSession(threadName, scheduleName, log);
 }
 
 /**

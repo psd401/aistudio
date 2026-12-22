@@ -569,6 +569,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   harness_adapter.py      — OpenClaw WebSocket bridge with empty-turn rescue
 #   agent_failures.py       — RDS Data API failure logger
 #   turn_control.py         — progress and Stop for the running turn
+#   chat_title.py           — the agent's title for a new Chat session
 #   agentcore_wrapper.py    — AgentCore HTTP entrypoint
 #   openclaw_runtime_patch.mjs — fail-closed patch for the pinned host
 #   openclaw_upstream_check.mjs — build-only check of fixes we used to carry

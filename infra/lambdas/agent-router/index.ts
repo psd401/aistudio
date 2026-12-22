@@ -81,8 +81,21 @@ import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { classifyTopic, isPrivateMessage, isoWeek, type Topic } from './topic-classifier';
 import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
 import {
+  readChatSessionTitle,
+  sessionTitleUpdate,
+  startsThread,
+  type ChatSessionTitle,
+} from './chat-session';
+import {
+  showWaitingNotice,
+  takeWaitingNotice,
+  type WaitingNoticeDependencies,
+} from './waiting-notice';
+import { acknowledgeCardClick, type CardAckRequest } from './card-ack';
+import {
   cardClickMessageName,
   cardClickMessageText,
+  clickedCardMessageName,
   readCardClickAction,
   readCardFormInputs,
   type CardClickAction,
@@ -300,6 +313,8 @@ interface GoogleChatEvent {
     name: string;
     type: 'DM' | 'ROOM' | 'TYPE_UNSPECIFIED';
     displayName?: string;
+    /** `THREAD` once the app has sessions: each thread is its own chat. */
+    sessionState?: string;
   };
   message?: {
     name: string;
@@ -340,6 +355,8 @@ interface GoogleChatEvent {
      * (`type: 'RICH_LINK'`). Their driveFileId is surfaced to the agent.
      */
     annotations?: ChatAnnotation[];
+    /** On CARD_CLICKED events, the cards of the message that was clicked. */
+    cardsV2?: unknown[];
     createTime: string;
   };
   /**
@@ -2076,6 +2093,8 @@ interface AgentInvocationContext {
   turnId?: string;
   /** Asks for a reply in Markdown, for Chat to render itself. */
   markdown?: boolean;
+  /** Ask the agent to title the chat this turn starts. */
+  sessionTitle?: boolean;
   /** Receives the runtime's start, progress and heartbeat events. */
   onEvent?: (event: AgentStreamEvent) => void;
 }
@@ -2108,6 +2127,8 @@ interface AgentCoreResult {
   failed?: boolean;
   /** `response` is Markdown, so it must be posted with that markup syntax. */
   markdown?: boolean;
+  /** The agent's title for a chat this turn started. */
+  sessionTitle?: ChatSessionTitle;
   errorClass?: string;
   errorSource?: 'harness' | 'router';
   /**
@@ -2339,6 +2360,7 @@ function addOptionalAgentContext(
   if (context.deadlineS) payload.deadline_s = context.deadlineS;
   if (context.turnId) payload.turn_id = context.turnId;
   if (context.markdown) payload.markdown = true;
+  if (context.sessionTitle) payload.session_title = true;
 }
 
 async function createAgentCoreRequestBody(
@@ -2594,6 +2616,7 @@ function parseAgentCoreResult(
     toolCalls: parseAgentToolCalls(metadata.tool_calls),
     failed,
     ...(metadata.markdown === true ? { markdown: true } : {}),
+    sessionTitle: readChatSessionTitle(metadata.session_title),
     errorClass:
       typeof metadata.error_class === 'string'
         ? metadata.error_class
@@ -2673,7 +2696,9 @@ const CHAT_STREAM_TIMEOUT_MS = 10_000;
 
 /** For Chat methods the pinned client library does not have yet. */
 async function requestChatApi(
-  input: StreamRequest
+  input: Omit<StreamRequest, 'method'> & {
+    method: StreamRequest['method'] | 'GET';
+  }
 ): Promise<Record<string, unknown>> {
   const response = await getChatAuth().request<Record<string, unknown>>({
     url: input.url,
@@ -2768,19 +2793,75 @@ function startLiveProgress(
   turn: StoppableTurn,
   log: ReturnType<typeof createLogger>
 ): LiveProgress | undefined {
-  if (!CHAT_LIVE_PROGRESS || !isRealChatMessageName(human.message.name)) {
+  // A click has a made-up name, so its live message goes under the card.
+  const referencedMessage = clickedCardMessageName(human.message.name);
+  if (!CHAT_LIVE_PROGRESS || !isRealChatMessageName(referencedMessage)) {
     return undefined;
   }
-  return new LiveProgress(human.spaceName, human.message.name, {
+  return new LiveProgress(human.spaceName, referencedMessage, {
     request: requestChatApi,
     isStopRequested: streamName =>
       isStopRequestedBy(streamName, human.senderEmail),
     stopTurn: () =>
       stopAgentTurn(human.senderEmail, turn.sessionId, turn.turnId, log),
     isPrivate: isOwnerDm(human),
+    resume: () =>
+      takeWaitingNotice(human.message.name, waitingNoticeDependencies(log)),
     markdown: CHAT_NATIVE_MARKDOWN,
     log,
   });
+}
+
+function waitingNoticeDependencies(
+  log: ReturnType<typeof createLogger>
+): WaitingNoticeDependencies {
+  return {
+    tableName: process.env.SESSION_LOCKS_TABLE,
+    client: dynamoClient,
+    request: requestChatApi,
+    log,
+  };
+}
+
+/** Tell the person their message is waiting for another of their chats. */
+async function showWaiting(
+  human: HumanMessage,
+  log: ReturnType<typeof createLogger>
+): Promise<void> {
+  if (!CHAT_LIVE_PROGRESS || !isRealChatMessageName(human.message.name)) return;
+  await showWaitingNotice(
+    {
+      spaceName: human.spaceName,
+      messageName: human.message.name,
+      markdown: CHAT_NATIVE_MARKDOWN,
+    },
+    waitingNoticeDependencies(log)
+  );
+}
+
+/** Whether this turn opens a new chat in the person's own direct message. */
+function startsChatSession(human: HumanMessage): boolean {
+  return (
+    human.chatEvent.space.type === 'DM' &&
+    human.chatEvent.space.sessionState === 'THREAD' &&
+    startsThread(human.message.name, human.threadName)
+  );
+}
+
+/** Best effort: without it Chat shows the first message as the title. */
+async function titleChatSession(
+  threadName: string | undefined,
+  title: ChatSessionTitle | undefined,
+  log: ReturnType<typeof createLogger>
+): Promise<void> {
+  if (!threadName || !title) return;
+  try {
+    await requestChatApi(sessionTitleUpdate(threadName, title));
+  } catch (error) {
+    log.warn('Chat session could not be titled', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+  }
 }
 
 /**
@@ -5214,6 +5295,69 @@ function convertCardClickToMessage(
   };
 }
 
+/**
+ * Show the click on the card before the agent starts. Best effort: the turn
+ * runs either way. Only in a direct message, because in a shared space the
+ * other members may still need the buttons.
+ */
+async function showCardClick(
+  event: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>,
+  request: CardAckRequest = requestChatApi
+): Promise<void> {
+  const messageName = event.message?.name;
+  if (
+    event.type !== 'CARD_CLICKED' ||
+    isSharedChatSpaceType(event.space.type) ||
+    !messageName ||
+    !isRealChatMessageName(messageName)
+  ) {
+    return;
+  }
+  try {
+    const changed = await acknowledgeCardClick(
+      {
+        messageName,
+        cardsV2: event.message?.cardsV2,
+        action: event.action ?? {},
+        formInputs: event.formInputs,
+      },
+      request
+    );
+    log.info('Card click shown on the card', { changed });
+  } catch (error) {
+    log.warn('Card click could not be shown on the card', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+    await sayClickArrived(event, log, request);
+  }
+}
+
+/** The same news as a message in the card's thread, when the card can't change. */
+async function sayClickArrived(
+  event: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>,
+  request: CardAckRequest
+): Promise<void> {
+  const thread = event.message?.thread?.name;
+  try {
+    await request({
+      method: 'POST',
+      url:
+        `https://chat.googleapis.com/v1/${event.space.name}/messages` +
+        '?messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD',
+      body: {
+        text: 'Got it. Working on your answer…',
+        ...(thread ? { thread: { name: thread } } : {}),
+      },
+    });
+  } catch (error) {
+    log.warn('Card click could not be acknowledged', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+  }
+}
+
 async function handleNonMessageEvent(
   chatEvent: GoogleChatEvent,
   log: ReturnType<typeof createLogger>,
@@ -6128,6 +6272,7 @@ interface OwnerInvocationDependencies {
   invokeAgentCore: typeof invokeAgentCore;
   sendGoogleChatResponse: typeof sendGoogleChatResponse;
   startLiveProgress?: typeof startLiveProgress;
+  showWaiting?: typeof showWaiting;
 }
 
 const ownerInvocationDependencies: OwnerInvocationDependencies = {
@@ -6143,6 +6288,7 @@ const ownerInvocationDependencies: OwnerInvocationDependencies = {
   invokeAgentCore,
   sendGoogleChatResponse,
   startLiveProgress,
+  showWaiting,
 };
 
 /**
@@ -6318,7 +6464,12 @@ async function invokeOwnerAgentWithDependencies(
     human.message,
     log,
     dependencies
-  );
+  ).catch(async (error: unknown) => {
+    if (error instanceof WorkspaceTurnDeferredError) {
+      await dependencies.showWaiting?.(human, log);
+    }
+    throw error;
+  });
   const turnId = crypto.randomUUID();
   let live: LiveProgress | undefined;
   const result = await invokeWithSessionLockLease(
@@ -6353,6 +6504,7 @@ async function invokeOwnerAgentWithDependencies(
             conversationSessionId
           ),
           ...(CHAT_NATIVE_MARKDOWN ? { markdown: true } : {}),
+          ...(startsChatSession(human) ? { sessionTitle: true } : {}),
           ...(live
             ? { turnId, onEvent: event => live?.onAgentEvent(event) }
             : {}),
@@ -6587,6 +6739,7 @@ async function handleOwnerTurn(
       ...(markdown ? { markdown } : {}),
     });
   }
+  await titleChatSession(human.threadName, turn.result.sessionTitle, log);
   await recordOwnerResult(human, prepared, turn, startTime, log);
 }
 
@@ -6714,7 +6867,10 @@ async function processRecord(
   if (await handleBotMessage(incoming, log)) return;
   const human = createHumanMessage(incoming);
   if (!(await admitHumanMessage(human, log))) return;
-  const prepared = await prepareHumanTurn(human, log);
+  const [prepared] = await Promise.all([
+    prepareHumanTurn(human, log),
+    showCardClick(parsedEvent, log),
+  ]);
   const route = await handleCrossUserInvocation(
     human,
     prepared.topic,
@@ -6738,6 +6894,7 @@ export const agentRouterTestHelpers = {
   userActivityUpdate,
   normalizeChatEvent,
   convertCardClickToMessage,
+  showCardClick,
   parseAgentCoreResult,
   alertableAgentTokens,
   recordIfHeadedForDlq,

@@ -203,7 +203,9 @@ Google Chat is the primary surface and renders a **subset** of Markdown. Output 
 | Bare URLs (auto-linked) | Avoid `[text](url)` (messier) |
 | `## Headers` (auto-converted to `*Headers*`) | Avoid HTML, nested `<details>`, MathJax |
 
-**Tables:** OK for ≤4 short columns, always with the `| --- |` row under the header (a real table where Chat renders it, flat pipe text elsewhere). For long calendar/inbox listings, prefer headers + bullets.
+**Tables:** Chat's thread panel is narrow and shows about 40 characters across; the rest is off-screen. Use ≤3 columns, a first column of one or two words, and cells of a few words, always with the `| --- |` row under the header (a real table where Chat renders it, flat pipe text elsewhere). To compare things on more than two points, use a heading and bullets for each thing instead. For long calendar/inbox listings, prefer headers + bullets.
+
+**Choices:** when you need the user to decide, approve or pick, send a `chat-card` question card (`--question` with `--option`), not a list of options in text.
 
 ### 6a — One Chat message holds 32,000 bytes; past that the transport cuts it
 
@@ -486,6 +488,8 @@ The reply can be one character. It cannot be zero.
 ## Rule 14 — Call tools directly; batch multi-item work in ONE call
 
 Your tools are exposed natively with schemas — call them directly. There is no `tool_search_code` sandbox, no `openclaw.tools.search/describe/call` API; do not write JavaScript to reach a tool.
+
+**Give every `exec` call a `title`.** The user watches it live, so write 3 to 8 plain words on what it does for them, such as "Read tomorrow's calendar" or "Find emails that need a reply". No command, file, skill or tool names, and no student names.
 
 **Batch multi-item operations in ONE tool call.** Every model round-trip costs seconds of serving latency. N similar operations — sharing a doc with N people, N permission grants, N lookups — run as ONE `exec` call whose command loops, never N separate calls:
 

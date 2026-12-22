@@ -16,6 +16,8 @@
 
 import { createHash } from 'node:crypto';
 
+const CLICK_SEGMENT = '/clicks/';
+
 export interface CardClickAction {
   actionMethodName?: string;
   function?: string;
@@ -172,5 +174,10 @@ export function cardClickMessageName(
     .update([eventTime, userName, text].join('\0'))
     .digest('hex')
     .slice(0, 32);
-  return `${cardMessageName || 'card'}/clicks/${digest}`;
+  return `${cardMessageName || 'card'}${CLICK_SEGMENT}${digest}`;
+}
+
+/** The card's own message name for a click; any other name is unchanged. */
+export function clickedCardMessageName(messageName: string): string {
+  return messageName.split(CLICK_SEGMENT, 1)[0];
 }

@@ -42,7 +42,15 @@ export interface LiveProgressLog {
   warn(message: string, meta?: Record<string, unknown>): void;
 }
 
+/** A live message another invocation started, with its latest token. */
+export interface SavedStream {
+  streamName: string;
+  token: string;
+}
+
 export interface LiveProgressDependencies {
+  /** The live message shown while this turn waited, if there was one. */
+  resume?(): Promise<SavedStream | undefined>;
   /** Rejects on a non-2xx answer, with the HTTP status on the error. */
   request(input: StreamRequest): Promise<Record<string, unknown>>;
   /** Whether the person who sent the message has pressed Stop. */
@@ -114,18 +122,18 @@ function lookup(
  * Plain words for a tool start. In a private conversation the agent's own label
  * is used when it sent one. Everywhere else it is only ever fixed text: every
  * member can read the steps, so nothing the model or a file supplied goes in.
+ * Undefined for work that has no words, which is not worth a step of its own.
  */
 export function progressStepTitle(
   event: AgentStreamEvent,
   isPrivate = false
-): string {
+): string | undefined {
   const label =
     isPrivate && typeof event.label === 'string' ? event.label.trim() : '';
   if (label) return cutToByteBudget(label, MAX_LABEL_BYTES);
   return (
     lookup(SKILL_STEPS, event.skill) ??
-    lookup(TOOL_STEPS, event.tool) ??
-    'Working on it'
+    lookup(TOOL_STEPS, event.tool)
   );
 }
 
@@ -202,7 +210,8 @@ export class LiveProgress {
       this.stoppable = event.stoppable === true;
       this.setStatus('Thinking…');
     } else if (event.type === 'progress') {
-      this.addStep(progressStepTitle(event, this.dependencies.isPrivate));
+      const title = progressStepTitle(event, this.dependencies.isPrivate);
+      if (title) this.addStep(title);
     } else if (event.type === 'heartbeat') {
       this.setStatus(
         elapsedStatus(
@@ -261,6 +270,8 @@ export class LiveProgress {
 
   private async create(referencedMessage: string): Promise<void> {
     try {
+      const saved = await this.dependencies.resume?.();
+      if (saved && (await this.takeOver(saved))) return;
       const stream = await this.dependencies.request({
         method: 'POST',
         url: `${CHAT_API}/${this.spaceName}/streamMessages`,
@@ -275,12 +286,8 @@ export class LiveProgress {
       });
       if (typeof stream.name !== 'string') {
         throw new TypeError('stream has no name');
-      };
-      this.streamName = stream.name;
-      this.takeToken(stream);
-      this.lastSentAt = this.now();
-      this.watchForStop();
-      this.scheduleSend();
+      }
+      this.opened(stream.name, stream);
     } catch (error) {
       this.broken = true;
       this.dependencies.log.warn('Live message could not be started', {
@@ -288,6 +295,38 @@ export class LiveProgress {
         status: httpStatus(error),
         error: error instanceof Error ? error.message : String(error),
       });
+    }
+  }
+
+  private opened(streamName: string, response: Record<string, unknown>): void {
+    this.streamName = streamName;
+    this.takeToken(response);
+    this.lastSentAt = this.now();
+    this.watchForStop();
+    this.scheduleSend();
+  }
+
+  /** Continue a message shown while waiting. False means start a new one. */
+  private async takeOver(saved: SavedStream): Promise<boolean> {
+    const url = `${CHAT_API}/${saved.streamName}`;
+    try {
+      const response = await this.dependencies.request({
+        method: 'PATCH',
+        url: `${url}?updateMask=progressText`,
+        body: { nextChunkToken: saved.token, progressText: this.sentStatus },
+      });
+      this.opened(saved.streamName, response);
+      return true;
+    } catch (error) {
+      this.dependencies.log.warn('Waiting message could not be continued', {
+        status: httpStatus(error),
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Left alone it would sit above the answer saying it is still waiting.
+      await this.dependencies
+        .request({ method: 'DELETE', url })
+        .catch(() => undefined);
+      return false;
     }
   }
 

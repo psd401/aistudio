@@ -50,6 +50,7 @@ from harness_adapter import OpenClawAdapter
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
+from chat_title import TITLE_REQUEST
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
 
 # Runtime path OpenClaw reads its credential-free config and bootstrap files from.
@@ -1578,6 +1579,9 @@ def main():
             markdown                  — true when the caller can post a reply as
                                         Markdown; metadata.markdown says
                                         whether this one is
+            session_title             — true when this turn starts a Chat session
+                                        that needs a title; it comes back as
+                                        metadata.session_title
             turn_id                   — router-minted id: turns on progress
                                         events and makes the turn stoppable
             invoked_by_email          — cross-user: email of the person consulting this agent
@@ -1994,6 +1998,9 @@ def main():
             thread_context=thread_context,
         )
 
+        if payload.get("session_title") is True:
+            framed = f"{TITLE_REQUEST}\n{framed}"
+
         if _stopped_conversations.pop(conversation_session_id):
             framed = (
                 "[previous-turn: the user pressed Stop, so your last turn in "
@@ -2226,6 +2233,8 @@ def main():
                 "stopped": bool(getattr(result, "stopped", False)),
                 # The reply is Markdown for Google Chat to render itself.
                 "markdown": bool(getattr(result, "markdown", False)),
+                # {"title", "icon"} for a chat this turn started, else None.
+                "session_title": getattr(result, "session_title", None),
             }
 
         # Zero-usage successful turn: emit the metric the AgentPlatform stack
