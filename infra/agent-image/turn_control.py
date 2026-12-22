@@ -25,6 +25,9 @@ _SKILL_PATH = re.compile(r"/psd-skills/([a-z0-9][a-z0-9-]{0,63})(?:/|\b)")
 _TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MAX_ARGS_SCANNED = 4000
 _MAX_LABEL_CHARS = 120
+# Request files written for a later command, such as a Drive query. Preparing one
+# is not a step anybody needs to read about.
+_REQUEST_FILE_META = re.compile(r"to \S*/work/\S+\.json(?: \(\d+ chars\))?")
 _WEB_SEARCH_META = re.compile(r'for "(.+)"')
 # Shell syntax, a flag, or a path: signs that this is a command, not a title.
 _LOOKS_LIKE_A_COMMAND = re.compile(r"[`=<>|$;{}\\~*]|(?:^|\s)(?:--?\w|\.{0,2}/)")
@@ -80,8 +83,14 @@ def step_name(name: str, meta: object, private: bool = False) -> str:
 def progress_event(
     name: object, args: object, private: bool = False
 ) -> Optional[Dict[str, Any]]:
-    """Describe a tool start, or None when it has no usable name."""
+    """Describe a tool start, or None when there is nothing to show."""
     if not isinstance(name, str) or not _TOOL_NAME.fullmatch(name):
+        return None
+    if (
+        name == "write"
+        and isinstance(args, str)
+        and _REQUEST_FILE_META.fullmatch(args.strip())
+    ):
         return None
     event: Dict[str, Any] = {"type": "progress", "tool": name}
     if args is not None:

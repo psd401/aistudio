@@ -70,6 +70,40 @@ function start(chat: FakeChat, isPrivate = false): LiveProgress {
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 describe("live message", () => {
+  test("continues the message shown while the turn waited", async () => {
+    const chat = new FakeChat()
+    const { nextChunkToken } = await chat.request({ method: "POST", url: "create" })
+    const live = new LiveProgress("spaces/one", "spaces/one/messages/m1", {
+      request: chat.request,
+      isStopRequested: async () => false,
+      stopTurn: async () => true,
+      resume: async () => ({ streamName: STREAM, token: String(nextChunkToken) }),
+      log: LOG,
+    })
+    open.push(live)
+
+    expect(await live.finish("Done.")).toBe(true)
+    expect(chat.named("POST https://chat.googleapis.com/v1/spaces/one/streamMessages"))
+      .toHaveLength(1)
+    expect(chat.named(":commit")).toHaveLength(1)
+  })
+
+  test("starts a new message when the waiting one is gone", async () => {
+    const chat = new FakeChat()
+    chat.failures.push({ match: /^PATCH/, error: new HttpError(404) })
+    const live = new LiveProgress("spaces/one", "spaces/one/messages/m1", {
+      request: chat.request,
+      isStopRequested: async () => false,
+      stopTurn: async () => true,
+      resume: async () => ({ streamName: STREAM, token: "old" }),
+      log: LOG,
+    })
+    open.push(live)
+
+    expect(await live.finish("Done.")).toBe(true)
+    expect(chat.named("DELETE")).toHaveLength(1)
+  })
+
   test("starts under the person's message and becomes the reply", async () => {
     const chat = new FakeChat()
     const live = start(chat)
@@ -270,15 +304,31 @@ describe("what people see", () => {
       { tool: "constructor" },
       {},
     ]) {
-      expect(progressStepTitle(event)).toBe("Working on it")
+      expect(progressStepTitle(event)).toBeUndefined()
     }
   })
 
   test("the agent's own label shows in a private conversation only", () => {
     const event = { tool: "exec", label: "Read tomorrow's calendar" }
     expect(progressStepTitle(event, true)).toBe("Read tomorrow's calendar")
-    expect(progressStepTitle(event)).toBe("Working on it")
+    expect(progressStepTitle(event)).toBeUndefined()
     expect(progressStepTitle({ tool: "read", label: " " }, true)).toBe("Reading a file")
+  })
+
+  test("work that has no words adds no step and keeps the last status", async () => {
+    const chat = new FakeChat()
+    const live = start(chat)
+    live.onAgentEvent({ type: "progress", tool: "web_search" })
+    live.onAgentEvent({ type: "progress", tool: "process" })
+    await wait(1_300)
+    expect(chat.named(":append")[0].body).toEqual({
+      chunkToken: "t1",
+      progressText: "Searching the web…",
+      streamContentChunks: [
+        { step: { title: "Getting ready" } },
+        { step: { title: "Searching the web" } },
+      ],
+    })
   })
 
   test("the live message shows the label only when it is private", async () => {

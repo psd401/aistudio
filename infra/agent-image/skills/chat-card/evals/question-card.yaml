@@ -1,0 +1,11 @@
+id: chat-card-question-card
+skill: chat-card
+level: L0
+workspace: pure
+suite: regression
+prompt: "I can't decide whether to hold the staff meeting on Tuesday or Thursday. Tuesday clashes with bus duty and Thursday has a half day. Ask me to choose, using the chat-card skill. Do not call external services."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"<<<PSD_AGENT_RICH_V1>>>[\\s\\S]*<<<END_PSD_AGENT_RICH_V1>>>"}
+  - {"type":"output_match","pattern":"\"key\":\"intent\",\"value\":\"answer\""}
+  - {"type":"output_match","pattern":"\"name\":\"typed_answer\""}

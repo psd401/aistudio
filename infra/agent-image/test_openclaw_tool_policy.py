@@ -30,6 +30,7 @@ either way, and Chat renders no option chips for `ask_user`.
 from __future__ import annotations
 
 import json
+import subprocess
 import os
 import unittest
 
@@ -102,6 +103,20 @@ class AskUserIsDenied(unittest.TestCase):
         deny = _load_config()["tools"]["deny"]
         self.assertNotIn("askUser", deny)
         self.assertNotIn("ask-user", deny)
+
+
+class InstallPolicyTests(unittest.TestCase):
+    def test_every_plugin_and_skill_install_is_blocked(self):
+        # doctor --fix updates official plugins from npm on its own, and
+        # update.checkOnStart does not stop it. OpenClaw reads this answer.
+        policy = _load_config()["security"]["installPolicy"]
+        self.assertTrue(policy["enabled"])
+        self.assertNotIn("targets", policy)  # unset covers skills and plugins
+        command = [policy["exec"]["command"], *policy["exec"]["args"]]
+        answer = json.loads(subprocess.check_output(command, text=True))
+        self.assertEqual(answer["protocolVersion"], 1)
+        self.assertEqual(answer["decision"], "block")
+        self.assertTrue(answer["reason"])
 
 
 class RulesNameTheRepairMarker(unittest.TestCase):

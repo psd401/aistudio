@@ -2501,6 +2501,9 @@ export class AgentPlatformStack extends cdk.Stack {
         // Write-only here: one row per delivered scheduled post so a reply in
         // that Chat thread reaches this run's conversation (#1891).
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,
+        // Gives each scheduled post's Chat session a title. Only where the Chat
+        // app has Agentic features on; elsewhere Google refuses the update.
+        CHAT_SESSION_TITLES: String(environment === 'dev'),
         // Used for exactly one call: minting the owner's re-authorization
         // link for a schedule that failed on a revoked Google grant (#1890).
         // Empty → the owner still gets the failure DM, worded without a link.

@@ -131,6 +131,19 @@
   "telemetry": {
     "enabled": false
   },
+  "security": {
+    "installPolicy": {
+      "enabled": true,
+      "exec": {
+        "source": "exec",
+        "command": "/usr/bin/printf",
+        "args": [
+          "%s",
+          "{\"protocolVersion\":1,\"decision\":\"block\",\"reason\":\"Plugins and skills come only from the agent image.\"}"
+        ]
+      }
+    }
+  },
   "gateway": {
     "port": 3100,
     "mode": "local",

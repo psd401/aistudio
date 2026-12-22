@@ -12,14 +12,44 @@ Emit a rich Google Chat card. The skill prints a `<<<PSD_AGENT_RICH_V1>>>` envel
 ## When to use this
 
 - Multi-section replies (e.g. morning brief with calendar / inbox / team-logs sections).
+- Any question where the user has to choose (see "Asking the user to choose").
 - Key/value summaries (e.g. "Ticket created — Title: X, ID: Y, Status: Open").
-- Replies that benefit from buttons (e.g. "View in FreshService", "Mark resolved", "Try again").
+- Replies that benefit from action buttons (e.g. "View in FreshService", "Mark resolved", "Try again").
 - Whenever you would otherwise type a bulleted list of labels and values.
 
 **Do NOT use** for:
 - A single short sentence reply.
 - Verbatim relay of someone else's text where the formatting matters and adding a card would distort the message.
 - Anything sensitive enough that you'd want plain text (cards can be screenshot just like text — but skip when in doubt).
+
+## Asking the user to choose
+
+Whenever you need a decision, an approval or a choice from the user, ask with a
+question card. Do not build one from `--button`, and do not list options as text.
+
+```bash
+node /opt/psd-skills/chat-card/run.js \
+  --question "Which draft should I send to the principals?" \
+  --paragraph "Both cover the January testing window." \
+  --option "Short version::Five bullets that fit on one phone screen::recommended" \
+  --option "Full version::One page with the schedule and the contacts" \
+  --option "Neither yet::I keep both drafts and send nothing"
+```
+
+- One question per card, with 2 to 6 options. Each option needs a short label and
+  one sentence on what happens if they pick it.
+- Add `::recommended` to at most one option, when you have a real recommendation.
+- `--multiple` turns the options into checkboxes, for "choose any that apply".
+- The card always has a box for typing a different answer, so do not add an
+  "Other" option.
+- Put context the user needs in `--paragraph`, not only in the surrounding text.
+- End your turn after sending it. Outside the envelope write at most one short
+  sentence, and do not repeat the question there.
+
+Their answer arrives as your next message: `[button] intent=answer answer=Short
+version` for an option, with `[input] typed_answer="..."` for typed text and
+`[input] choices=[...]` for checkboxes. In a direct message the card has already
+changed to show their answer, so act on it without confirming what they picked.
 
 ## Two interfaces — pick whichever fits
 

@@ -1143,6 +1143,25 @@ intent text.
 | `--engine quickchart` exits 3 without a chart | Data is `--sensitive` or trips the PII regex | Intended (REV-INFRA-002). Drop `--engine quickchart` — the default engine renders the same chart on-host |
 | Buttons do nothing | CARD_CLICKED event not arriving at Router | Search the Router logs for `CARD_CLICKED — synthesising user message`. If it is missing, search for `Unhandled Chat event`, which lists the key names Google sent |
 
+## Card clicks and question cards
+
+A click becomes the agent's next message, which takes a while to be answered. In
+a direct message the router therefore edits the card first
+(`infra/lambdas/agent-router/card-ack.ts`):
+
+- **A question card** (`chat-card --question`, buttons with `intent=answer`)
+  keeps the question and swaps the options for "You answered".
+- **Any other card** keeps its buttons and gains a "You clicked" line.
+
+In a shared space the card is left alone, because other members may still need
+the buttons. If the edit fails, the router says "Got it" in the thread and the turn
+runs anyway; search the Router logs for
+`Card click could not be shown`.
+
+The turn a click starts can also show a live message, placed under the card. Chat
+offers Stop only to the sender of the message it sits under, which here is the
+app, so expect no Stop button on those turns.
+
 ## Live progress and the Stop button
 
 While an owner's turn runs, the router can show a live message under the
@@ -1152,7 +1171,7 @@ reply. It uses `spaces.streamMessages` and lives in
 `infra/lambdas/agent-router/live-progress.ts`.
 
 **Where it is on.** `CHAT_LIVE_PROGRESS` on the router Lambda, set in
-`agent-platform-stack.ts`. Only `dev` has it. `/ask` turns, card clicks and
+`agent-platform-stack.ts`. Only `dev` has it. `/ask` turns and
 background jobs still post an ordinary message. To switch it off in a hurry, set
 the variable to `false` on the Lambda; no image or code change is needed.
 
@@ -1164,15 +1183,16 @@ out through the normal path with its durable retry.
 ("Read tomorrow's calendar") and what it searches the web for. In a shared space
 everyone can read the steps, so only fixed phrases from `live-progress.ts`
 appear there. The runtime sends that title as `label`, and only for a DM.
-Commands, file names and output are never sent. A step with neither a label nor
-a phrase shows as "Working on it".
+Commands, file names and output are never sent. Work with neither a label nor a
+phrase adds no step; the status line keeps showing the last one.
 
 The reply to a stopped turn names its steps the same way.
 
-**When Stop appears.** Google doesn't document it. In dev it was missing
-while the live message was new and there once the message had been updated, so
-the router adds a "Getting ready" step at the start. A message still waiting its turn has no live message, so it
-has nothing to stop.
+**When Stop appears.** Google doesn't document it. In dev it was missing while
+the live message was new and there once the message had been updated, so the
+router adds a "Getting ready" step at the start. A message still waiting its turn
+shows "Finishing your other chat first…" instead, and its turn takes that message
+over. Pressing Stop there is remembered and applied once the turn starts.
 
 **How Stop works.**
 
@@ -1185,7 +1205,7 @@ has nothing to stop.
    The wrapper answers without waiting for the turn, and the adapter aborts the
    run.
 4. The turn then ends the normal way: OpenClaw stops, the workspace is saved, and
-   the live message becomes "Stopped." plus what had already run. Saving takes
+   the live message becomes "Stopped." and says whether work had already run. Saving takes
    some seconds, and the status reads "Stopping…" until then.
 
 A stopped turn is not a failure: it writes no `agent_failures` row, and the
@@ -1203,6 +1223,48 @@ who is waiting in the session-locks table (`turn-line#<lock id>`), so a message
 that wakes early lets an older one go first. A message that stops retrying loses
 its place after 90 seconds. If the table can't be read, messages run in whatever
 order they wake.
+
+## Sessions, titles and starter prompts
+
+With Agentic features on, every thread in a person's DM with the agent is a
+session, listed under Recent with a title and an icon. See
+[Google's sessions guide](https://developers.google.com/workspace/chat/sessions).
+
+**Turn it on** in the Google Cloud console, per environment: Google Chat API,
+Configuration, Interactive features, Agentic features, "Enable Agentic features",
+Save. Older top-level messages then become sessions too. Google does not say
+whether this can be undone, so do it in dev first.
+
+**Titles.** On the first turn of a session the router sends
+`session_title: true`. The agent ends its reply with a marker line, which
+`chat_title.py` removes and returns as `metadata.session_title`, and the router
+sets it (`chat-session.ts`). If the agent writes none, Chat shows the first
+message. The router only asks when Chat's event says
+`space.sessionState: THREAD`, so nothing changes until the setting is on.
+
+**Scheduled posts** are titled with the schedule's name and the day, such as
+"Morning brief · Dec 22". `CHAT_SESSION_TITLES` on the cron Lambda turns this on
+and is set for `dev` only. A post delivered through the retry queue keeps Chat's
+default title.
+
+**Starter prompts** exist only in the same console page (Starter prompts, Add
+default prompt or command, type Text prompt). Titles are limited to 30
+characters and prompts to 60:
+
+| Rank | Title | Prompt |
+|---|---|---|
+| 1 | Plan my day | What's on my calendar today, and what should I prepare? |
+| 2 | Catch me up on email | Which emails from the last two days need a reply from me? |
+| 3 | Draft a message | Help me write a message to families. Ask me what about. |
+
+## Plugin and skill installs are blocked
+
+`openclaw doctor --fix`, which the wrapper runs once per workspace, updates any
+official plugin recorded in that workspace to a newer version from npm.
+`update.checkOnStart: false` does not stop it. `security.installPolicy` in
+`openclaw.json` does: it answers every plugin or skill install and update with
+"block", and doctor finishes normally. Plugins therefore change only with the
+image.
 
 ## Native Markdown in replies
 
