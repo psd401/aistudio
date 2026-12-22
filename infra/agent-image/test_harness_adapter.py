@@ -1537,8 +1537,9 @@ class TestUpstreamRetry(unittest.TestCase):
 class TestWaitForReady(unittest.TestCase):
     """The gateway answers /health before it accepts chat; /readyz doesn't."""
 
-    def _wait(self, responses, timeout=120):
+    def _wait(self, responses, timeout=120, process=None):
         adapter = OpenClawAdapter()
+        adapter._process = process
         paths = []
 
         class Connection:
@@ -1585,6 +1586,29 @@ class TestWaitForReady(unittest.TestCase):
     def test_a_gateway_that_never_becomes_ready_raises(self):
         with self.assertRaisesRegex(RuntimeError, "did not become ready"):
             self._wait([503], timeout=5)
+
+    def test_a_gateway_that_exits_raises_without_waiting(self):
+        process = mock.Mock()
+        process.poll.side_effect = [None, None, 1]
+        with self.assertRaisesRegex(RuntimeError, "exited with status 1"):
+            self._wait([ConnectionRefusedError()], process=process)
+        self.assertEqual(process.poll.call_count, 3)
+
+    def test_a_running_gateway_is_waited_for(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        adapter, polls = self._wait([503, 200], process=process)
+        self.assertTrue(adapter._ready)
+        self.assertEqual(polls, 2)
+
+
+class TestGatewayCacheOwnership(unittest.TestCase):
+    def test_the_image_gives_node_its_cache_folder(self):
+        dockerfile = pathlib.Path(__file__).with_name("Dockerfile").read_text()
+        chown = dockerfile.index(
+            "chown -R node:node /home/node/.openclaw /home/node/.cache"
+        )
+        self.assertGreater(chown, dockerfile.rindex("HOME=/home/node openclaw"))
 
 
 class TestRecordItemToolEvent(unittest.TestCase):

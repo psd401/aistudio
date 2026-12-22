@@ -1044,12 +1044,20 @@ class OpenClawAdapter(HarnessAdapter):
         Any other status counts as ready, so a host that lacks /readyz or
         puts it behind the gateway token still starts. A connection error
         (ECONNREFUSED) means the gateway isn't listening yet.
+
+        A gateway that has exited will never answer, so that raises at once.
         """
         import http.client
         import socket
 
         deadline = time.time() + timeout
         while time.time() < deadline:
+            exit_status = self._process.poll() if self._process else None
+            if exit_status is not None:
+                raise RuntimeError(
+                    f"OpenClaw gateway exited with status {exit_status} "
+                    "before it was ready"
+                )
             try:
                 conn = http.client.HTTPConnection(
                     "127.0.0.1", self._gateway_port, timeout=2,

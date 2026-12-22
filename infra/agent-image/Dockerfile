@@ -597,11 +597,14 @@ ENV TZ=America/Los_Angeles
 RUN node /app/openclaw_upstream_check.mjs /app/dist \
       /opt/openclaw-plugins/amazon-bedrock/dist && \
     rm /app/openclaw_upstream_check.mjs
+# The OpenClaw commands above ran as root and left /home/node/.cache to root.
+# The gateway needs it to upgrade a user's databases, and exits without it.
 RUN node /app/openclaw_runtime_patch.mjs /app/dist \
       /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
     rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs \
        /app/openclaw_patch_text.mjs && \
-    chown -R node:node /home/node/.openclaw && \
+    mkdir -p /home/node/.cache && \
+    chown -R node:node /home/node/.openclaw /home/node/.cache && \
     chown -R root:root /app && \
     chmod -R a-w /app
 
