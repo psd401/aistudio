@@ -58,6 +58,9 @@
         "cacheTtlMinutes": 15
       }
     },
+    "sessions": {
+      "visibility": "self"
+    },
     "deny": [
       "cron",
       "nodes",
@@ -85,7 +88,37 @@
       "skills_read",
       "skills_search",
       "suggest_task",
-      "talk_voice"
+      "talk_voice",
+      "agents_list",
+      "agents_wait",
+      "browser",
+      "canvas",
+      "computer",
+      "conversations_list",
+      "conversations_send",
+      "conversations_turn",
+      "create_goal",
+      "dashboard",
+      "dir_fetch",
+      "dir_list",
+      "file_fetch",
+      "file_write",
+      "get_goal",
+      "mobile_ui",
+      "node_inference",
+      "openclaw",
+      "sessions_history",
+      "sessions_list",
+      "sessions_search",
+      "sessions_send",
+      "sessions_spawn",
+      "sessions_yield",
+      "skill_workshop",
+      "subagents",
+      "terminal",
+      "transcripts",
+      "tts",
+      "update_goal"
     ]
   },
   "skills": {
@@ -121,6 +154,13 @@
       },
       "parallel": {
         "enabled": true
+      },
+      "skill-workshop": {
+        "config": {
+          "autonomous": {
+            "mode": "off"
+          }
+        }
       }
     }
   },

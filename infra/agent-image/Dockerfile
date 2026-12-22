@@ -223,6 +223,15 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   after every turn). Model swaps remain one id string.
 #   tools.deny lists 2026.12's new built-in tools that can't work in Chat or
 #   would bypass our own skills and approvals, which also keeps the prompt small.
+#   Names must be exact: "sessions" does not cover sessions_spawn or
+#   sessions_history. The list also drops browser, desktop, paired-device,
+#   Control UI, goal and meeting tools, none of which can work here.
+#   tools.sessions.visibility="self": 2026.12 changed the default from "tree" to
+#   "all", which lets any chat read every other chat of the same owner,
+#   including DMs from a shared space or a colleague's consultation.
+#   plugins.entries.skill-workshop: 2026.12 turned self-learning on by default.
+#   It writes skills with no approval, so it is off and its tool is denied;
+#   psd-skills-meta stays the only way to add a skill.
 #   telemetry.enabled=false and update.checkOnStart=false: no outbound calls we
 #   did not ask for, and the image pins the version anyway.
 #   tools.toolSearch=false (2026-07-08, #1138): toolSearch is an EXPERIMENTAL
@@ -269,18 +278,11 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   config.model — requires adding a second model to bedrock-proxy. Until
 #   then the sub-agent adds ~5-10s to every turn's wall-clock latency.
 #
-#   Subagents (sessions_spawn) are ENABLED — with a behavioral contract.
-#   History (2026-07-07, #1138): they were briefly denied after a subagent's
-#   finished work never reached the user (completion announcements land in
-#   the OpenClaw session; only an ACTIVE chat turn can post to Google Chat).
-#   Product decision (the CIO): the capability is wanted — the failure was the
-#   USAGE pattern (main agent ended its turn while children ran). psd-rules
-#   Rule 15 now enforces hold-your-turn: spawn freely, but keep the turn
-#   open until every subagent reports, then reply. Long waits compose with
-#   the async-job promotion (#1147), which keeps the session delivering past
-#   the 14-min router ceiling. If silent-completion recurs DESPITE Rule 15,
-#   the deny list entries were "sessions_spawn", "subagents" (ids per
-#   OpenClaw docs/gateway/config-tools.md group:sessions).
+#   Subagents (sessions_spawn, sessions_yield, subagents) are DENIED. psd-rules
+#   Rule 15 has the history: children lost their session write lease and died,
+#   so people were promised results that never came. Before 2026-12-22 the deny
+#   list named only "sessions" and "agents", which are different tools, so the
+#   model could still spawn despite the rule.
 #
 #   tools.codeMode.timeoutMs=60000 — code-mode (tool_search_code) VM
 #   execution ceiling, raised from the 10s default to the documented max
