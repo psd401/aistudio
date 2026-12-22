@@ -3070,6 +3070,14 @@ class TestDetailOf(unittest.TestCase):
 class TestStructuralMarks(unittest.TestCase):
     """Only closed-vocabulary discriminators, from either detail key."""
 
+    def test_free_text_in_a_mark_field_is_not_echoed(self):
+        marks = json.loads(
+            harness_adapter._structural_marks(
+                {"stream": "item", "data": {"status": "Sam Example", "kind": "to do"}}
+            )
+        )
+        self.assertEqual(marks, {"stream": "item"})
+
     def test_action_is_captured_from_a_task_frame(self):
         marks = json.loads(
             harness_adapter._structural_marks({"task": {"action": "started"}})

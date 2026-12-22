@@ -376,6 +376,9 @@ _STRUCTURAL_MARK_FIELDS = (
 )
 
 
+_MARK_TOKEN = re.compile(r"[a-z][A-Za-z0-9_.:-]{0,31}")
+
+
 def _structural_marks(payload: object) -> str:
     """Echo only closed-vocabulary discriminators, and only short ones."""
     if not isinstance(payload, dict):
@@ -389,9 +392,9 @@ def _structural_marks(payload: object) -> str:
             continue
         for field in _STRUCTURAL_MARK_FIELDS:
             candidate = source.get(field)
-            # Bounded: a discriminator is a short token. Anything longer is
-            # not one, and is not worth risking.
-            if isinstance(candidate, str) and 0 < len(candidate) <= 32:
+            # A discriminator is a short lower-case token. Anything else could
+            # be free text, such as a name.
+            if isinstance(candidate, str) and _MARK_TOKEN.fullmatch(candidate):
                 marks.setdefault(field, candidate)
     return json.dumps(marks)[:300]
 
