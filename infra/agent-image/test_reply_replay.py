@@ -107,7 +107,7 @@ def uses_tool(name="exec"):
 def thinks(text):
     """A `thinking` delta — reasoning, dropped from the reply but real activity.
 
-    Shape from the live dev runtime (openclaw_event_sample stream=thinking,
+    Shape from the live dev runtime (then logged as openclaw_event_sample stream=thinking,
     2026-08-16). 22 of these sat between the assistant fragments of the fused
     Artondale turn.
     """
