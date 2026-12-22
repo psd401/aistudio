@@ -99,7 +99,7 @@ export async function updateAgentWish(input: {
     const parsed = updateSchema.safeParse(input)
     if (!parsed.success) {
       throw ErrorFactories.validationFailed([
-        { field: "wish", message: "Invalid status or notes" },
+        { field: "status or notes", message: "Invalid value" },
       ])
     }
     const { id, status, adminNotes } = parsed.data

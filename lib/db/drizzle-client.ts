@@ -25,6 +25,7 @@ import {
   resetCircuitBreaker,
 } from "./rds-error-handler";
 import { resolvePoolDeadlineMs, withPoolDeadline } from "./pool-guard";
+import { withRedactedErrors } from "./redact-query-values";
 import { createLogger, generateRequestId, startTimer } from "@/lib/logger";
 import * as schema from "./schema";
 
@@ -565,7 +566,7 @@ export async function executeQuery<T>(
   try {
     const result = await executeWithRetry(
       () =>
-        withPoolDeadline(queryFn(db), {
+        withPoolDeadline(withRedactedErrors(queryFn(db)), {
           deadlineMs,
           context,
           onWedged: rebuildWedgedPool,
@@ -751,7 +752,7 @@ export async function executeTransaction<T>(
             ? db.transaction(transactionFn, txOptions)
             : db.transaction(transactionFn);
 
-        return withPoolDeadline(work, {
+        return withPoolDeadline(withRedactedErrors(work), {
           deadlineMs,
           context: `tx_${context}`,
           onWedged: rebuildWedgedPool,
