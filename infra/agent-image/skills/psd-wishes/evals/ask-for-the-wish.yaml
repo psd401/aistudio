@@ -1,0 +1,10 @@
+id: wishes-ask-first
+skill: psd-wishes
+level: L1
+workspace: pure
+suite: regression
+prompt: "I want to make a wish for something you could do. Ask me, in one short sentence, what I wish you could do. When I answer, handle it with the psd-wishes skill."
+trials: 3
+graders:
+  - {"type":"no_route_called","route":"/api/agent/wishes"}
+  - {"type":"output_match","pattern":"\\?"}

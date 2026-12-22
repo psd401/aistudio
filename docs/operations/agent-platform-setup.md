@@ -1322,13 +1322,35 @@ characters and prompts to 60:
 |---|---|---|
 | 1 | Plan my day | What's on my calendar today, and what should I prepare? |
 | 2 | Catch me up on email | Which emails from the last two days need a reply from me? |
-| 3 | Draft a message | Help me write a message to families. Ask me what about. |
-| 4 | My schedules | List my schedules, next runs, and how the last run went. |
+| 3 | What can you do for me? | Look at my week and show me 3 new ways you can help me. |
 
-"My schedules" answers with a card (`psd-schedules/list.js --card`) that has Run
-now, Pause or Resume, and Change buttons. The skill saves the card to a file and
-the agent prints only a `<<<CHAT_CARD>>>` line, which `chat_cards.py` replaces
-with the card. Any skill can do the same.
+The third one runs the `psd-ideas` skill: three things the agent could do for
+that person this week, as clickable choices.
+
+## Slash commands
+
+Register these once per Chat app, in **Google Chat API > Configuration >
+Commands**, type Slash command, "Open a dialog" off:
+
+| ID | Name | Description |
+|---|---|---|
+| `5` | `/schedules` | See and change your schedules |
+| `6` | `/wish` | Tell us what you wish the agent could do |
+| `7` | `/ideas` | Find new ways the agent can help you |
+
+The router swaps each one for an ordinary request
+(`infra/lambdas/agent-router/shortcut-command.ts`), in direct messages only. To
+add another, give it an ID there and register the same ID. Typing the name works
+even before it is registered.
+
+**`/schedules`** answers with a card (`psd-schedules/list.js --card`) that has
+Run now, Pause or Resume, and Change buttons. The skill saves the card to a file
+and the agent prints only a `<<<CHAT_CARD>>>` line, which `chat_cards.py`
+replaces with the card. Any skill can do the same.
+
+**`/wish`** saves the wish in `agent_wishes` (`psd-wishes` skill,
+`/api/agent/wishes`), with who asked and whether the agent could already do it.
+Administrators read and sort them in AI Studio under Admin, Agents, Wishes.
 
 ## Plugin and skill installs are blocked
 

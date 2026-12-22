@@ -254,7 +254,7 @@ class BrokerRouteParityTests(unittest.TestCase):
             "ALLOWED_AGENT_BROKER_ROUTES",
         )
 
-        self.assertEqual(len(javascript_routes), 16)
+        self.assertEqual(len(javascript_routes), 17)
         self.assertEqual(proxy_routes, javascript_routes)
         self.assertEqual(
             broker_stub.ALLOWED_AGENT_BROKER_ROUTES,
@@ -755,7 +755,7 @@ class BrokerStubHttpTests(unittest.TestCase):
             self.assertEqual(response, {"fixture": route})
 
         captures = self.stub.captures()
-        self.assertEqual(len(captures), 16)
+        self.assertEqual(len(captures), 17)
         self.assertEqual(
             {capture["route"] for capture in captures},
             broker_stub.ALLOWED_AGENT_BROKER_ROUTES,

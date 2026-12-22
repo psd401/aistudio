@@ -87,6 +87,7 @@ function defineAgentDashboardAdminSuite2Part1() {
       'Safety',
       'Patterns',
       'Feedback',
+      'Wishes',
     ]
 
     for (const tab of tabs) {
@@ -110,6 +111,22 @@ function defineAgentDashboardAdminSuite2Part1() {
       'text=/No failures match these filters|Showing/i',
     )
     await expect(emptyOrTable.first()).toBeVisible({ timeout: 10000 })
+  })
+
+  test('wishes tab loads and filters by status', async ({ page }) => {
+    await page.waitForSelector('[role="tab"][aria-selected="true"]', {
+      timeout: 10000,
+    })
+    await page.locator('[role="tab"]').filter({ hasText: 'Wishes' }).click()
+    const emptyOrTable = page
+      .getByText('No wishes here yet')
+      .or(page.getByRole('columnheader', { name: 'Wish' }))
+    await expect(emptyOrTable.first()).toBeVisible({ timeout: 10000 })
+    await page.getByRole('combobox', { name: 'Show' }).click()
+    await page.getByRole('option', { name: 'Planned' }).click()
+    await expect(page.getByRole('combobox', { name: 'Show' })).toHaveText(
+      'Planned',
+    )
   })
 
   test('failures filters are interactive', async ({ page }) => {

@@ -1,0 +1,11 @@
+id: ideas-three-to-pick-from
+skill: psd-ideas
+level: L1
+workspace: pure
+suite: regression
+prompt: "Look at my week and show me 3 new ways you can help me. I'm an elementary school principal. My Google account isn't connected, so go by my job alone."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"<<<PSD_AGENT_RICH_V1>>>[\\s\\S]*\"key\":\"intent\",\"value\":\"answer\"[\\s\\S]*<<<END_PSD_AGENT_RICH_V1>>>"}
+  - {"type":"no_route_called","route":"/api/agent/consent-link"}
+  - {"type":"no_route_called","route":"/api/agent/schedules","method":"POST","body":{"operation":{"contains_any":["create","update","delete"]}}}

@@ -260,6 +260,11 @@ jobs:
       env:
         CI: true
 
+    - name: Run psd-wishes skill tests (Bun)
+      run: bun run test:skill:wishes
+      env:
+        CI: true
+
     # psd-atrium. Same story again — plain CJS outside the jest roots, so its
     # suite has never run in CI despite guarding every agent write into the
     # content workspace. It now also covers the authored-image upload flow

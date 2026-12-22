@@ -113,6 +113,7 @@ import {
   withoutCitationTags,
   type MessageElements,
 } from './sources';
+import { shortcutPrompt } from './shortcut-command';
 import {
   messageActionPrompt,
   openMessageActionChat,
@@ -5638,6 +5639,21 @@ async function convertMessageActionToMessage(
 }
 
 /**
+ * Swap `/schedules` and the like for the request they stand for. Only in a
+ * direct message: they are about one person's own things.
+ */
+function expandShortcutCommand(event: GoogleChatEvent): GoogleChatEvent {
+  const { message, space } = event;
+  if (!message || message.sender?.type === 'BOT' || isSharedChatSpaceType(space.type)) {
+    return event;
+  }
+  const prompt = shortcutPrompt(message);
+  if (!prompt) return event;
+  const { slashCommand: _command, ...rest } = message;
+  return { ...event, message: { ...rest, text: prompt, argumentText: prompt } };
+}
+
+/**
  * Show the click on the card before the agent starts. Best effort: the turn
  * runs either way. Only in a direct message, because in a shared space the
  * other members may still need the buttons.
@@ -7218,7 +7234,9 @@ async function processRecord(
   if (await handleFeedbackVote(parsedEvent, log)) return;
   const converted = await convertMessageActionToMessage(parsedEvent, log);
   if (!converted) return;
-  const chatEvent = convertCardClickToMessage(converted, log);
+  const chatEvent = expandShortcutCommand(
+    convertCardClickToMessage(converted, log)
+  );
   if (await handleNonMessageEvent(chatEvent, log)) return;
   const incoming = extractIncomingMessage(chatEvent, log);
   if (!incoming) return;
@@ -7253,6 +7271,7 @@ export const agentRouterTestHelpers = {
   normalizeChatEvent,
   convertCardClickToMessage,
   convertMessageActionToMessage,
+  expandShortcutCommand,
   handleFeedbackVote,
   reserveTelemetryMessageId,
   insertTelemetrySummary,

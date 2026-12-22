@@ -164,6 +164,7 @@ export * from "./tables/agent-pattern-scan-runs";
 export * from "./tables/agent-health-scan-runs";
 export * from "./tables/agent-message-content";
 export * from "./tables/agent-tool-invocations";
+export * from "./tables/agent-wishes";
 
 // ============================================
 // Agent Skills Platform (#910)

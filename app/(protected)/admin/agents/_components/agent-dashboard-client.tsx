@@ -30,6 +30,7 @@ import { AgentWorkspaceTable } from "./agent-workspace-table"
 import { AgentFailuresClient } from "./agent-failures-client"
 import { AgentTriageTable } from "./agent-triage-table"
 import { AgentConversationsTab } from "./agent-conversations"
+import { AgentWishesClient } from "./agent-wishes-client"
 
 import {
   getAgentTelemetryStats,
@@ -88,6 +89,7 @@ type DashboardTab =
   | "failures"
   | "triage"
   | "conversations"
+  | "wishes"
 
 /**
  * Map telemetry date range to Cost Explorer range.
@@ -264,7 +266,7 @@ function buildLoaders(
         ctx.showError("triage", r.message)
       }
     },
-    // Skills, credentials, workspace, failures, and conversations tabs are
+    // Skills, credentials, workspace, failures, conversations and wishes are
     // self-contained — their client components handle their own loading.
     skills: async () => {},
     skillReview: async () => {},
@@ -272,6 +274,7 @@ function buildLoaders(
     workspace: async () => {},
     failures: async () => {},
     conversations: async () => {},
+    wishes: async () => {},
   }
 }
 
@@ -384,6 +387,7 @@ function DashboardTabs({
         <TabsTrigger value="safety">Safety</TabsTrigger>
         <TabsTrigger value="patterns">Patterns</TabsTrigger>
         <TabsTrigger value="feedback">Feedback</TabsTrigger>
+        <TabsTrigger value="wishes">Wishes</TabsTrigger>
         <TabsTrigger value="skills">Skills</TabsTrigger>
         <TabsTrigger value="skillReview">Skill Review</TabsTrigger>
         <TabsTrigger value="credentials">Credentials</TabsTrigger>
@@ -458,6 +462,10 @@ function DashboardTabs({
 
       <TabsContent value="triage" className="mt-4">
         <AgentTriageTable data={triageList} loading={tabLoading} />
+      </TabsContent>
+
+      <TabsContent value="wishes" className="mt-4">
+        <AgentWishesClient />
       </TabsContent>
 
       <TabsContent value="conversations" className="mt-4">
