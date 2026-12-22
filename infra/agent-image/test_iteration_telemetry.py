@@ -264,7 +264,7 @@ class SilentScheduledTurnWiringTests(unittest.TestCase):
         self.assertIn(
             'allow_silent = payload.get("source") == "scheduled"', self.source,
         )
-        self.assertIn("deadline_s, allow_silent=allow_silent,", self.source)
+        self.assertIn('process_options: dict = {"allow_silent": allow_silent}', self.source)
 
     def test_silent_reaches_the_metadata(self):
         self.assertIn(

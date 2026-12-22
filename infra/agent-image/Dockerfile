@@ -577,6 +577,7 @@ ENV OPENCLAW_SKIP_CRON=1
 # Application Python lives in /app. The bundle covers:
 #   harness_adapter.py      — OpenClaw WebSocket bridge with empty-turn rescue
 #   agent_failures.py       — RDS Data API failure logger
+#   turn_control.py         — progress and Stop for the running turn
 #   agentcore_wrapper.py    — AgentCore HTTP entrypoint
 #   openclaw_agent_db_migrate.mjs — pinned-host SQLite schema migrator
 #   openclaw_runtime_patch.mjs — fail-closed backports for the pinned host

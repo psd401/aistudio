@@ -1,0 +1,268 @@
+"""Progress and Stop for a running turn (turn_control.py and its two users)."""
+
+import asyncio
+import json
+import os
+import sys
+import time
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import agentcore_wrapper  # noqa: E402
+import harness_adapter  # noqa: E402
+from harness_adapter import OpenClawAdapter  # noqa: E402
+from test_reply_replay import (  # noqa: E402
+    FakeGateway,
+    _FakeTimeout,
+    aborts,
+    agent_event,
+    says,
+    uses_tool,
+)
+from turn_control import (  # noqa: E402
+    ActiveTurns,
+    StoppedConversations,
+    TurnControl,
+    progress_event,
+)
+
+ZERO_USAGE = {
+    "model_calls": 0, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0,
+}
+
+
+class RunningGateway(FakeGateway):
+    """A run that keeps going until chat.abort, like a long tool call."""
+
+    def __init__(self, agent_events, on_abort=None):
+        super().__init__(agent_events)
+        self._on_abort = on_abort if on_abort is not None else [aborts()]
+
+    def send(self, raw):
+        message = json.loads(raw)
+        if message.get("method") == "chat.send":
+            self.sent.append(message)
+            self._reply(message["id"], {"status": "started"})
+            for event in self._agent_events:
+                self._outbox.append(json.dumps(event))
+            return
+        super().send(raw)
+        if message.get("method") == "chat.abort":
+            for event in self._on_abort:
+                self._outbox.append(json.dumps(event))
+
+    @property
+    def methods(self):
+        return [message.get("method") for message in self.sent]
+
+
+def run_turn(gateway, control=None):
+    adapter = OpenClawAdapter()
+    adapter._ready = True
+    websocket = mock.Mock()
+    websocket.create_connection.return_value = gateway
+    websocket.WebSocketTimeoutException = _FakeTimeout
+    with mock.patch.dict(sys.modules, {"websocket": websocket}), mock.patch.object(
+        OpenClawAdapter, "_read_turn_usage", return_value=ZERO_USAGE
+    ), mock.patch.object(harness_adapter, "record_failure") as failure, mock.patch.object(
+        harness_adapter, "STOP_GRACE_S", 0.2
+    ):
+        result = adapter.process("do the thing", "session-1", control=control)
+    return result, failure, adapter
+
+
+class ProgressEventTest(unittest.TestCase):
+    def test_names_the_skill_and_never_the_arguments(self):
+        event = progress_event(
+            "exec",
+            "node /opt/psd-skills/psd-workspace/run.js --to parent@example.com",
+        )
+        self.assertEqual(
+            event, {"type": "progress", "tool": "exec", "skill": "psd-workspace"}
+        )
+
+    def test_structured_arguments_are_searched_too(self):
+        event = progress_event("read", {"path": "/opt/psd-skills/chat-card/SKILL.md"})
+        self.assertEqual(event["skill"], "chat-card")
+
+    def test_a_name_that_could_carry_content_is_dropped(self):
+        for name in (None, "", "read the file for Pat", "x" * 65, "a\nb"):
+            self.assertIsNone(progress_event(name, None))
+
+    def test_a_broken_listener_cannot_fail_the_turn(self):
+        def explode(_event):
+            raise RuntimeError("loop closed")
+
+        TurnControl(explode).tool_started("exec", None)
+
+
+class ActiveTurnsTest(unittest.TestCase):
+    def test_only_the_named_running_turn_is_stopped(self):
+        turns = ActiveTurns()
+        first, second = TurnControl(), TurnControl()
+        turns.register("one", first)
+        turns.register("two", second)
+        self.assertTrue(turns.stop("one"))
+        self.assertTrue(first.stop_requested)
+        self.assertFalse(second.stop_requested)
+        turns.release("one")
+        for unknown in ("one", "missing", None, 7):
+            self.assertFalse(turns.stop(unknown))
+
+    def test_a_stop_is_mentioned_once_and_memory_is_bounded(self):
+        stopped = StoppedConversations(limit=2)
+        for conversation in ("a", "b", "c"):
+            stopped.add(conversation)
+        self.assertFalse(stopped.pop("a"))
+        self.assertTrue(stopped.pop("c"))
+        self.assertFalse(stopped.pop("c"))
+
+
+class StopTheRunTest(unittest.TestCase):
+    def test_stop_aborts_the_run_and_is_not_a_failure(self):
+        control = TurnControl(lambda _event: control.request_stop())
+        gateway = RunningGateway([says("Let me look."), *uses_tool("exec")])
+        result, failure, _ = run_turn(gateway, control)
+        self.assertTrue(result.stopped)
+        self.assertFalse(result.failed)
+        failure.assert_not_called()
+        self.assertEqual(gateway.methods.count("chat.abort"), 1)
+        self.assertEqual(gateway.methods.count("chat.send"), 1)
+        self.assertIn("Stopped.", result.text)
+        self.assertIn("exec", result.text)
+        self.assertNotIn("Let me look", result.text)
+
+    def test_text_already_written_is_kept(self):
+        control = TurnControl()
+        gateway = RunningGateway([says("Here is the first half")])
+        original = gateway.recv
+
+        def recv():
+            if not gateway._outbox:
+                control.request_stop()
+            return original()
+
+        gateway.recv = recv
+        result, _, _ = run_turn(gateway, control)
+        self.assertEqual(result.text, "Here is the first half\n\nStopped.")
+
+    def test_a_gateway_that_never_confirms_does_not_hold_the_turn(self):
+        control = TurnControl(lambda _event: control.request_stop())
+        gateway = RunningGateway(uses_tool("exec"), on_abort=[agent_event("tick", {})])
+        started = time.monotonic()
+        result, failure, _ = run_turn(gateway, control)
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertTrue(result.stopped)
+        failure.assert_not_called()
+
+    def test_an_abort_reported_as_an_error_is_still_a_stop(self):
+        control = TurnControl(lambda _event: control.request_stop())
+        error = {
+            "type": "event", "event": "chat",
+            "payload": {"state": "error", "errorMessage": "This operation was aborted"},
+        }
+        result, failure, _ = run_turn(
+            RunningGateway(uses_tool("exec"), on_abort=[error]), control
+        )
+        self.assertTrue(result.stopped)
+        failure.assert_not_called()
+
+    def test_an_answer_that_finished_first_is_delivered(self):
+        control = TurnControl(lambda _event: control.request_stop())
+        result, _, _ = run_turn(
+            FakeGateway([*uses_tool("exec"), says("All done.")]), control
+        )
+        self.assertEqual(result.text, "All done.")
+        self.assertFalse(result.stopped)
+
+    def test_a_stop_before_the_send_starts_nothing(self):
+        control = TurnControl()
+        control.request_stop()
+        gateway = RunningGateway([])
+        result, _, _ = run_turn(gateway, control)
+        self.assertTrue(result.stopped)
+        self.assertEqual(gateway.sent, [])
+
+    def test_a_stop_does_not_leak_into_the_next_turn(self):
+        control = TurnControl()
+        control.request_stop()
+        _, _, adapter = run_turn(RunningGateway([]), control)
+        with mock.patch.object(
+            adapter, "_process_once",
+            side_effect=lambda *_a, **_k: harness_adapter.TurnResult(
+                text=str(adapter._turn_control)
+            ),
+        ):
+            self.assertEqual(adapter.process("next", "session-1").text, "None")
+
+
+class WrapperTest(unittest.TestCase):
+    def test_stop_is_answered_while_the_turn_holds_the_lock(self):
+        async def scenario():
+            control = TurnControl()
+            running, release = asyncio.Event(), asyncio.Event()
+
+            async def invocation(_payload, _context):
+                running.set()
+                await release.wait()
+                yield {"result": "done"}
+
+            wrapped = agentcore_wrapper._serialize_invocations(invocation)
+
+            async def turn():
+                return [event async for event in wrapped({"prompt": "hi"}, None)]
+
+            with mock.patch.object(
+                agentcore_wrapper, "_invocation_lock", asyncio.Lock()
+            ), mock.patch.object(
+                agentcore_wrapper, "_finalize_invocation_authority",
+                mock.AsyncMock(return_value=True),
+            ) as finalize:
+                agentcore_wrapper._active_turns.register("turn-1", control)
+                task = asyncio.ensure_future(turn())
+                await running.wait()
+                events = [
+                    event async for event in wrapped(
+                        {"control": "stop", "turn_id": "turn-1"}, None
+                    )
+                ]
+                finalize.assert_not_awaited()
+                release.set()
+                await task
+                agentcore_wrapper._active_turns.release("turn-1")
+            return events, control
+
+        events, control = asyncio.run(scenario())
+        self.assertEqual(
+            events, [{"result": "", "metadata": {"stop_accepted": True}}]
+        )
+        self.assertTrue(control.stop_requested)
+
+    def test_progress_is_relayed_and_quiet_spells_get_a_heartbeat(self):
+        async def scenario():
+            turn = asyncio.get_running_loop().create_future()
+            queue = asyncio.Queue()
+            queue.put_nowait({"type": "progress", "tool": "exec"})
+            seen = []
+            async for event in agentcore_wrapper._relay_turn_events(
+                turn, queue, time.time(), quiet_seconds=0.02
+            ):
+                seen.append(event["type"])
+                if seen[-1] == "heartbeat":
+                    turn.set_result("reply")
+            return seen
+
+        self.assertEqual(asyncio.run(scenario()), ["progress", "heartbeat"])
+
+    def test_a_stopped_turn_is_not_reported_as_broken_usage(self):
+        self.assertFalse(
+            agentcore_wrapper.usage_capture_looks_broken(
+                {"stopped": True, "model_call_count": 1}
+            )
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

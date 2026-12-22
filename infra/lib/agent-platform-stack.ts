@@ -3454,6 +3454,9 @@ export class AgentPlatformStack extends cdk.Stack {
         MESSAGE_DEDUP_TABLE: resources.messageDedupTable.tableName,
         ROUTER_QUEUE_URL: resources.routerQueue.queueUrl,
         SESSION_LOCKS_TABLE: resources.sessionLocksTable.tableName,
+        // Live message with a Stop button while a turn runs. Dev only until it
+        // has been used there; add an environment here to turn it on.
+        CHAT_LIVE_PROGRESS: String(environment === 'dev'),
         // Read-only here: the router resolves a reply in a scheduled post's
         // thread to that run's conversation (#1891). Cron owns the writes.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,

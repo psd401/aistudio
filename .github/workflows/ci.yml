@@ -116,6 +116,7 @@ jobs:
           infra/agent-image/test_harness_adapter.py \
           infra/agent-image/test_reply_replay.py \
           infra/agent-image/test_agentcore_wrapper.py \
+          infra/agent-image/test_turn_control.py \
           infra/agent-image/test_iteration_telemetry.py \
           infra/agent-image/test_mantle_proxy.py \
           infra/agent-image/test_mantle_proxy_logging.py \
