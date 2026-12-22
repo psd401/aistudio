@@ -3070,28 +3070,30 @@ class TestDetailOf(unittest.TestCase):
 class TestStructuralMarks(unittest.TestCase):
     """Only closed-vocabulary discriminators, from either detail key."""
 
-    def test_free_text_in_a_mark_field_is_not_echoed(self):
+    def test_unknown_values_are_not_echoed(self):
         marks = json.loads(
             harness_adapter._structural_marks(
-                {"stream": "item", "data": {"status": "Sam Example", "kind": "to do"}}
+                {"stream": "sexample", "data": {"status": "Sam Example", "kind": "tool"}}
             )
         )
-        self.assertEqual(marks, {"stream": "item"})
+        self.assertEqual(marks, {"stream": "other", "status": "other", "kind": "tool"})
 
-    def test_action_is_captured_from_a_task_frame(self):
-        marks = json.loads(
-            harness_adapter._structural_marks({"task": {"action": "started"}})
+    def test_action_has_no_known_vocabulary_so_is_not_echoed(self):
+        self.assertEqual(
+            harness_adapter._structural_marks({"task": {"action": "sexample"}}), "{}"
         )
-        self.assertEqual(marks["action"], "started")
+
+    def test_unknown_stream_is_not_echoed_in_the_event_line(self):
+        self.assertEqual(harness_adapter._known_mark("stream", "sexample"), "other")
+        self.assertEqual(harness_adapter._known_mark("stream", "item"), "item")
 
     def test_task_source_is_scanned_alongside_data(self):
         marks = json.loads(
             harness_adapter._structural_marks(
-                {"data": {"stream": "item"}, "task": {"action": "completed"}}
+                {"data": {"stream": "item"}, "task": {"status": "done"}}
             )
         )
-        self.assertEqual(marks["stream"], "item")
-        self.assertEqual(marks["action"], "completed")
+        self.assertEqual(marks, {"stream": "item", "status": "done"})
 
     def test_top_level_wins_over_nested(self):
         marks = json.loads(
@@ -3101,25 +3103,19 @@ class TestStructuralMarks(unittest.TestCase):
         )
         self.assertEqual(marks["status"], "ok")
 
-    def test_long_values_are_not_discriminators(self):
-        marks = json.loads(
-            harness_adapter._structural_marks({"task": {"action": "x" * 33}})
-        )
-        self.assertNotIn("action", marks)
-
     def test_non_string_values_are_skipped(self):
-        marks = json.loads(
-            harness_adapter._structural_marks({"task": {"action": {"nested": 1}}})
+        self.assertEqual(
+            harness_adapter._structural_marks({"task": {"status": {"nested": 1}}}),
+            "{}",
         )
-        self.assertNotIn("action", marks)
 
     def test_user_content_fields_are_never_echoed(self):
         marks = json.loads(
             harness_adapter._structural_marks(
-                {"task": {"action": "started", "title": "/secret/salaries.xlsx"}}
+                {"task": {"status": "done", "title": "/secret/salaries.xlsx"}}
             )
         )
-        self.assertEqual(marks, {"action": "started"})
+        self.assertEqual(marks, {"status": "done"})
 
     def test_non_dict_payload_returns_empty_marks(self):
         self.assertEqual(harness_adapter._structural_marks(None), "{}")

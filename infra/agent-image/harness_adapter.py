@@ -346,41 +346,39 @@ def _detail_of(payload: object) -> object:
     return payload.get("task")
 
 
-# The only fields echoed by value. Each is a closed-vocabulary discriminator
-# the adapter already branches on, so none of them carries user content.
-_STRUCTURAL_MARK_FIELDS = (
-    "stream",
-    "phase",
-    "kind",
-    "status",
-    "state",
-    # `event:task` frames are shaped {"action": str, "task": dict}. This note
-    # used to say they carry no runId and that neither the run fence nor the
-    # boundary logic could see them. BOTH claims are now false: the id is
-    # nested at payload.task.runId (which is why it read as absent), the task
-    # branch fences on it, and task frames end an assistant segment.
-    #
-    # The correlation this note recorded held up. A Docs turn with 43 of them
-    # fused twice ("ownership.Now", "Alex.Done") while a calendar turn with
-    # none stayed clean; on 2026-08-16 a quartile turn fused four fragments
-    # into 515 chars with `thinking` and task frames between them.
-    #
-    # It also warned that treating all 43 as boundaries would trade fusion for
-    # truncated answers. That was the right worry and it is handled, but not by
-    # inspecting `action`: segment splitting and answer suppression are now two
-    # flags (assistant_boundary_pending, tool_activity_since_text), so a task
-    # frame can end a segment without condemning a finished answer as
-    # scratchpad. `action` stays sampled — it is still the vocabulary a future
-    # reader needs.
-    "action",
-)
+# The only values echoed in event diagnostics: the ones this adapter branches
+# on. Any other value could be free text such as a name, so it is logged as
+# "other". A field without a known vocabulary (`action` on `event:task` frames)
+# is not listed; `_shape_of` still records its name and type.
+_KNOWN_MARKS = {
+    "stream": frozenset(
+        {
+            "assistant",
+            "command_output",
+            "item",
+            "lifecycle",
+            "thinking",
+            "tool_call",
+            "tool_result",
+        }
+    ),
+    "phase": frozenset({"start", "update", "end", "error", "finishing"}),
+    "kind": frozenset(
+        {"tool", "command", "command_output", "patch", "search", "api"}
+    ),
+    "status": frozenset(
+        {"started", "accepted", "final", "done", "ok", "error", "failed"}
+    ),
+    "state": frozenset({"delta", "final", "error", "aborted"}),
+}
 
 
-_MARK_TOKEN = re.compile(r"[a-z][A-Za-z0-9_.:-]{0,31}")
+def _known_mark(field: str, value: str) -> str:
+    return value if value in _KNOWN_MARKS[field] else "other"
 
 
 def _structural_marks(payload: object) -> str:
-    """Echo only closed-vocabulary discriminators, and only short ones."""
+    """Echo known discriminator values; anything else becomes "other"."""
     if not isinstance(payload, dict):
         return "{}"
     marks: dict = {}
@@ -390,12 +388,10 @@ def _structural_marks(payload: object) -> str:
     for source in (payload, payload.get("data"), payload.get("task")):
         if not isinstance(source, dict):
             continue
-        for field in _STRUCTURAL_MARK_FIELDS:
+        for field in _KNOWN_MARKS:
             candidate = source.get(field)
-            # A discriminator is a short lower-case token. Anything else could
-            # be free text, such as a name.
-            if isinstance(candidate, str) and _MARK_TOKEN.fullmatch(candidate):
-                marks.setdefault(field, candidate)
+            if isinstance(candidate, str):
+                marks.setdefault(field, _known_mark(field, candidate))
     return json.dumps(marks)[:300]
 
 
@@ -2790,7 +2786,7 @@ class OpenClawAdapter(HarnessAdapter):
                                 event_counts[_diag_key] = 1
                                 logger.info(
                                     "openclaw_event_shape stream=%s data=%s marks=%s",
-                                    _stream_val,
+                                    _known_mark("stream", _stream_val),
                                     _shape_of(_detail_of(msg.get("payload"))),
                                     _structural_marks(msg.get("payload")),
                                 )
