@@ -137,6 +137,17 @@ HYPERFRAMES_RELAY_TIMEOUT_SECONDS = (
 # the relay ceiling; workspace flushing retains its separate 120-second budget
 # in agentcore_wrapper.py.
 FINALIZATION_DRAIN_TIMEOUT_SECONDS = HYPERFRAMES_RELAY_TIMEOUT_SECONDS + 5
+# A container-image function that nobody has used for weeks goes inactive. The
+# first call wakes it, and every call is refused until it is ready. A refused
+# call never started, so it is safe to repeat. The wait comes out of the read
+# budget, so the relay timeout above still holds.
+LAMBDA_WAKE_TIMEOUT_SECONDS = 120
+LAMBDA_WAKE_RETRY_SECONDS = 5
+LAMBDA_WAKING_ERRORS = frozenset({
+    "CodeArtifactUserPendingException",
+    "ENINotReadyException",
+    "ResourceNotReadyException",
+})
 # agent-media (#1738). Same relay shape as HyperFrames — one fixed function, no
 # caller-selected target — with its own caps because the payloads differ: an
 # HTML page in, or a workspace-relative media path in and a bounded result out.
@@ -396,10 +407,8 @@ def _invoke_agent_media(payload: dict) -> dict:
     function_name = os.environ.get("AGENT_MEDIA_FUNCTION", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", function_name):
         raise RuntimeError("Agent media function is not configured")
-    response = _new_lambda_client().invoke(
-        FunctionName=function_name,
-        InvocationType="RequestResponse",
-        Payload=_serialize_agent_media_payload(payload),
+    response = _invoke_when_awake(
+        function_name, _serialize_agent_media_payload(payload)
     )
     stream = response.get("Payload")
     if stream is None:
@@ -522,7 +531,7 @@ def _validate_hyperframes_payload(payload: object) -> dict:
     return payload
 
 
-def _new_lambda_client():
+def _new_lambda_client(waited_seconds: float = 0):
     import boto3
     from botocore.config import Config
 
@@ -531,13 +540,38 @@ def _new_lambda_client():
         region_name=AWS_REGION,
         config=Config(
             connect_timeout=HYPERFRAMES_LAMBDA_CONNECT_TIMEOUT_SECONDS,
-            read_timeout=HYPERFRAMES_LAMBDA_READ_TIMEOUT_SECONDS,
+            read_timeout=HYPERFRAMES_LAMBDA_READ_TIMEOUT_SECONDS - waited_seconds,
             # Retrying a timed-out synchronous invoke can start the same costly
             # render twice. The caller can make an explicit retry after a
             # definitive failure; the transport itself stays single-attempt.
             retries={"total_max_attempts": 1, "mode": "standard"},
         ),
     )
+
+
+def _invoke_when_awake(function_name: str, body: bytes) -> dict:
+    """Invoke a fixed function once, waiting first if it is waking up."""
+    started = time.monotonic()
+    while True:
+        waited = time.monotonic() - started
+        try:
+            return _new_lambda_client(waited).invoke(
+                FunctionName=function_name,
+                InvocationType="RequestResponse",
+                Payload=body,
+            )
+        except Exception as error:
+            # botocore's ClientError carries `response`; a timeout does not.
+            details = getattr(error, "response", None) or {}
+            code = details.get("Error", {}).get("Code")
+            if (
+                code not in LAMBDA_WAKING_ERRORS
+                or waited >= LAMBDA_WAKE_TIMEOUT_SECONDS
+            ):
+                raise
+            log.info(j("lambda_waking", function=function_name, error=code,
+                       waited_seconds=round(waited)))
+        time.sleep(LAMBDA_WAKE_RETRY_SECONDS)
 
 
 def _serialize_hyperframes_payload(
@@ -575,10 +609,8 @@ def _invoke_hyperframes(payload: dict) -> dict:
     function_name = os.environ.get("HYPERFRAMES_RENDER_FUNCTION", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", function_name):
         raise RuntimeError("HyperFrames render function is not configured")
-    response = _new_lambda_client().invoke(
-        FunctionName=function_name,
-        InvocationType="RequestResponse",
-        Payload=_serialize_hyperframes_payload(payload),
+    response = _invoke_when_awake(
+        function_name, _serialize_hyperframes_payload(payload)
     )
     stream = response.get("Payload")
     if stream is None:

@@ -406,6 +406,58 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
             config=config_instance,
         )
 
+    def _invoke_media(self, *outcomes):
+        """Invoke agent-media against scripted outcomes, with a fake clock."""
+        clock = [0.0]
+        client = mock.Mock()
+        client.invoke.side_effect = outcomes
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        with mock.patch.dict(
+            mantle_proxy.os.environ, {"AGENT_MEDIA_FUNCTION": "psd-agent-media-dev"}
+        ), mock.patch.object(
+            mantle_proxy, "_new_lambda_client", return_value=client
+        ) as new_client, mock.patch.object(
+            mantle_proxy.time, "monotonic", side_effect=lambda: clock[0]
+        ), mock.patch.object(mantle_proxy.time, "sleep", side_effect=sleep):
+            try:
+                result = mantle_proxy._invoke_agent_media({"operation": "html-to-pdf"})
+            except Exception as error:  # noqa: BLE001
+                result = error
+        return result, new_client
+
+    @staticmethod
+    def _refused(code):
+        error = Exception(code)
+        error.response = {"Error": {"Code": code}}
+        return error
+
+    def test_waits_for_an_idle_function_to_wake_up(self):
+        waking = self._refused("CodeArtifactUserPendingException")
+        result, new_client = self._invoke_media(
+            waking, waking, {"Payload": _FakeAwsStream(b'{"status": "ok"}')}
+        )
+        self.assertEqual(result, {"status": "ok"})
+        # The time spent waiting comes out of the read budget.
+        self.assertEqual([c.args[0] for c in new_client.call_args_list], [0, 5, 10])
+
+    def test_gives_up_on_a_function_that_never_wakes(self):
+        waking = self._refused("CodeArtifactUserPendingException")
+        result, new_client = self._invoke_media(*[waking] * 100)
+        self.assertIs(result, waking)
+        self.assertEqual(
+            new_client.call_args_list[-1].args[0],
+            mantle_proxy.LAMBDA_WAKE_TIMEOUT_SECONDS,
+        )
+
+    def test_never_repeats_a_call_that_may_have_started(self):
+        for failure in (self._refused("ServiceException"), TimeoutError()):
+            result, new_client = self._invoke_media(failure)
+            self.assertIs(result, failure)
+            self.assertEqual(new_client.call_count, 1)
+
     def test_finalization_drain_outlives_the_longest_relay_request(self):
         self.assertGreater(
             HYPERFRAMES_RELAY_TIMEOUT_SECONDS,

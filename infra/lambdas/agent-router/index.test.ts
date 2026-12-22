@@ -1224,10 +1224,10 @@ describe("workspace turn durable deferral", () => {
 })
 
 describe("workspace turn retry backoff", () => {
-  test("uses deterministic exponential bands from persisted attempt state", () => {
+  test("retries within 10 seconds for the first minutes, then every minute", () => {
     const firstDeferredAt = 1_700_000_000
     const messageIdentity = "spaces/room/messages/backoff"
-    const delays = Array.from({ length: 7 }, (_, index) =>
+    const delays = Array.from({ length: 32 }, (_, index) =>
       workspaceRetryDelaySeconds(
         { firstDeferredAt, attempt: index + 1 },
         messageIdentity
@@ -1236,16 +1236,9 @@ describe("workspace turn retry backoff", () => {
 
     expect(delays[0]).toBeGreaterThanOrEqual(1)
     expect(delays[0]).toBeLessThanOrEqual(5)
-    expect(delays[1]).toBeGreaterThan(delays[0])
-    expect(delays[1]).toBeLessThanOrEqual(10)
-    expect(delays[2]).toBeGreaterThan(delays[1])
-    expect(delays[2]).toBeLessThanOrEqual(20)
-    expect(delays[3]).toBeGreaterThan(delays[2])
-    expect(delays[3]).toBeLessThanOrEqual(40)
-    expect(delays[4]).toBeGreaterThan(delays[3])
-    expect(delays[4]).toBeLessThanOrEqual(60)
-    expect(delays[5]).toBe(60)
-    expect(delays[6]).toBe(60)
+    expect(Math.min(...delays.slice(1, 30))).toBeGreaterThanOrEqual(6)
+    expect(Math.max(...delays.slice(1, 30))).toBeLessThanOrEqual(10)
+    expect(delays.slice(30)).toEqual([60, 60])
     expect(
       workspaceRetryDelaySeconds(
         { firstDeferredAt, attempt: 4 },

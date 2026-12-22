@@ -1857,6 +1857,15 @@ class TestSanitizeHeaderField(unittest.TestCase):
         self.assertEqual(_sanitize_header_field(123, 10), "")
 
 
+class TestProxyTurnModel(unittest.TestCase):
+    def test_a_model_from_an_earlier_turn_is_not_reported_again(self):
+        usage = {"ok": True, "model": "claude-opus-5-6"}
+        self.assertEqual(
+            agentcore_wrapper.proxy_turn_model(usage, 2), "claude-opus-5-6"
+        )
+        self.assertIsNone(agentcore_wrapper.proxy_turn_model(usage, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
 
