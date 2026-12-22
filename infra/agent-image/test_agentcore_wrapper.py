@@ -1865,6 +1865,11 @@ class TestProxyTurnModel(unittest.TestCase):
         )
         self.assertIsNone(agentcore_wrapper.proxy_turn_model(usage, 0))
 
+    def test_a_failed_read_names_no_model(self):
+        # A failed baseline or final read leaves the call count at 0.
+        failed = {"ok": False, "model": None}
+        self.assertIsNone(agentcore_wrapper.proxy_turn_model(failed, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

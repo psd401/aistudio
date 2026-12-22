@@ -18,6 +18,7 @@ import signal
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import uuid
@@ -973,13 +974,46 @@ class OpenClawAdapter(HarnessAdapter):
         "platform": "linux",
     }
 
+    _pending_questions_lock = threading.Lock()
+    # What one turn keeps while it runs. Several of a person's chats can run at
+    # once, each in process() on its own thread, so this is per thread.
+    _turn = threading.local()
+
+    @property
+    def _turn_control(self) -> Optional[TurnControl]:
+        """Set by process(); None when the caller cannot stop the turn."""
+        return getattr(self._turn, "control", None)
+
+    @_turn_control.setter
+    def _turn_control(self, value: Optional[TurnControl]) -> None:
+        self._turn.control = value
+
+    @property
+    def _session_title(self) -> Optional[Dict[str, str]]:
+        """The title the agent gave a chat that this turn started."""
+        return getattr(self._turn, "session_title", None)
+
+    @_session_title.setter
+    def _session_title(self, value: Optional[Dict[str, str]]) -> None:
+        self._turn.session_title = value
+
+    @property
+    def _chat_files(self) -> List[str]:
+        return getattr(self._turn, "chat_files", [])
+
+    @_chat_files.setter
+    def _chat_files(self, value: List[str]) -> None:
+        self._turn.chat_files = value
+
+    @property
+    def _reply_markdown(self) -> bool:
+        return getattr(self._turn, "reply_markdown", False)
+
+    @_reply_markdown.setter
+    def _reply_markdown(self, value: bool) -> None:
+        self._turn.reply_markdown = value
+
     def __init__(self) -> None:
-        # Set per turn by process(); None when the caller cannot stop it.
-        self._turn_control: Optional[TurnControl] = None
-        # The title the agent gave a chat that this turn started.
-        self._session_title: Optional[Dict[str, str]] = None
-        self._chat_files: List[str] = []
-        self._reply_markdown = False
         self._gateway_port: int = 3100
         self._process: Optional[subprocess.Popen] = None
         self._process_group_id: Optional[int] = None
@@ -1964,15 +1998,18 @@ class OpenClawAdapter(HarnessAdapter):
         a run id from, so without this the run fence would have nothing to
         compare against — see _process_once.
 
-        Access is unsynchronized: agentcore_wrapper serializes the whole
-        entrypoint behind `_invocation_lock` (grep that name — the definition
-        carries the other half of this note), so no two turns are ever inside
-        _process_once at once. That invariant lives in another file and is
-        enforced by nothing but these two comments; if the lock is narrowed or
-        the container ever runs multiple workers, this dict needs its own
-        synchronization. No test would catch it — the interleaving tests
-        interleave sequentially, which is all a single-threaded replay can do.
+        A person's chats can run at the same time (agentcore_wrapper's
+        `_turn_group`), so adding and evicting happen under a lock. The other
+        accesses are single dict operations on the turn's own session.
         """
+        with self._pending_questions_lock:
+            self._store_pending_question(
+                session_id, pending_id, questions, run_id
+            )
+
+    def _store_pending_question(
+        self, session_id, pending_id, questions, run_id
+    ):
         self._pending_questions.pop(session_id, None)
         self._pending_questions[session_id] = {
             "id": pending_id,

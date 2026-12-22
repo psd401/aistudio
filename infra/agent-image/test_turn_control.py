@@ -28,6 +28,7 @@ from turn_control import (  # noqa: E402
     progress_event,
     progress_label,
 )
+from turn_group import TurnGroup  # noqa: E402
 
 ZERO_USAGE = {
     "model_calls": 0, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0,
@@ -305,7 +306,7 @@ class ReplyFormatTest(unittest.TestCase):
 
 
 class WrapperTest(unittest.TestCase):
-    def test_stop_is_answered_while_the_turn_holds_the_lock(self):
+    def test_stop_is_answered_while_the_turn_runs(self):
         async def scenario():
             control = TurnControl()
             running, release = asyncio.Event(), asyncio.Event()
@@ -321,7 +322,7 @@ class WrapperTest(unittest.TestCase):
                 return [event async for event in wrapped({"prompt": "hi"}, None)]
 
             with mock.patch.object(
-                agentcore_wrapper, "_invocation_lock", asyncio.Lock()
+                agentcore_wrapper, "_turn_group", TurnGroup()
             ), mock.patch.object(
                 agentcore_wrapper, "_finalize_invocation_authority",
                 mock.AsyncMock(return_value=True),

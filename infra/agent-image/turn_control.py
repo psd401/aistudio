@@ -3,7 +3,7 @@
 The router mints an unguessable `turn_id`, sends it with the turn, and repeats
 it when the person presses Stop in Google Chat. That second request reaches the
 same microVM while the turn is still running, so it must not wait behind the
-invocation lock the turn holds (see `_serialize_invocations`).
+turns that are running (see `_serialize_invocations`).
 
 Progress carries a tool name and, when one is recognisable, a skill name. In a
 private conversation it also carries a label: the agent's own title for a

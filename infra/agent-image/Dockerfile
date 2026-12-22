@@ -571,6 +571,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   harness_adapter.py      — OpenClaw WebSocket bridge with empty-turn rescue
 #   agent_failures.py       — RDS Data API failure logger
 #   turn_control.py         — progress and Stop for the running turn
+#   turn_group.py           — which turns may run at the same time
 #   chat_cards.py           — cards a skill saved for the reply
 #   chat_files.py           — files the agent attaches to its reply
 #   chat_sources.py         — footnotes for what the agent looked up

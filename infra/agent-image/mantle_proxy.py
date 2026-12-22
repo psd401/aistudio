@@ -17,6 +17,8 @@ error bodies.
 """
 import asyncio
 import base64
+import contextlib
+import fcntl
 import hashlib
 import hmac
 import json
@@ -77,6 +79,7 @@ CANDIDATE_MANTLE_HOST_RE = re.compile(
 AUTHORITY_DIRECTORY = "/run/psd-agent-authority"
 INVOCATION_CONTEXT_PATH = f"{AUTHORITY_DIRECTORY}/invocation-context"
 REQUEST_PROOF_KEY_PATH = f"{AUTHORITY_DIRECTORY}/request-proof-key"
+AUTHORITY_LOCK_PATH = f"{AUTHORITY_DIRECTORY}/authority.lock"
 WORKSPACE_SYNC_TOKEN_PATH = f"{AUTHORITY_DIRECTORY}/workspace-sync-token"
 WORKSPACE_FLUSH_TOKEN_PATH = f"{AUTHORITY_DIRECTORY}/workspace-flush-token"
 INVOCATION_IDENTITY_ROUTE = "/api/agent/invocation-identity"
@@ -256,10 +259,18 @@ def _candidate_mantle_authority_required(method: str, path: str) -> bool:
 
 def _read_authority() -> tuple[str, bytes]:
     """Read authority that is inaccessible to the model's node UID."""
-    with open(INVOCATION_CONTEXT_PATH, "r", encoding="ascii") as handle:
-        context = handle.read().strip()
-    with open(REQUEST_PROOF_KEY_PATH, "r", encoding="ascii") as handle:
-        encoded_key = handle.read().strip()
+    # A chat that joins others replaces both files; the lock keeps them a pair.
+    with contextlib.ExitStack() as stack:
+        try:
+            lock = stack.enter_context(open(AUTHORITY_LOCK_PATH, "rb"))
+        except FileNotFoundError:
+            pass
+        else:
+            fcntl.flock(lock, fcntl.LOCK_SH)
+        with open(INVOCATION_CONTEXT_PATH, "r", encoding="ascii") as handle:
+            context = handle.read().strip()
+        with open(REQUEST_PROOF_KEY_PATH, "r", encoding="ascii") as handle:
+            encoded_key = handle.read().strip()
     padded = encoded_key + ("=" * (-len(encoded_key) % 4))
     return context, base64.urlsafe_b64decode(padded)
 
