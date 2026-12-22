@@ -145,6 +145,35 @@ class VersionedS3 {
     }
   }
 
+  private list(input: Record<string, unknown>): unknown {
+    // Like S3: byte order, MaxKeys per page, and a token that takes
+    // precedence over StartAfter.
+    const prefix = String(input.Prefix ?? "")
+    const after = Buffer.from(
+      String(input.ContinuationToken ?? input.StartAfter ?? ""),
+    )
+    const matching = [...this.objects.entries()]
+      .filter(([candidate, versions]) =>
+        candidate.startsWith(prefix) &&
+        !versions[0]?.deleteMarker &&
+        Buffer.compare(Buffer.from(candidate), after) > 0
+      )
+      .sort(([left], [right]) =>
+        Buffer.compare(Buffer.from(left), Buffer.from(right)),
+      )
+    const page = matching.slice(0, Number(input.MaxKeys ?? 1_000))
+    const truncated = page.length < matching.length
+    return {
+      Contents: page.map(([candidate, versions]) => ({
+        Key: candidate,
+        Size: versions[0]!.size,
+        ETag: versions[0]!.eTag,
+      })),
+      IsTruncated: truncated,
+      ...(truncated ? { NextContinuationToken: page.at(-1)![0] } : {}),
+    }
+  }
+
   // The emulator deliberately dispatches every S3 command in one state machine.
   // eslint-disable-next-line complexity
   async send(command: unknown): Promise<unknown> {
@@ -159,19 +188,7 @@ class VersionedS3 {
     const key = String(input.Key ?? "")
 
     if (name === "ListObjectsV2Command") {
-      const prefix = String(input.Prefix ?? "")
-      return {
-        Contents: [...this.objects.entries()]
-          .filter(([candidate, versions]) =>
-            candidate.startsWith(prefix) &&
-            !versions[0]?.deleteMarker
-          )
-          .map(([candidate, versions]) => ({
-            Key: candidate,
-            Size: versions[0]!.size,
-            ETag: versions[0]!.eTag,
-          })),
-      }
+      return this.list(input)
     }
     if (name === "HeadObjectCommand") {
       const version = this.version(
@@ -625,6 +642,61 @@ describe("durable workspace checkpoints", () => {
       ),
     ).toHaveLength(0)
     expect(store.current(manifestKey())?.scope).toBe("Scope=checkpoint")
+  })
+
+  it("lists a large workspace in parallel ranges without missing a path", async () => {
+    const addFile = (path: string) =>
+      store.add(`${PREFIX}/${path}`, {
+        size: 1,
+        eTag: `"${path}"`,
+        body: "x",
+        scope: "Scope=private",
+      })
+    const listings = (from: number) =>
+      store.commands
+        .slice(from)
+        .filter((command) => command.name === "ListObjectsV2Command")
+    for (let index = 0; index < 1_100; index += 1) {
+      addFile(`notes/${String(index).padStart(5, "0")}.md`)
+    }
+    // Sorts after ASCII only in byte order.
+    addFile("notes/é.md")
+
+    const first = await ensureWorkspaceCheckpoint(PREFIX)
+    const beforeSecond = store.commands.length
+    const second = await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(second.workspaceGeneration).toBe(first.workspaceGeneration)
+    const starts = listings(beforeSecond).map(
+      (command) => command.input.StartAfter,
+    )
+    expect(starts).toHaveLength(5)
+    expect(new Set(starts).size).toBe(5)
+
+    // Uncommitted paths before, inside and after the ranges, with more than a
+    // page of them in one range, plus a committed path that went missing.
+    const uncommitted = [
+      "a-first.md",
+      "zz-last.md",
+      ...Array.from(
+        { length: 700 },
+        (_, index) => `notes/00300-extra-${String(index).padStart(4, "0")}.md`,
+      ),
+    ]
+    for (const path of uncommitted) addFile(path)
+    await store.send({
+      constructor: { name: "DeleteObjectCommand" },
+      input: { Key: `${PREFIX}/notes/00500.md` },
+    })
+
+    const recovered = await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(
+      uncommitted.filter((path) => store.current(`${PREFIX}/${path}`)),
+    ).toEqual([])
+    expect(store.current(`${PREFIX}/notes/00500.md`)).toBeDefined()
+    expect(manifest().entries).toHaveLength(1_101)
+    expect(recovered.workspaceGeneration).toBe(manifest().workspaceGeneration)
   })
 
   it("accepts legacy punctuation and excludes regenerable trees from the checkpoint", async () => {

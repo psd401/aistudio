@@ -117,6 +117,10 @@ const WORKSPACE_CHECKPOINT_CONTROL_PREFIX = ".workspace-checkpoints/v2"
 const LEGACY_WORKSPACE_CHECKPOINT_CONTROL_PREFIX = ".workspace-checkpoints/v1"
 const MAX_WORKSPACE_CHECKPOINT_BYTES = 64 * 1024 * 1024
 const WORKSPACE_CHECKPOINT_CONCURRENCY = 32
+/** Committed paths per parallel listing range (readWorkspaceGenerationSnapshot). */
+const WORKSPACE_LISTING_RANGE_PATHS = 250
+/** Page size inside a range: its own paths plus room for uncommitted ones. */
+const WORKSPACE_LISTING_RANGE_PAGE_KEYS = 300
 // Keep the inline checkpoint snapshot comfortably below API Gateway/Lambda
 // response limits. Large workspaces retain the legacy generation-only
 // response and the agent image falls back to the paginated list operation.
@@ -1235,7 +1239,8 @@ export function validateOwnerPublicArtifactKey(
 
 export async function listWorkspaceObjects(
   signedWorkspacePrefix: string,
-  continuationToken?: string
+  continuationToken?: string,
+  range: { startAfterPath?: string; maxKeys?: number } = {},
 ): Promise<{
   paths: string[]
   entries: Array<{
@@ -1251,8 +1256,11 @@ export async function listWorkspaceObjects(
     new ListObjectsV2Command({
       Bucket: bucketName(),
       Prefix: prefix,
-      MaxKeys: MAX_LIST_KEYS,
+      MaxKeys: range.maxKeys ?? MAX_LIST_KEYS,
       ContinuationToken: continuationToken,
+      ...(range.startAfterPath
+        ? { StartAfter: `${prefix}${range.startAfterPath}` }
+        : {}),
     })
   )
   if (response.IsTruncated && !response.NextContinuationToken) {
@@ -1396,16 +1404,54 @@ type ParsedWorkspaceCheckpointManifest = {
   retiredEntries: WorkspaceCheckpointEntry[]
 }
 
-async function readWorkspaceGenerationSnapshot(
+/** One slice of the workspace's key order: after `after`, up to `through`. */
+type WorkspaceListingRange = { after?: string; through?: string }
+
+function compareWorkspacePaths(left: string, right: string): number {
+  return Buffer.compare(Buffer.from(left, "utf8"), Buffer.from(right, "utf8"))
+}
+
+/**
+ * Split the key order at committed paths. The first range has no start and the
+ * last has no end, and each range starts where the one before it ends, so
+ * together they cover every key, including paths the manifest doesn't know.
+ */
+function workspaceListingRanges(
+  committedPaths: readonly string[],
+): WorkspaceListingRange[] {
+  const sorted = [...committedPaths].sort(compareWorkspacePaths)
+  const ranges: WorkspaceListingRange[] = []
+  let after: string | undefined
+  for (
+    let index = WORKSPACE_LISTING_RANGE_PATHS;
+    index < sorted.length;
+    index += WORKSPACE_LISTING_RANGE_PATHS
+  ) {
+    const through = sorted[index]!
+    ranges.push({ after, through })
+    after = through
+  }
+  ranges.push({ after })
+  return ranges
+}
+
+async function listWorkspaceRange(
   signedWorkspacePrefix: string,
-): Promise<WorkspaceGenerationSnapshot> {
-  const entries = new Map<string, WorkspaceGenerationEntry>()
-  let continuationToken: string | undefined
+  { after, through }: WorkspaceListingRange,
+): Promise<WorkspaceGenerationEntry[]> {
+  const entries: WorkspaceGenerationEntry[] = []
   const seenTokens = new Set<string>()
+  let continuationToken: string | undefined
   do {
     const page = await listWorkspaceObjects(
       signedWorkspacePrefix,
       continuationToken,
+      {
+        startAfterPath: after,
+        ...(through === undefined
+          ? {}
+          : { maxKeys: WORKSPACE_LISTING_RANGE_PAGE_KEYS }),
+      },
     )
     if (page.paths.length !== page.entries.length) {
       throw new WorkspaceStorageCompletionError(
@@ -1413,17 +1459,19 @@ async function readWorkspaceGenerationSnapshot(
       )
     }
     for (const entry of page.entries) {
-      if (entries.has(entry.path)) {
-        throw new WorkspaceStorageCompletionError(
-          "Workspace listing contains a duplicate path",
-        )
+      // Keys arrive in order, so the next range owns everything from here on.
+      if (
+        through !== undefined &&
+        compareWorkspacePaths(entry.path, through) > 0
+      ) {
+        return entries
       }
-      if (entries.size >= MAX_WORKSPACE_GENERATION_OBJECTS) {
+      if (entries.length >= MAX_WORKSPACE_GENERATION_OBJECTS) {
         throw new WorkspaceStorageCompletionError(
           "Workspace generation object backstop reached",
         )
       }
-      entries.set(entry.path, {
+      entries.push({
         path: entry.path,
         size: entry.size,
         eTag: entry.eTag,
@@ -1439,6 +1487,36 @@ async function readWorkspaceGenerationSnapshot(
       seenTokens.add(continuationToken)
     }
   } while (continuationToken)
+  return entries
+}
+
+/**
+ * List the whole workspace. S3 pages are sequential, and each one is slow in a
+ * workspace with many old object versions. Passing the committed paths lets the
+ * listing run as parallel ranges; the result is the same.
+ */
+async function readWorkspaceGenerationSnapshot(
+  signedWorkspacePrefix: string,
+  committedPaths: readonly string[] = [],
+): Promise<WorkspaceGenerationSnapshot> {
+  const listed = await mapWithWorkspaceCheckpointConcurrency(
+    workspaceListingRanges(committedPaths),
+    (range) => listWorkspaceRange(signedWorkspacePrefix, range),
+  )
+  const entries = new Map<string, WorkspaceGenerationEntry>()
+  for (const entry of listed.flat()) {
+    if (entries.has(entry.path)) {
+      throw new WorkspaceStorageCompletionError(
+        "Workspace listing contains a duplicate path",
+      )
+    }
+    if (entries.size >= MAX_WORKSPACE_GENERATION_OBJECTS) {
+      throw new WorkspaceStorageCompletionError(
+        "Workspace generation object backstop reached",
+      )
+    }
+    entries.set(entry.path, entry)
+  }
   return {
     generation: workspaceGenerationFromEntries([...entries.values()]),
     entries,
@@ -2024,6 +2102,7 @@ async function recoverWorkspaceCheckpoint(
   )
   const recoveredSnapshot = await readWorkspaceGenerationSnapshot(
     signedWorkspacePrefix,
+    manifest.entries.map((entry) => entry.path),
   )
   const recoveredMutable = new Map(
     mutableWorkspaceEntries(recoveredSnapshot).map((entry) => [
@@ -2088,12 +2167,20 @@ export async function ensureWorkspaceCheckpoint(
     await withWorkspaceGenerationLock<EnsureWorkspaceCheckpointResult>(
     signedWorkspacePrefix,
     async () => {
-      let snapshot = await readWorkspaceGenerationSnapshot(
-        signedWorkspacePrefix,
-      )
+      const startedAt = Date.now()
       let manifest = await readWorkspaceCheckpointManifest(
         signedWorkspacePrefix,
       )
+      const manifestReadAt = Date.now()
+      let snapshot = await readWorkspaceGenerationSnapshot(
+        signedWorkspacePrefix,
+        manifest?.entries.map((entry) => entry.path),
+      )
+      log.info("Workspace checkpoint read", {
+        objects: snapshot.entries.size,
+        manifestMs: manifestReadAt - startedAt,
+        listingMs: Date.now() - manifestReadAt,
+      })
       if (!manifest) {
         await assertNoLegacyWorkspaceCheckpoint(signedWorkspacePrefix)
         manifest = await captureWorkspaceCheckpointManifest(
