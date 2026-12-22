@@ -4150,7 +4150,7 @@ function forwardedParts(envelope: RichEnvelope | null): Record<string, unknown> 
 function fitCitedText(
   prose: string,
   richParts: Record<string, unknown>,
-  queued: MessageElements | undefined
+  queued: unknown
 ): ReturnType<typeof fitChatMessageText> {
   const cited = citeSources(prose);
   const elements = cited.elements ?? safeElements(queued);
