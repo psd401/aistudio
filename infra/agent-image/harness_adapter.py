@@ -987,19 +987,19 @@ class OpenClawAdapter(HarnessAdapter):
                     start_new_session=True,
                 )
                 self._process_group_id = self._process.pid
-                self._wait_for_ready(timeout=60)
-                # Give the gateway time to fully initialize WebSocket handling
-                time.sleep(3)
+                self._wait_for_ready(timeout=120)
 
-    def _wait_for_ready(self, timeout: int = 60) -> None:
-        """Poll the gateway health endpoint until ready.
+    def _wait_for_ready(self, timeout: int = 120) -> None:
+        """Poll the gateway readiness endpoint until it accepts chat.
 
-        Accept ANY HTTP response (including 401/403) as "ready" — newer
-        OpenClaw builds protect /health behind the gateway auth token,
-        returning 401 unauthenticated. Since we only need to know the
-        server is up and answering, any HTTP status is sufficient proof.
-        A connection error (ECONNREFUSED) still means the gateway isn't
-        listening yet and we keep polling.
+        OpenClaw 2026.12 answers /health as soon as the port is open, about
+        ten seconds before it accepts chat.send. A turn sent in that window
+        fails with "chat.send unavailable during gateway startup". /readyz
+        returns 503 until chat is accepted.
+
+        Any other status counts as ready, so a host that lacks /readyz or
+        puts it behind the gateway token still starts. A connection error
+        (ECONNREFUSED) means the gateway isn't listening yet.
         """
         import http.client
         import socket
@@ -1010,16 +1010,17 @@ class OpenClawAdapter(HarnessAdapter):
                 conn = http.client.HTTPConnection(
                     "127.0.0.1", self._gateway_port, timeout=2,
                 )
-                conn.request("GET", "/health")
+                conn.request("GET", "/readyz")
                 resp = conn.getresponse()
                 _ = resp.read()  # drain
                 conn.close()
-                # Any HTTP response means the gateway is accepting connections.
-                self._ready = True
-                logger.info(
-                    "OpenClaw gateway is ready (health status=%d)", resp.status,
-                )
-                return
+                if resp.status != 503:
+                    self._ready = True
+                    logger.info(
+                        "OpenClaw gateway is ready (readyz status=%d)",
+                        resp.status,
+                    )
+                    return
             except (ConnectionRefusedError, socket.timeout, OSError):
                 pass
             time.sleep(1)
@@ -3833,6 +3834,11 @@ class OpenClawAdapter(HarnessAdapter):
                 "args": data.get("meta"),
                 "started_at": time.time(),
             }
+            return
+        if phase == "update":
+            # Progress on a call that is still running (OpenClaw 2026.12+).
+            # Completing it here would count the call twice and hide it from
+            # tools_in_flight.
             return
         start = tool_starts.pop(item_id, None)
         now = time.time()

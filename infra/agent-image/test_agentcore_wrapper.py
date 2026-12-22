@@ -1076,8 +1076,6 @@ class TestOpenClawWorkspaceMigration(unittest.TestCase):
             config_path = Path(directory) / "openclaw.json"
             config_path.write_bytes(b'{"deployed":"exact"}\n')
             original_metadata = config_path.stat()
-            migrator_path = Path(directory) / "migrate.mjs"
-            migrator_path.write_text("// test helper\n", encoding="utf-8")
 
             def mutate_on_doctor(command, **_kwargs):
                 if command[0] == "openclaw":
@@ -1093,10 +1091,7 @@ class TestOpenClawWorkspaceMigration(unittest.TestCase):
                 "geteuid",
                 return_value=1000,
             ):
-                agentcore_wrapper.migrate_openclaw_workspace(
-                    str(config_path),
-                    str(migrator_path),
-                )
+                agentcore_wrapper.migrate_openclaw_workspace(str(config_path))
 
             self.assertEqual(config_path.read_bytes(), b'{"deployed":"exact"}\n')
             rewritten_metadata = config_path.stat()
@@ -1106,13 +1101,9 @@ class TestOpenClawWorkspaceMigration(unittest.TestCase):
                 rewritten_metadata.st_mode & 0o777,
                 original_metadata.st_mode & 0o777,
             )
-            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_count, 1)
             self.assertEqual(
-                run.call_args_list[0].args[0],
-                ["node", str(migrator_path)],
-            )
-            self.assertEqual(
-                run.call_args_list[1].args[0],
+                run.call_args.args[0],
                 [
                     "openclaw",
                     "doctor",
@@ -1130,12 +1121,10 @@ class TestOpenClawWorkspaceMigration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             config_path = Path(directory) / "openclaw.json"
             config_path.write_bytes(b'{"deployed":"exact"}\n')
-            migrator_path = Path(directory) / "migrate.mjs"
-            migrator_path.write_text("// test helper\n", encoding="utf-8")
 
             def fail_after_mutation(*_args, **_kwargs):
                 config_path.write_bytes(b'{"partial":"mutation"}\n')
-                raise subprocess.CalledProcessError(1, "node")
+                raise subprocess.CalledProcessError(1, "openclaw")
 
             with mock.patch.object(
                 agentcore_wrapper.subprocess,
@@ -1147,10 +1136,7 @@ class TestOpenClawWorkspaceMigration(unittest.TestCase):
                 return_value=1000,
             ):
                 with self.assertRaises(subprocess.CalledProcessError):
-                    agentcore_wrapper.migrate_openclaw_workspace(
-                        str(config_path),
-                        str(migrator_path),
-                    )
+                    agentcore_wrapper.migrate_openclaw_workspace(str(config_path))
 
             self.assertEqual(config_path.read_bytes(), b'{"deployed":"exact"}\n')
 

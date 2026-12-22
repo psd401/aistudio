@@ -440,7 +440,10 @@ def _compose_config(
     agents = _mapping(config["agents"], "canonical agents")
     defaults = _mapping(agents["defaults"], "canonical agents.defaults")
     defaults["model"] = {"primary": f"{provider_name}/{model_id}"}
-    defaults["contextTokens"] = template["contextTokens"]
+    # OpenClaw 2026.12 retired agents.defaults.contextTokens: the compaction
+    # threshold is now a setting of each model.
+    model = _mapping(provider["models"][0], "model")  # type: ignore[index]
+    model["contextTokens"] = template["contextTokens"]
     params = _mapping(defaults["params"], "canonical agents.defaults.params")
     params["cacheRetention"] = cache_retention
     if harness is not None:

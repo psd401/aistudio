@@ -3078,6 +3078,12 @@ class SQLitePersistenceTests(unittest.TestCase):
             "agents/main/agent/openclaw-agent.sqlite.memory-reindex-"
             "8c8ed445-b794-4d99-89f0-a309631f2977-wal",
             "plugins.sync.lock",
+            # OpenClaw 2026.12 copies each database before upgrading it. S3
+            # keeps the old version for 30 days, so don't sync a second copy.
+            "agents/main/agent/openclaw-agent.sqlite.pre-startup-migration-"
+            "3a2ebbcc-696a-816c-8484-80ad21f63013.bak",
+            "agents/main/agent/openclaw-media-persistence-recovery-BddMdS/"
+            "database.sqlite",
         ):
             self.assertTrue(workspace_sync._should_skip_relative(relative))
 

@@ -11,10 +11,7 @@
 
 # Pin base image to a known-good immutable digest.
 #
-# Pinned to OpenClaw 2026.7.2-beta.5 for issue #1469. The release is
-# prerelease, but it is the first immutable published artifact that contains
-# the upstream settled-post-tool recovery described below. Digest verified
-# 2026-07-30.
+# Pinned to OpenClaw 2026.12.17, a stable release. Digest verified 2026-12-22.
 #
 # Background — why the old 2026.4.20 pin existed: `:latest` floated through
 # 2026.4.21–2026.4.23 and broke the runtime twice:
@@ -37,32 +34,27 @@
 #     smoke test (docs/operations/agent-platform-setup.md) before trusting it.
 #
 # Multi-arch index digest (Docker picks arm64 at build time via --platform):
-#   ghcr.io/openclaw/openclaw:2026.7.2-beta.5
-#   index: sha256:86e0a480a37d879311c9723ad2487cca9eb6c1925fa4732dec3f505b4728eee9
+#   ghcr.io/openclaw/openclaw:2026.12.17
+#   index: sha256:8501b748d5711823652a2cd10daec7db758043f1f1ba095cbbcb103fc5953790
 #
-# Why this prerelease is required:
-#   - Production failure #260 ended after five tool calls with OpenClaw's
-#     `incomplete turn detected ... stopReason=toolUse ... replaySafe=no`
-#     path. OpenClaw 2026.7.1 correctly refused to replay possible side
-#     effects, but had no safe final-answer continuation and returned the
-#     generic "Agent couldn't generate a response" error.
-#   - Upstream PR #110565 / commit 8636bb698184 adds one isolated,
-#     tools-disabled finalization from already-settled tool results. It never
-#     replays completed tools, and its regression suite covers both successful
-#     recovery and fail-closed exhaustion. The commit is an ancestor of
-#     v2026.7.2-beta.5 but not of the 2026.7.1 release line.
-#   - The recovery emits `settled post-tool turn lacked a final answer` with
-#     run/session/provider context. The build assertions below require both
-#     that diagnostic and its no-repeat continuation prompt in the compiled
-#     runtime, so a tag/digest mistake cannot silently remove the fix.
+# What this release must keep doing for us:
+#   - Settled-tool recovery (issue #1469, upstream PR #110565). When a turn runs
+#     its tools and then ends with no answer, OpenClaw asks once more for a final
+#     answer with tools off, and never repeats the tools. The build asserts the
+#     diagnostic and the prompt text below, so a wrong digest can't drop it.
+#   - Load both plugins. They are pinned to the host's own version, because the
+#     published peer range has been wrong before: stable Bedrock plugin 2026.7.1
+#     claimed to support 2026.7.2-beta.5 but failed to register on it. The
+#     loader assertions in the install RUN below check real registration.
 #
-# Both host-coupled plugins are pinned to the matching beta.5 release. The
-# stable Bedrock plugin's published >=2026.7.1 peer range is too broad: it
-# imports `registerApiProvider`, which this host no longer exports, so it passes
-# semver checks but fails to register at runtime. The plugin-loader assertions
-# in the install RUN below enforce real registration and exact versions.
+# ROLLBACK HAZARD: 2026.12 upgrades each user's session databases (agent schema
+# 16 -> 48) the first time it opens them, and workspace_sync saves the result to
+# S3. 2026.7.2-beta.5 can't open an upgraded database. Rolling back needs the
+# S3 versions from before the upgrade; see "Upgrading to OpenClaw 2026.12" in
+# docs/operations/agent-platform-setup.md.
 #
 # Rollback targets (previous pins):
+#   2026.7.2-beta.5  index sha256:86e0a480a37d879311c9723ad2487cca9eb6c1925fa4732dec3f505b4728eee9
 #   2026.7.1        index sha256:6a31d44b2944e7adcd2b582bf6fb463111264ebca97a0201795b799135bd102c
 #   2026.7.1-beta.2  index sha256:0e5680d7d58d3b6c08afa0fc992f4ad319b5586f60923e1985b7c6f838c535d5
 #   2026.6.11        index sha256:3814fb1f62f9cfc5944de088c5817c68c88b5d721feebe36420b666a90a61ce7
@@ -71,14 +63,21 @@
 # incident tradeoff. Rolling back below 2026.7.1 ALSO requires rolling both
 # plugins back to a compatible release, at the cost of Sonnet 5 prompt caching.
 #
+# LAYERS: AgentCore can't mount an image with 54 or more layers ("Failed to
+# mount overlay: No such file or directory", outages 2026-05-18 and 2026-07-02).
+# This base has 47 of its own, so build-and-push.sh squashes the finished image
+# to one layer with flatten_image.py. An image built with plain `docker build`
+# will not start on AgentCore. Comments further down that fold steps into one
+# RUN to save layers predate this.
+#
 # DO NOT revert to `:latest` or bump without (a) confirming the workspace
 # double-nesting fix by commit ancestry and (b) a clean end-to-end test that
 # includes the Morning Brief payload — a trivial "respond OK" prompt masks
 # session-completion regressions.
-ARG OPENCLAW_BASE_IMAGE=ghcr.io/openclaw/openclaw@sha256:86e0a480a37d879311c9723ad2487cca9eb6c1925fa4732dec3f505b4728eee9
+ARG OPENCLAW_BASE_IMAGE=ghcr.io/openclaw/openclaw@sha256:8501b748d5711823652a2cd10daec7db758043f1f1ba095cbbcb103fc5953790
 FROM ${OPENCLAW_BASE_IMAGE}
 
-# OpenClaw 2026.7.2-beta.5 classifies TUI as a Control UI client and requires
+# OpenClaw classifies TUI as a Control UI client and requires
 # device identity even for this non-browser loopback adapter. Production uses
 # the release's supported local-backend identity; harness candidates may select
 # another explicitly approved identity compatible with their pinned host.
@@ -98,10 +97,9 @@ LABEL org.opencontainers.image.source="https://github.com/psd401/aistudio" \
 USER root
 
 # Assert the pinned host contains the exact safe-recovery contract required by
-# issue #1469. Keep these in the existing OS-package layer: AgentCore has a
-# strict overlay-layer ceiling, so this must not become a standalone RUN.
+# issue #1469.
 ARG OPENCLAW_SETTLED_TOOL_RECOVERY_LOG="settled post-tool turn lacked a final answer"
-ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="The previous assistant turn completed its tool calls but did not produce a user-visible answer."
+ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="Your turn ended without a final reply. Give results, not progress."
 
 # Base OS packages FIRST so the checksum-verified installs below have the
 # tooling they need: `unzip` for bun's .zip release artifact, `curl` +
@@ -218,11 +216,13 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   The web broker fixes the upstream endpoint/model, caps request/output size,
 #   disables redirects, and derives owner authority solely from the signature.
 #   contextWindow is set to the HONEST 200k Converse limit (the prior 1M
-#   claim caused a real "Context overflow" abort); contextTokens 180000
-#   leaves compaction margin below it. params.cacheRetention "long" +
-#   contextPruning cache-ttl are the documented production caching pattern
-#   (heartbeat stays 0m: AgentCore microVMs idle out at 15 min, so a 55m
-#   cache-warm heartbeat can never fire). Model swaps remain one id string.
+#   claim caused a real "Context overflow" abort); contextTokens 180000 (set on
+#   the model since 2026.12) leaves compaction margin below it.
+#   params.cacheRetention "long" + contextPruning cache-ttl are the documented
+#   production caching pattern (no cache-warming heartbeat: the gateway stops
+#   after every turn). Model swaps remain one id string.
+#   tools.deny lists 2026.12's new built-in tools that can't work in Chat or
+#   would bypass our own skills and approvals, which also keeps the prompt small.
 #   tools.toolSearch=false (2026-07-08, #1138): toolSearch is an EXPERIMENTAL
 #   off-by-default mode we enabled for the GLM-5 token diet; with it every
 #   action costs search/describe/call round-trips through a JS sandbox
@@ -363,10 +363,16 @@ COPY skills /opt/psd-skills
 # "Unknown memory embedding provider: bedrock" (2026-07-10). It must live under
 # /opt (image-owned): ~/.openclaw is runtime-persistent storage that shadows
 # anything written there at build time. Loaded via openclaw.json
-# plugins.load.paths. Version-pinned to the same beta.5 release as the host;
+# plugins.load.paths. Version-pinned to the same release as the host;
 # npm verifies the registry integrity hash on pack. The tarball is self-contained
 # (bundleDependencies: @aws-sdk clients ship inside it, with an
 # npm-shrinkwrap.json), so no npm install runs after extraction.
+#
+# The RUN then deletes type declarations, source maps, docs and the unused
+# ES-module copies of the AWS SDK from both plugins. OpenClaw 2026.12 checks
+# every plugin file each time the gateway starts, and we start it on every
+# turn. This takes the plugins from about 8,800 files to 450 and cuts gateway start
+# from about 20 seconds to about 12, the same as 2026.7.2-beta.5.
 #
 # 2026.6.11 -> 2026.7.1 (2026-07-27) RESTORES PROMPT CACHING, which had been
 # silently off for every turn since #1384 moved chat to this provider. The
@@ -392,30 +398,9 @@ COPY skills /opt/psd-skills
 # config only after both custom plugin paths exist. Config validation is fatal:
 # an invalid provider would otherwise boot successfully and fail only when a
 # user invokes web_search.
-ARG BEDROCK_PLUGIN_VERSION=2026.7.2-beta.5
-ARG BEDROCK_PLUGIN_ASSERTION=claude-sonnet-5
-# UPSTREAM-BUG CANARY (2026-08-06) — this asserts a bug is STILL PRESENT.
-#
-# convertToolConfig returns undefined when tools are empty or toolChoice is
-# "none", so OpenClaw's tools-disabled "settled post-tool turn" finalization
-# sends a Converse request with no toolConfig while the message history still
-# carries toolUse/toolResult blocks. Bedrock rejects that combination
-# ("The toolConfig field must be defined when using toolUse and toolResult
-# content blocks"), so the recovery call cannot succeed and a turn that had
-# already run 1-2 tools fails outright. 9 occurrences across 8 users,
-# 2026-08-04..06, with an identical signature (response_chars=0, seq=19 at one
-# tool / seq=25 at two).
-#
-# It is NOT fixed upstream: 2026.7.2-beta.7's dist is byte-identical to
-# beta.5's. We chose to live with it rather than patch a vendored dependency
-# that runs on every turn.
-#
-# This canary is how we find out when that changes. The build FAILS the moment
-# upstream edits this line — which is the signal to re-test the finalization
-# path and delete this ARG. Without it we would carry a known-broken recovery
-# path indefinitely and never notice the fix landing.
-ARG BEDROCK_TOOLCONFIG_CANARY='if (!tools?.length || toolChoice === "none") return;'
-ARG PARALLEL_PLUGIN_VERSION=2026.7.2-beta.5
+ARG BEDROCK_PLUGIN_VERSION=2026.12.17
+ARG BEDROCK_PLUGIN_ASSERTION=sonnet-5
+ARG PARALLEL_PLUGIN_VERSION=2026.12.17
 ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp
 # Drop CI-only fixtures from the runtime image. Mostly this is not size (364K
 # across three skills); it is what the agent can find and paste.
@@ -458,8 +443,6 @@ RUN rm -rf /opt/psd-skills/*/test-fixtures && \
     test -f /opt/openclaw-plugins/amazon-bedrock/openclaw.plugin.json && \
     grep -Fq -- "${BEDROCK_PLUGIN_ASSERTION}" \
       /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
-    grep -Fq -- "${BEDROCK_TOOLCONFIG_CANARY}" \
-      /opt/openclaw-plugins/amazon-bedrock/dist/stream.runtime.js && \
     cd /opt/openclaw-plugins && \
     npm pack "@openclaw/parallel-plugin@${PARALLEL_PLUGIN_VERSION}" && \
     tar -xzf "openclaw-parallel-plugin-${PARALLEL_PLUGIN_VERSION}.tgz" && \
@@ -468,6 +451,10 @@ RUN rm -rf /opt/psd-skills/*/test-fixtures && \
     test -f /opt/openclaw-plugins/parallel/openclaw.plugin.json && \
     grep -RFq -- "${PARALLEL_PLUGIN_ENDPOINT}" \
       /opt/openclaw-plugins/parallel/dist && \
+    find /opt/openclaw-plugins -type d \( -name dist-types -o -name dist-es \) \
+      -prune -exec rm -rf {} + && \
+    find /opt/openclaw-plugins -type f \( -name '*.d.ts' -o -name '*.d.mts' \
+      -o -name '*.d.cts' -o -name '*.map' -o -name '*.md' \) -delete && \
     HOME=/home/node openclaw config validate && \
     HOME=/home/node openclaw plugins inspect amazon-bedrock --runtime --json \
       > /tmp/amazon-bedrock.inspect.json && \
@@ -570,16 +557,15 @@ RUN chown -R root:root /opt/psd-skills && chmod -R a-w /opt/psd-skills \
 
 # Defense-in-depth: disable OpenClaw's cron subsystem via both config
 # (cron.enabled: false in openclaw.json) and env var (OPENCLAW_SKIP_CRON=1)
-# per the official docs. Heartbeat is disabled via
-# agents.defaults.heartbeat.every: "0m" in openclaw.json (no env var exists).
+# per the official docs. 2026.12 retired the heartbeat setting; what replaced it
+# is scheduled through cron, so this also keeps heartbeats off.
 # The psd-schedules skill is the only scheduling surface in this deployment.
 ENV OPENCLAW_SKIP_CRON=1
 # Application Python lives in /app. The bundle covers:
 #   harness_adapter.py      — OpenClaw WebSocket bridge with empty-turn rescue
 #   agent_failures.py       — RDS Data API failure logger
 #   agentcore_wrapper.py    — AgentCore HTTP entrypoint
-#   openclaw_agent_db_migrate.mjs — pinned-host SQLite schema migrator
-#   openclaw_runtime_patch.mjs — fail-closed backports for the pinned host
+#   openclaw_runtime_patch.mjs — fail-closed patch for the pinned host
 #   openclaw_aborted_hint.mjs — build-only helper for the patch above (#1897)
 #   openclaw_patch_text.mjs — build-only anchor-replace helper for the patch
 #   workspace_sync.py       — S3 ↔ /home/node/.openclaw sync

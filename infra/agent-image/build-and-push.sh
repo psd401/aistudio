@@ -366,6 +366,12 @@ rm -f "${SCRIPT_DIR}/skills/validated-fs.cjs"
 rm -f "${STAGED_WORKSPACE_POLICY}"
 rm -f "${STAGED_PERSONAL_DATA_PATTERNS}"
 
+# AgentCore can't mount an image with 54 or more layers, and the OpenClaw base
+# has 47 before ours. Squash before the probes, so they test the pushed image.
+echo ""
+echo "=== Flattening the image to one layer ==="
+"${PYTHON}" "${SCRIPT_DIR}/flatten_image.py" "${ECR_URI}:${TAG}"
+
 # ---------------------------------------------------------------------------
 # Build-time eval gate (issue #1161): runtime boot probe + signed canary turn.
 # The default native-SigV4 image never receives a provider secret. A Mantle

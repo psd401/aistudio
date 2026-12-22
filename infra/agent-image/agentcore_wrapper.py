@@ -54,7 +54,6 @@ from check_bootstrap_budget import check_runtime_bootstrap
 # Runtime path OpenClaw reads its credential-free config and bootstrap files from.
 OPENCLAW_CONFIG_PATH = "/home/node/.openclaw/openclaw.json"
 OPENCLAW_WORKSPACE_DIR = "/home/node/.openclaw"
-OPENCLAW_DATABASE_MIGRATOR = "/app/openclaw_agent_db_migrate.mjs"
 
 # Emergency fallback only. Candidate images read their actual primary model
 # from openclaw.json so a GLM/Kimi/Qwen/OpenAI turn is never mislabeled Claude
@@ -810,15 +809,13 @@ def _restore_exact_file(
 
 def migrate_openclaw_workspace(
     config_path: str = OPENCLAW_CONFIG_PATH,
-    migrator_path: str = OPENCLAW_DATABASE_MIGRATOR,
 ) -> None:
     """Run OpenClaw's one-time persisted-state migration while it is stopped.
 
-    The pinned beta rejects both schema-v1 agent databases and legacy
-    workspace/session markers. Its maintenance migrator upgrades the database
-    first; `doctor --fix` then imports every restored JSONL transcript and
-    workspace attestation. Doctor also rewrites unrelated config defaults, so
-    the exact deployed (or candidate) config is restored in a finally block.
+    `doctor --fix` upgrades the restored databases, then imports every JSONL
+    transcript and workspace attestation. Doctor also rewrites unrelated config
+    defaults, so the exact deployed (or candidate) config is restored in a
+    finally block.
     """
     config_bytes = Path(config_path).read_bytes()
     config_metadata = os.stat(config_path)
@@ -831,14 +828,6 @@ def migrate_openclaw_workspace(
             "umask": 0o077,
         }
     try:
-        subprocess.run(
-            ["node", migrator_path],
-            check=True,
-            timeout=300,
-            cwd="/home/node",
-            env=_node_process_environment(),
-            **process_options,
-        )
         subprocess.run(
             [
                 "openclaw",

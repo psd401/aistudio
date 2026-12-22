@@ -45,8 +45,9 @@ build (no Docker):
 
   7. tier-eval config schema — the recovery-bearing host also moved semantic
      memory from `agents.defaults.memorySearch` to `memory.search` and retired
-     `gateway.controlUi.allowInsecureAuth`. Catch those legacy keys before an
-     expensive Docker build reaches `openclaw config validate`.
+     `gateway.controlUi.allowInsecureAuth`; 2026.12 retired more keys under
+     `agents.defaults`. Catch those legacy keys before an expensive Docker
+     build reaches `openclaw config validate`.
 
   8. plugin runtime registration — the Docker build must load both host-coupled
      plugins through OpenClaw and require status=loaded at their exact pins.
@@ -159,8 +160,8 @@ _HOST_FROM_ARG_RE = re.compile(
 _SETTLED_TOOL_RECOVERY_MIN = "2026.7.2-beta.5"
 _SETTLED_TOOL_RECOVERY_BUILD_CONTRACT = (
     'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_LOG="settled post-tool turn lacked a final answer"',
-    'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="The previous assistant turn completed '
-    'its tool calls but did not produce a user-visible answer."',
+    'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="Your turn ended without a final '
+    'reply. Give results, not progress."',
     'grep -RFq -- "${OPENCLAW_SETTLED_TOOL_RECOVERY_LOG}" /app/dist',
     'grep -RFq -- "${OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT}" /app/dist',
 )
@@ -169,6 +170,14 @@ _PLUGIN_RUNTIME_BUILD_CONTRACT = (
     "openclaw plugins inspect parallel --runtime --json",
     'plugin.status!=="loaded"||plugin.version!==expected',
 )
+
+
+# Settings OpenClaw 2026.12 rejects. `config validate` catches them too, but only
+# deep inside the Docker build.
+_RETIRED_AGENT_DEFAULTS: Dict[str, str] = {
+    "contextTokens": "set contextTokens on the model entry",
+    "heartbeat": "remove it; OPENCLAW_SKIP_CRON=1 keeps heartbeats off",
+}
 
 
 def _match_candidates(model_id: str) -> Tuple[str, ...]:
@@ -796,6 +805,11 @@ def check_tier_eval_config_schema(config: dict) -> List[str]:
             "agents.defaults.memorySearch moved to memory.search in OpenClaw "
             "v2026.7.2-beta.5"
         )
+    for key, reason in _RETIRED_AGENT_DEFAULTS.items():
+        if key in defaults:
+            violations.append(
+                f"agents.defaults.{key} is retired in OpenClaw 2026.12: {reason}"
+            )
 
     entries = agents.get("entries")
     if isinstance(entries, dict):

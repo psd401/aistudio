@@ -74,6 +74,25 @@ class AskUserIsDenied(unittest.TestCase):
             deny,
         )
 
+    def test_new_2026_12_tools_that_bypass_our_skills_are_denied(self):
+        # OpenClaw 2026.12 turned these on by default. GitHub and secrets have
+        # our own approval-gated skills, and skills_read/skills_search hide the
+        # skill descriptions from the prompt when they are available.
+        deny = set(_load_config()["tools"]["deny"])
+        self.assertLessEqual(
+            {
+                "github_publish",
+                "github_read",
+                "github_search",
+                "plugins",
+                "secrets",
+                "sessions_create",
+                "skills_read",
+                "skills_search",
+            },
+            deny,
+        )
+
     def test_the_deny_name_matches_the_registered_tool_name(self):
         # The shipped gate is
         #   isToolAllowedByPolicyName("ask_user", { deny })
