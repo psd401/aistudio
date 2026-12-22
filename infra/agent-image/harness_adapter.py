@@ -2592,8 +2592,6 @@ class OpenClawAdapter(HarnessAdapter):
                 event_counts: dict = {}
                 first_event_types: list = []
                 last_state: Optional[str] = None
-                last_payload_sample: str = ""
-                raw_event_samples: list = []
                 # OpenClaw reports the real reason for an aborted chat on the
                 # agent lifecycle stream before the chat channel emits only
                 # `{state: "aborted", stopReason: "stop"}`. Preserve the
@@ -2740,8 +2738,6 @@ class OpenClawAdapter(HarnessAdapter):
                     event_counts[key] = event_counts.get(key, 0) + 1
                     if len(first_event_types) < 12:
                         first_event_types.append(key)
-                    if len(raw_event_samples) < 3:
-                        raw_event_samples.append(raw[:600] if isinstance(raw, str) else str(raw)[:600])
 
                     # DIAGNOSTIC: sample the first frame of every message KIND,
                     # not just `event:agent`.
@@ -2781,22 +2777,19 @@ class OpenClawAdapter(HarnessAdapter):
                         )
 
                     if mtype == "event" and mevent == "agent":
-                        # DIAGNOSTIC (remove after schema discovery): log the
-                        # first occurrence of each unique `stream` value with
-                        # a payload sample so we can see what OpenClaw
-                        # actually emits for model id / token usage / tool
-                        # calls. The speculative field-name extraction below
-                        # produced model=unknown + 0 tool_calls in initial
-                        # runs (2026-05-28).
+                        # Log the shape of the first event of each stream. Never
+                        # the values: they hold replies, reasoning and tool
+                        # output.
                         _stream_val = (msg.get("payload", {}) or {}).get("stream")
                         if isinstance(_stream_val, str):
                             _diag_key = f"_seen_stream::{_stream_val}"
                             if _diag_key not in event_counts:
                                 event_counts[_diag_key] = 1
                                 logger.info(
-                                    "openclaw_event_sample stream=%s payload=%s",
+                                    "openclaw_event_shape stream=%s data=%s marks=%s",
                                     _stream_val,
-                                    json.dumps(msg.get("payload", {}))[:1500],
+                                    _shape_of(_detail_of(msg.get("payload"))),
+                                    _structural_marks(msg.get("payload")),
                                 )
                         # Agent events carry streaming content per OpenClaw's
                         # AgentEventSchema: {runId, seq, stream, ts, data}.
@@ -3139,8 +3132,6 @@ class OpenClawAdapter(HarnessAdapter):
                         event_message = payload.get("message")
                         content = event_message.get("content") if isinstance(event_message, dict) else None
                         text = self._extract_text(content) or self._extract_text(event_message)
-                        if text and not last_payload_sample:
-                            last_payload_sample = text[:300]
 
                         if state == "delta":
                             if text:
@@ -3308,7 +3299,11 @@ class OpenClawAdapter(HarnessAdapter):
                             stop_reason = payload.get("stopReason")
                             if isinstance(stop_reason, str) and stop_reason:
                                 abort_stop_reason = stop_reason
-                            logger.warning("chat aborted: payload=%s", json.dumps(payload)[:500])
+                            logger.warning(
+                                "chat aborted: stop_reason=%s payload=%s",
+                                abort_stop_reason,
+                                _shape_of(payload),
+                            )
                             break
 
                     elif mtype == "event" and isinstance(mevent, str) and mevent.startswith("question."):
@@ -3456,14 +3451,14 @@ class OpenClawAdapter(HarnessAdapter):
                         break
 
                     elif mtype == "res" and msg.get("id") == chat_id:
-                        # DIAGNOSTIC (remove after schema discovery): dump
-                        # the final res payload so we can see if usage /
-                        # model lives here vs on agent events.
+                        # DIAGNOSTIC (remove after schema discovery): log
+                        # which fields the final res payload has, so we can
+                        # see if usage / model lives here vs on agent events.
                         if "_seen_chat_res" not in event_counts:
                             event_counts["_seen_chat_res"] = 1
                             logger.info(
-                                "openclaw_chat_res_sample payload=%s",
-                                json.dumps(msg.get("payload", {}))[:1500],
+                                "openclaw_chat_res_shape payload=%s",
+                                _shape_of(msg.get("payload")),
                             )
                         if not msg.get("ok"):
                             error = msg.get("error", {})
@@ -3699,15 +3694,12 @@ class OpenClawAdapter(HarnessAdapter):
                 response_text = agent_assistant_accum
             logger.error(
                 "chat deadline expired: partial_len=%d accum_len=%d "
-                "last_state=%s event_counts=%s first_events=%s "
-                "text_head=%r raw_sample=%r",
+                "last_state=%s event_counts=%s first_events=%s",
                 len(response_text),
                 len(agent_assistant_accum),
                 last_state,
                 json.dumps(event_counts),
                 first_event_types,
-                response_text[:400],
-                raw_event_samples[0] if raw_event_samples else "",
             )
             if response_text:
                 record_failure(
