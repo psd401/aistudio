@@ -19,13 +19,13 @@ const MAX_TITLE_CHARS = 200;
 /** Google allows 1,000. A short excerpt is all a hover card needs. */
 const MAX_SNIPPET_CHARS = 500;
 
-// The address runs to the last `)` before a space, so it may hold parentheses.
+/** The start of a footnote, up to the first space after its address. */
 const DEFINITION =
-  /^\[\^([\w-]{1,30})\]:\s*\[([^\]\n]+)\]\((https:\/\/\S+)\)(.*)$/;
+  /^\[\^([\w-]{1,30})\]:\s*\[([^\]\n]+)\]\((https:\/\/\S+)/;
 const REFERENCE = /\[\^([\w-]{1,30})\]/g;
 const INLINE_CODE = /(`[^`\n]+`)/;
 const FENCE = /^\s*(?:```|~~~)/;
-const CITATION_TAG = /<chat-citation data-id="[^"]*">(.*?)<\/chat-citation>/g;
+const CITATION_TAG = /<chat-citation data-id="[^"]*">([^<]*)<\/chat-citation>/g;
 
 interface Source {
   title: string;
@@ -57,6 +57,26 @@ function shorten(text: string, limit: number): string {
     : text;
 }
 
+function parseDefinition(line: string): (Source & { id: string }) | null {
+  const match = DEFINITION.exec(line);
+  if (!match) return null;
+  const [start, id, title, address] = match;
+  // The last `)` ends the address, so the address may hold parentheses.
+  const end = address.lastIndexOf(')');
+  const uri = address.slice(0, end);
+  if (end === -1 || uri === 'https://') return null;
+  const quote = address.slice(end + 1) + line.slice(start.length);
+  return {
+    id,
+    title: shorten(title.replace(/[*_`]/g, '').trim() || uri, MAX_TITLE_CHARS),
+    uri,
+    quote: shorten(
+      quote.trim().replace(/^["“]|["”]$/g, '').trim(),
+      MAX_SNIPPET_CHARS
+    ),
+  };
+}
+
 /** Lift the footnote definitions out, leaving code blocks as they are. */
 function takeDefinitions(text: string): {
   lines: Array<{ text: string; code: boolean }>;
@@ -68,20 +88,13 @@ function takeDefinitions(text: string): {
   for (const line of text.split('\n')) {
     const isFence = FENCE.test(line);
     if (isFence) inFence = !inFence;
-    const match =
+    const source =
       inFence || isFence || sources.size >= MAX_SOURCES
         ? null
-        : DEFINITION.exec(line.trim());
-    if (match) {
-      const [, id, title, uri, quote] = match;
-      sources.set(id, {
-        title: shorten(title.replace(/[*_`]/g, '').trim() || uri, MAX_TITLE_CHARS),
-        uri,
-        quote: shorten(
-          quote.trim().replace(/^["“]|["”]$/g, '').trim(),
-          MAX_SNIPPET_CHARS
-        ),
-      });
+        : parseDefinition(line.trim());
+    if (source) {
+      const { id, title, uri, quote } = source;
+      sources.set(id, { title, uri, quote });
     } else {
       lines.push({ text: line, code: inFence || isFence });
     }
@@ -144,17 +157,17 @@ export function citeSources(text: string): CitedText {
  * Sources read back from a reply's envelope. The agent writes that text too, so
  * they get the same `https` rule as a footnote.
  */
-export function safeElements(
-  elements: MessageElements | undefined
-): MessageElements | undefined {
-  const citations = Array.isArray(elements?.citations) ? elements.citations : [];
-  const groups = [elements, ...citations].map(group => group?.citedSources);
-  const safe = groups.every(
-    sources =>
-      Array.isArray(sources) &&
-      sources.every(source => String(source?.uri).startsWith('https://'))
+export function safeElements(elements: unknown): MessageElements | undefined {
+  const parsed = elements as Partial<MessageElements> | undefined;
+  const citations = Array.isArray(parsed?.citations) ? parsed.citations : [];
+  const safe = [parsed, ...citations].every(
+    group =>
+      Array.isArray(group?.citedSources) &&
+      group.citedSources.every(source =>
+        String(source?.uri).startsWith('https://')
+      )
   );
-  return safe ? elements : undefined;
+  return safe ? (parsed as MessageElements) : undefined;
 }
 
 /** The same text with plain `[1]` marks, for when the tags can't be sent. */

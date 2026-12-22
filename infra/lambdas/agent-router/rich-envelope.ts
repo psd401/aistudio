@@ -11,8 +11,6 @@
  * keep the two in lockstep.
  */
 
-import type { MessageElements } from './sources';
-
 export const RICH_ENVELOPE_OPEN = '<<<PSD_AGENT_RICH_V1>>>';
 export const RICH_ENVELOPE_CLOSE = '<<<END_PSD_AGENT_RICH_V1>>>';
 
@@ -20,8 +18,8 @@ export interface RichEnvelope {
   cardsV2?: unknown[];
   accessoryWidgets?: unknown[];
   actionResponse?: Record<string, unknown>;
-  /** Sources the router made from the reply's footnotes (sources.ts). */
-  elements?: MessageElements;
+  /** Router only: sources made from the reply's footnotes (its sources.ts). */
+  elements?: unknown;
   textFallback?: string;
 }
 
