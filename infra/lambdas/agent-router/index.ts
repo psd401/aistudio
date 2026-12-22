@@ -114,6 +114,14 @@ import {
 import { buildAccountRequestBody } from './account-request-payload';
 import { canInvokeOwnerAgent } from './delegation-policy';
 import {
+  checkTurnLine,
+  leaveTurnLine,
+  waitInTurnLine,
+  type TurnLineClient,
+  type TurnLinePlace,
+  type TurnLineTarget,
+} from './turn-line';
+import {
   conversationSessionIdHash,
   lookupThreadSession,
   resolveThreadConversationSessionId,
@@ -585,6 +593,11 @@ const SLASH_COMMAND_NAMES: Record<string, string> = {
 const ASIDE_RESPONSE_PREFIX = '[aside] ';
 const WORKSPACE_RETRY_FIRST_DELAY_MAX_SECONDS = 5;
 const WORKSPACE_RETRY_MAX_DELAY_SECONDS = 60;
+/**
+ * The next message in line retries sooner, because nobody else may start while
+ * it waits. 180 attempts at this delay still outlast the longest single turn.
+ */
+const WORKSPACE_RETRY_NEXT_IN_LINE_MAX_SECONDS = 15;
 const CHAT_DELIVERY_RETRY_VISIBILITY_SECONDS = 60;
 const WORKSPACE_DEFER_ATTRIBUTE = 'PsdWorkspaceDeferV1';
 const WORKSPACE_DEFER_MAX_ATTEMPTS = 180;
@@ -639,10 +652,12 @@ const MAX_CHAT_DELIVERY_TEXT_CHARS = 128 * 1024;
 class WorkspaceTurnDeferredError extends Error {
   readonly messageName: string | undefined;
   readonly reason: 'workspace-contended' | 'background-job-active';
+  readonly nextInLine: boolean;
 
   constructor(
     messageName: string | undefined,
-    reason: WorkspaceTurnDeferredError['reason']
+    reason: WorkspaceTurnDeferredError['reason'],
+    nextInLine = false
   ) {
     super(
       reason === 'background-job-active'
@@ -652,6 +667,7 @@ class WorkspaceTurnDeferredError extends Error {
     this.name = 'WorkspaceTurnDeferredError';
     this.messageName = messageName;
     this.reason = reason;
+    this.nextInLine = nextInLine;
   }
 }
 
@@ -1040,10 +1056,15 @@ async function deferWorkspaceTurn(
     });
     return false;
   }
-  const retryAfterSeconds = workspaceRetryDelaySeconds(
-    deferState,
-    error.messageName ??
-      crypto.createHash('sha256').update(record.body).digest('hex')
+  const retryAfterSeconds = Math.min(
+    workspaceRetryDelaySeconds(
+      deferState,
+      error.messageName ??
+        crypto.createHash('sha256').update(record.body).digest('hex')
+    ),
+    error.nextInLine
+      ? WORKSPACE_RETRY_NEXT_IN_LINE_MAX_SECONDS
+      : WORKSPACE_RETRY_MAX_DELAY_SECONDS
   );
   const claimReleased = await dependencies.releaseClaim(
     error.messageName,
@@ -5739,6 +5760,59 @@ function crossUserSessionId(
   return ownerConversationSessionId(human, targetUser);
 }
 
+const turnLineDynamoClient: TurnLineClient = {
+  get: input => dynamoClient.send(new GetCommand(input)),
+  update: input => dynamoClient.send(new UpdateCommand(input)),
+};
+
+/** The line of messages waiting for one owner's workspace. */
+function ownerTurnLine(
+  human: HumanMessage,
+  workspaceLockId: string,
+  log: ReturnType<typeof createLogger>
+): OwnerTurnLine {
+  const target: TurnLineTarget = {
+    tableName: process.env.SESSION_LOCKS_TABLE,
+    workspaceLockId,
+    messageName: human.message.name,
+    sentAt: human.message.createTime,
+  };
+  return {
+    check: () => checkTurnLine(turnLineDynamoClient, target, log),
+    wait: place => waitInTurnLine(turnLineDynamoClient, target, place, log),
+    leave: place => leaveTurnLine(turnLineDynamoClient, target, place, log),
+  };
+}
+
+interface OwnerTurnLine {
+  check(): Promise<TurnLinePlace>;
+  wait(place: TurnLinePlace): Promise<void>;
+  leave(place: TurnLinePlace): Promise<void>;
+}
+
+/**
+ * Take the owner's workspace lock when it is free and no older message is
+ * waiting for it. Otherwise keep this message's place and defer the turn.
+ */
+async function acquireLockInTurn(
+  human: HumanMessage,
+  line: OwnerTurnLine,
+  acquire: () => Promise<string | null>
+): Promise<string> {
+  const place = await line.check();
+  const lockToken = place.first ? await acquire() : null;
+  if (!lockToken) {
+    await line.wait(place);
+    throw new WorkspaceTurnDeferredError(
+      human.message.name,
+      'workspace-contended',
+      place.first
+    );
+  }
+  await line.leave(place);
+  return lockToken;
+}
+
 async function invokeCrossUserAgent(
   human: HumanMessage,
   invocation: CrossUserInvocation,
@@ -5748,13 +5822,11 @@ async function invokeCrossUserAgent(
   const sessionId = ownerSessionId(human, targetUser);
   const conversationSessionId = crossUserSessionId(human, targetUser);
   const workspaceLockId = ownerWorkspaceLockId(targetUser);
-  const lockToken = await tryAcquireSessionLock(workspaceLockId, log);
-  if (!lockToken) {
-    throw new WorkspaceTurnDeferredError(
-      human.message.name,
-      'workspace-contended'
-    );
-  }
+  const lockToken = await acquireLockInTurn(
+    human,
+    ownerTurnLine(human, workspaceLockId, log),
+    () => tryAcquireSessionLock(workspaceLockId, log)
+  );
   const result = await invokeWithSessionLockLease(
     {
       sessionId: workspaceLockId,
@@ -6032,6 +6104,7 @@ interface OwnerInvocationDependencies {
   isDuplicateMessage: typeof isDuplicateMessage;
   releaseMessageClaimForRetry: typeof releaseMessageClaimForRetry;
   tryAcquireSessionLock: typeof tryAcquireSessionLock;
+  ownerTurnLine: typeof ownerTurnLine;
   renewSessionLock: typeof renewSessionLock;
   releaseSessionLock: typeof releaseSessionLock;
   renewalScheduler: SessionLockRenewalScheduler;
@@ -6046,6 +6119,7 @@ const ownerInvocationDependencies: OwnerInvocationDependencies = {
   isDuplicateMessage,
   releaseMessageClaimForRetry,
   tryAcquireSessionLock,
+  ownerTurnLine,
   renewSessionLock,
   releaseSessionLock,
   renewalScheduler: sessionLockLeaseDependencies.scheduler,
@@ -6198,11 +6272,13 @@ async function invokeOwnerAgentWithDependencies(
     });
   }
 
+  const line = dependencies.ownerTurnLine(human, workspaceLockId, log);
   const jobIdentity = await dependencies.activeJobLockIdentity(
     workspaceLockId,
     log
   );
   if (jobIdentity !== null) {
+    await line.wait(await line.check());
     // Tell the thread before deferring: the requeued turn can wait up to
     // three hours, and silence is what made staff restate the request.
     await acknowledgeBackgroundJobDeferral(
@@ -6217,16 +6293,9 @@ async function invokeOwnerAgentWithDependencies(
     );
   }
 
-  const lockToken = await dependencies.tryAcquireSessionLock(
-    workspaceLockId,
-    log
+  const lockToken = await acquireLockInTurn(human, line, () =>
+    dependencies.tryAcquireSessionLock(workspaceLockId, log)
   );
-  if (!lockToken) {
-    throw new WorkspaceTurnDeferredError(
-      human.message.name,
-      'workspace-contended'
-    );
-  }
   const turnId = crypto.randomUUID();
   let live: LiveProgress | undefined;
   const result = await invokeWithSessionLockLease(

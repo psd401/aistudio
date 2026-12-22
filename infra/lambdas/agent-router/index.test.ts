@@ -202,6 +202,11 @@ function ownerDependencies(
     isDuplicateMessage: async () => false,
     releaseMessageClaimForRetry: async () => true,
     tryAcquireSessionLock: async () => "aside-lock",
+    ownerTurnLine: () => ({
+      check: async () => ({ first: true, waiting: false, sentAtMs: 0 }),
+      wait: async () => {},
+      leave: async () => {},
+    }),
     renewSessionLock: async () => true,
     releaseSessionLock: async () => {},
     renewalScheduler: {
@@ -2275,6 +2280,119 @@ describe("owner workspace attachment locking and contention", () => {
         })
       )
     ).rejects.toThrow("another turn")
+  })
+})
+
+describe("waiting messages keep the order they were sent", () => {
+  async function deferral(
+    overrides: Partial<OwnerDependencies>
+  ): Promise<InstanceType<typeof WorkspaceTurnDeferredError>> {
+    const human = ownerHuman({ messageText: "Second question" })
+    try {
+      await invokeOwnerAgentWithDependencies(
+        human,
+        OWNER_USER,
+        human.messageText,
+        TEST_LOG,
+        ownerDependencies(overrides)
+      )
+    } catch (error) {
+      if (error instanceof WorkspaceTurnDeferredError) return error
+      throw error
+    }
+    throw new Error("expected the turn to be deferred")
+  }
+
+  test("a free lock is left alone while an older message waits", async () => {
+    let lockAttempted = false
+    const waited: number[] = []
+    const error = await deferral({
+      tryAcquireSessionLock: async () => {
+        lockAttempted = true
+        return "lock"
+      },
+      ownerTurnLine: () => ({
+        check: async () => ({ first: false, waiting: true, sentAtMs: 7 }),
+        wait: async place => {
+          waited.push(place.sentAtMs)
+        },
+        leave: async () => {},
+      }),
+    })
+    expect(lockAttempted).toBe(false)
+    expect(waited).toEqual([7])
+    expect(error.nextInLine).toBe(false)
+  })
+
+  test("the oldest message waits as next in line when the lock is held", async () => {
+    let waits = 0
+    const error = await deferral({
+      tryAcquireSessionLock: async () => null,
+      ownerTurnLine: () => ({
+        check: async () => ({ first: true, waiting: false, sentAtMs: 7 }),
+        wait: async () => {
+          waits += 1
+        },
+        leave: async () => {},
+      }),
+    })
+    expect(waits).toBe(1)
+    expect(error.nextInLine).toBe(true)
+  })
+
+  test("a message behind a background job also keeps its place", async () => {
+    let waits = 0
+    const error = await deferral({
+      activeJobLockIdentity: async () => "job-lock-token",
+      ownerTurnLine: () => ({
+        check: async () => ({ first: true, waiting: false, sentAtMs: 7 }),
+        wait: async () => {
+          waits += 1
+        },
+        leave: async () => {},
+      }),
+    })
+    expect(waits).toBe(1)
+    expect(error.reason).toBe("background-job-active")
+  })
+
+  test("the next message in line retries within fifteen seconds", async () => {
+    const delays: number[] = []
+    const previousQueueUrl = process.env.ROUTER_QUEUE_URL
+    process.env.ROUTER_QUEUE_URL = "https://sqs.example.test/router"
+    try {
+      for (const nextInLine of [true, false]) {
+        await deferWorkspaceTurn(
+          {
+            body: "{}",
+            attributes: { ApproximateReceiveCount: "1" },
+            messageAttributes: {
+              PsdWorkspaceDeferV1: {
+                dataType: "String",
+                stringValue: JSON.stringify({ firstDeferredAt: 1000, attempt: 9 }),
+              },
+            },
+          } as unknown as Parameters<typeof deferWorkspaceTurn>[0],
+          new WorkspaceTurnDeferredError(
+            "spaces/a/messages/b",
+            "workspace-contended",
+            nextInLine
+          ),
+          TEST_LOG,
+          {
+            releaseClaim: async () => true,
+            enqueue: async input => {
+              delays.push(input.DelaySeconds ?? -1)
+            },
+            nowSeconds: () => 1300,
+          }
+        )
+      }
+    } finally {
+      if (previousQueueUrl === undefined) delete process.env.ROUTER_QUEUE_URL
+      else process.env.ROUTER_QUEUE_URL = previousQueueUrl
+    }
+    expect(delays).toEqual([15, 60])
   })
 })
 
