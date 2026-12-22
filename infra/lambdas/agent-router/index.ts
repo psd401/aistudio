@@ -68,7 +68,15 @@ import { Context as LambdaContext, SQSBatchResponse, SQSEvent, SQSRecord } from 
 import * as crypto from 'node:crypto';
 import type { Readable } from 'node:stream';
 import * as chatPkg from '@googleapis/chat';
-import { createGoogleChatWifAuth } from './google-chat-wif';
+import { createGoogleChatWifAuth, type GoogleChatWifAuth } from './google-chat-wif';
+import {
+  type AgentStreamEvent,
+  isRealChatMessageName,
+  LiveProgress,
+  readStopRequest,
+  type StopRequest,
+  type StreamRequest,
+} from './live-progress';
 import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { classifyTopic, isPrivateMessage, isoWeek, type Topic } from './topic-classifier';
 import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
@@ -274,7 +282,12 @@ if (!process.env.AGENTCORE_RUNTIME_ID) {
 // ---------------------------------------------------------------------------
 
 interface GoogleChatEvent {
-  type: 'MESSAGE' | 'ADDED_TO_SPACE' | 'REMOVED_FROM_SPACE' | 'CARD_CLICKED';
+  type:
+    | 'MESSAGE'
+    | 'ADDED_TO_SPACE'
+    | 'REMOVED_FROM_SPACE'
+    | 'CARD_CLICKED'
+    | 'STOP_REQUESTED';
   eventTime: string;
   space: {
     name: string;
@@ -331,6 +344,8 @@ interface GoogleChatEvent {
    * agent path so the agent decides the follow-up.
    */
   action?: CardClickAction;
+  /** On STOP_REQUESTED events, the live message whose Stop was pressed. */
+  stopRequest?: StopRequest;
   /** On CARD_CLICKED events, the values of the card's input widgets. */
   formInputs?: CardFormInput[];
   /**
@@ -456,6 +471,15 @@ function normalizeCommonChatEvent(
 }
 
 function normalizeChatEvent(raw: Record<string, unknown>): GoogleChatEvent {
+  const stopRequest = readStopRequest(raw);
+  if (stopRequest) {
+    return {
+      type: 'STOP_REQUESTED',
+      eventTime: '',
+      space: { name: '', type: 'TYPE_UNSPECIFIED' },
+      stopRequest,
+    };
+  }
   if (typeof raw.type === 'string') {
     const event = raw as unknown as GoogleChatEvent;
     if (event.type !== 'CARD_CLICKED') return event;
@@ -670,6 +694,7 @@ const CREDENTIALS_TTL_MS = 10 * 60 * 1000; // 10 minutes
 // caches its access token and refreshes it on expiry, so one instance serves
 // every warm invocation.
 let cachedChatClient: ReturnType<typeof chatPkg.chat> | null = null;
+let cachedChatAuth: GoogleChatWifAuth | null = null;
 
 // Cache SSM lookups at module scope to avoid redundant API calls on every invocation.
 // Fallback path only. The stack now sets AGENTCORE_RUNTIME_ID directly; this
@@ -1938,12 +1963,14 @@ async function applyGuardrails(
 // ---------------------------------------------------------------------------
 
 /**
- * Drain an AgentCore SSE stream, discard heartbeat and start events, and
- * return the last event carrying a `result` field.
+ * Drain an AgentCore SSE stream and return the last event carrying a `result`
+ * field. Every other event goes to `onEvent`, which feeds the live message.
  *
  * Stream contract (see infra/agent-image/agentcore_wrapper.py):
- *   - start event:     {"type": "start"} — immediate header flush
- *   - heartbeat event: {"type": "heartbeat", "elapsed_s": int} every ~30s
+ *   - start event:     {"type": "start", "stoppable"?: bool}
+ *   - heartbeat event: {"type": "heartbeat", "elapsed_s": int} when quiet
+ *   - progress event:  {"type": "progress", "tool": str, "skill"?: str}, only
+ *                      for a turn sent with a `turn_id`
  *   - final event:     {"result": "...", "metadata": {...}}
  *
  * SYNC: This function is intentionally duplicated in agent-cron/index.ts
@@ -1956,10 +1983,12 @@ async function applyGuardrails(
  * Known differences (intentional):
  *   - agent-cron accepts `Response`, agent-router accepts `{ body: unknown }`
  *   - agent-cron logs `totalElapsedMs` and `mode: 'streaming'`
+ *   - agent-cron has no live message, so it has no `onEvent`
  */
 async function consumeAgentCoreStream(
   response: { body: unknown },
   log: ReturnType<typeof createLogger>,
+  onEvent?: (event: AgentStreamEvent) => void,
 ): Promise<Record<string, unknown> | null> {
   if (!response.body) {
     log.error('AgentCore SSE response has no body');
@@ -1982,9 +2011,9 @@ async function consumeAgentCoreStream(
       const parsed: unknown = JSON.parse(payload);
       if (parsed && typeof parsed === 'object') {
         const obj = parsed as Record<string, unknown>;
-        if (obj.type === 'start') return; // Header-flush event — no payload to process
-        if (obj.type === 'heartbeat') {
-          heartbeats += 1;
+        if (obj.type === 'heartbeat') heartbeats += 1;
+        if (typeof obj.type === 'string') {
+          onEvent?.(obj);
           return;
         }
         if (typeof obj.result === 'string') {
@@ -2036,6 +2065,10 @@ interface AgentInvocationContext {
   attachments?: AgentAttachment[];
   deadlineS?: number;
   runtimeIdOverride?: string;
+  /** Asks the runtime for progress events and makes the turn stoppable. */
+  turnId?: string;
+  /** Receives the runtime's start, progress and heartbeat events. */
+  onEvent?: (event: AgentStreamEvent) => void;
 }
 
 interface AgentCoreResult {
@@ -2293,6 +2326,7 @@ function addOptionalAgentContext(
   if (context.threadContext) payload.thread_context = context.threadContext;
   if (context.attachments?.length) payload.attachments = context.attachments;
   if (context.deadlineS) payload.deadline_s = context.deadlineS;
+  if (context.turnId) payload.turn_id = context.turnId;
 }
 
 async function createAgentCoreRequestBody(
@@ -2332,18 +2366,28 @@ async function fetchAgentCoreResponse(
   sessionId: string,
   userContext?: AgentInvocationContext
 ): Promise<Awaited<ReturnType<typeof undiciFetch>>> {
-  const region = process.env.AWS_REGION || 'us-east-1';
-  const account = process.env.AWS_ACCOUNT_ID || '';
-  const runtimeArn = runtimeId.startsWith('arn:')
-    ? runtimeId
-    : `arn:aws:bedrock-agentcore:${region}:${account}:runtime/${runtimeId}`;
-  const hostname = `bedrock-agentcore.${region}.amazonaws.com`;
   const body = await createAgentCoreRequestBody(
     message,
     userId,
     sessionId,
     userContext
   );
+  return postToAgentCore(runtimeId, userId, sessionId, body);
+}
+
+async function postToAgentCore(
+  runtimeId: string,
+  userId: string,
+  sessionId: string,
+  body: string,
+  signal?: AbortSignal
+): Promise<Awaited<ReturnType<typeof undiciFetch>>> {
+  const region = process.env.AWS_REGION || 'us-east-1';
+  const account = process.env.AWS_ACCOUNT_ID || '';
+  const runtimeArn = runtimeId.startsWith('arn:')
+    ? runtimeId
+    : `arn:aws:bedrock-agentcore:${region}:${account}:runtime/${runtimeId}`;
+  const hostname = `bedrock-agentcore.${region}.amazonaws.com`;
   const signed = await agentCoreSigner.sign(
     new HttpRequest({
       method: 'POST',
@@ -2364,7 +2408,39 @@ async function fetchAgentCoreResponse(
     headers: signed.headers as Record<string, string>,
     body: signed.body as string,
     dispatcher: agentCoreDispatcher,
+    ...(signal ? { signal } : {}),
   });
+}
+
+const STOP_TURN_TIMEOUT_MS = 10_000;
+
+/**
+ * End a running turn. AgentCore delivers this to the microVM that already holds
+ * `sessionId`, and the wrapper answers it without waiting for the turn. The turn
+ * then ends through its normal path, so the workspace is still saved.
+ */
+async function stopAgentTurn(
+  userId: string,
+  sessionId: string,
+  turnId: string,
+  log: ReturnType<typeof createLogger>
+): Promise<boolean> {
+  const runtimeId = await resolveAgentCoreRuntimeId(undefined, log);
+  if (!runtimeId) return false;
+  const response = await postToAgentCore(
+    runtimeId,
+    userId,
+    sessionId,
+    JSON.stringify({ control: 'stop', turn_id: turnId }),
+    AbortSignal.timeout(STOP_TURN_TIMEOUT_MS)
+  );
+  if (!response.ok) {
+    await response.text();
+    throw new Error(`stop request returned HTTP ${response.status}`);
+  }
+  const answer = await readAgentCoreResponseBody(response, log);
+  const metadata = answer.metadata as { stop_accepted?: unknown } | undefined;
+  return metadata?.stop_accepted === true;
 }
 
 /**
@@ -2426,11 +2502,12 @@ async function agentCoreHttpFailure(
 
 async function readAgentCoreResponseBody(
   response: Awaited<ReturnType<typeof undiciFetch>>,
-  log: ReturnType<typeof createLogger>
+  log: ReturnType<typeof createLogger>,
+  onEvent?: (event: AgentStreamEvent) => void
 ): Promise<Record<string, unknown>> {
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('text/event-stream')) {
-    return (await consumeAgentCoreStream(response, log)) ?? {};
+    return (await consumeAgentCoreStream(response, log, onEvent)) ?? {};
   }
   return (await response.json()) as Record<string, unknown>;
 }
@@ -2538,7 +2615,9 @@ async function invokeAgentCore(
       userContext
     );
     if (!response.ok) return agentCoreHttpFailure(response, log);
-    return parseAgentCoreResult(await readAgentCoreResponseBody(response, log));
+    return parseAgentCoreResult(
+      await readAgentCoreResponseBody(response, log, userContext?.onEvent)
+    );
   } catch (error) {
     log.error('AgentCore invocation error', {
       error: error instanceof Error ? error.message : String(error),
@@ -2567,12 +2646,148 @@ async function invokeAgentCore(
  */
 async function getChatClient(): Promise<NonNullable<typeof cachedChatClient>> {
   if (!cachedChatClient) {
-    cachedChatClient = chatPkg.chat({
-      version: 'v1',
-      auth: createGoogleChatWifAuth(),
-    });
+    cachedChatClient = chatPkg.chat({ version: 'v1', auth: getChatAuth() });
   }
   return cachedChatClient;
+}
+
+function getChatAuth(): GoogleChatWifAuth {
+  cachedChatAuth ??= createGoogleChatWifAuth();
+  return cachedChatAuth;
+}
+
+const CHAT_STREAM_TIMEOUT_MS = 10_000;
+
+/** For Chat methods the pinned client library does not have yet. */
+async function requestChatApi(
+  input: StreamRequest
+): Promise<Record<string, unknown>> {
+  const response = await getChatAuth().request<Record<string, unknown>>({
+    url: input.url,
+    method: input.method,
+    ...(input.body ? { data: input.body } : {}),
+    timeout: CHAT_STREAM_TIMEOUT_MS,
+    // A repeated append would carry a token the first one already used.
+    retry: false,
+  });
+  return response.data ?? {};
+}
+
+// ---------------------------------------------------------------------------
+// Live message while a turn runs (see live-progress.ts)
+// ---------------------------------------------------------------------------
+
+/** Off unless the stack turns it on: the Chat API behind it is new. */
+const CHAT_LIVE_PROGRESS = process.env.CHAT_LIVE_PROGRESS === 'true';
+
+const STOP_REQUEST_TTL_SECONDS = 60 * 60;
+
+/**
+ * A press of Stop is stored beside the session locks. Chat message streams are
+ * named `spaces/<id>/streamMessages/<id>`, so the key cannot collide with one.
+ */
+function stopRequestKey(streamName: string): string {
+  return `chat-stop#${streamName}`;
+}
+
+/** The turn itself runs in another Lambda invocation, which reads this row. */
+async function saveStopRequest(
+  request: StopRequest,
+  log: ReturnType<typeof createLogger>,
+  send: (command: PutCommand) => Promise<unknown> = command =>
+    dynamoClient.send(command)
+): Promise<void> {
+  const tableName = process.env.SESSION_LOCKS_TABLE;
+  if (!tableName) return;
+  await send(
+    new PutCommand({
+      TableName: tableName,
+      Item: {
+        sessionId: stopRequestKey(request.streamName),
+        requestedBy: request.userEmail,
+        expiresAt: Math.floor(Date.now() / 1000) + STOP_REQUEST_TTL_SECONDS,
+      },
+    })
+  );
+  log.info('Stop pressed on a live message', { stream: request.streamName });
+}
+
+/**
+ * Chat only offers Stop to the person who sent the message, but the check is
+ * repeated here: nobody else may end someone's turn.
+ */
+async function isStopRequestedBy(
+  streamName: string,
+  userEmail: string,
+  send: (command: GetCommand) => Promise<{ Item?: Record<string, unknown> }> =
+    command => dynamoClient.send(command)
+): Promise<boolean> {
+  const tableName = process.env.SESSION_LOCKS_TABLE;
+  if (!tableName) return false;
+  const { Item } = await send(
+    new GetCommand({
+      TableName: tableName,
+      Key: { sessionId: stopRequestKey(streamName) },
+      ConsistentRead: true,
+    })
+  );
+  return Item?.requestedBy === userEmail.trim().toLowerCase();
+}
+
+interface StoppableTurn {
+  sessionId: string;
+  turnId: string;
+}
+
+function startLiveProgress(
+  human: HumanMessage,
+  turn: StoppableTurn,
+  log: ReturnType<typeof createLogger>
+): LiveProgress | undefined {
+  if (!CHAT_LIVE_PROGRESS || !isRealChatMessageName(human.message.name)) {
+    return undefined;
+  }
+  return new LiveProgress(human.spaceName, human.message.name, {
+    request: requestChatApi,
+    isStopRequested: streamName =>
+      isStopRequestedBy(streamName, human.senderEmail),
+    stopTurn: () =>
+      stopAgentTurn(human.senderEmail, turn.sessionId, turn.turnId, log),
+    log,
+  });
+}
+
+/**
+ * Finish the live message with the reply. False means the caller still has to
+ * post it: the live message is gone, or the reply has parts a stream cannot
+ * carry (buttons under the message, or an action response).
+ */
+async function finishLiveReply(
+  live: Pick<LiveProgress, 'finish' | 'discard'> | undefined,
+  spaceName: string,
+  text: string,
+  log: ReturnType<typeof createLogger>
+): Promise<boolean> {
+  if (!live) return false;
+  const { messageBody, hasCards, hasAccessoryWidgets } =
+    prepareGoogleChatMessage(spaceName, text, log);
+  if (hasAccessoryWidgets || messageBody.actionResponse) {
+    await live.discard();
+    return false;
+  }
+  const finished = await live.finish(
+    String(messageBody.text),
+    (messageBody.cardsV2 ?? []) as Array<Record<string, unknown>>
+  );
+  if (finished) {
+    log.info('Response sent to Google Chat', {
+      space: spaceName,
+      responseLength: text.length,
+      hasCards,
+      live: true,
+    });
+  }
+  return finished;
 }
 
 /**
@@ -4912,6 +5127,7 @@ const HANDLED_CHAT_EVENT_TYPES: ReadonlySet<string> = new Set([
   'ADDED_TO_SPACE',
   'REMOVED_FROM_SPACE',
   'CARD_CLICKED',
+  'STOP_REQUESTED',
 ]);
 
 function convertCardClickToMessage(
@@ -5778,6 +5994,8 @@ interface OwnerAgentTurn {
   prompt: string;
   responsePrefix: string;
   isAside: boolean;
+  /** The live message to finish or take away; absent when none was shown. */
+  live?: LiveProgress;
 }
 
 interface OwnerInvocationDependencies {
@@ -5791,6 +6009,7 @@ interface OwnerInvocationDependencies {
   renewalScheduler: SessionLockRenewalScheduler;
   invokeAgentCore: typeof invokeAgentCore;
   sendGoogleChatResponse: typeof sendGoogleChatResponse;
+  startLiveProgress?: typeof startLiveProgress;
 }
 
 const ownerInvocationDependencies: OwnerInvocationDependencies = {
@@ -5804,6 +6023,7 @@ const ownerInvocationDependencies: OwnerInvocationDependencies = {
   renewalScheduler: sessionLockLeaseDependencies.scheduler,
   invokeAgentCore,
   sendGoogleChatResponse,
+  startLiveProgress,
 };
 
 /**
@@ -5979,6 +6199,8 @@ async function invokeOwnerAgentWithDependencies(
       'workspace-contended'
     );
   }
+  const turnId = crypto.randomUUID();
+  let live: LiveProgress | undefined;
   const result = await invokeWithSessionLockLease(
     {
       sessionId: workspaceLockId,
@@ -5988,6 +6210,9 @@ async function invokeOwnerAgentWithDependencies(
     lockToken,
     log,
     async () => {
+      // Only once the turn really starts: a deferred turn is retried, and each
+      // try would otherwise show its own live message.
+      live = dependencies.startLiveProgress?.(human, { sessionId, turnId }, log);
       await dependencies.fetchChatUploads(
         human.attachments,
         user.workspacePrefix,
@@ -6000,12 +6225,17 @@ async function invokeOwnerAgentWithDependencies(
         human.senderEmail,
         sessionId,
         log,
-        buildAgentInvocationContext(
-          human,
-          user,
-          undefined,
-          conversationSessionId
-        )
+        {
+          ...buildAgentInvocationContext(
+            human,
+            user,
+            undefined,
+            conversationSessionId
+          ),
+          ...(live
+            ? { turnId, onEvent: event => live?.onAgentEvent(event) }
+            : {}),
+        }
       );
     },
     {
@@ -6013,8 +6243,12 @@ async function invokeOwnerAgentWithDependencies(
       releaseSessionLock: dependencies.releaseSessionLock,
       scheduler: dependencies.renewalScheduler,
     },
-  );
+  ).catch(async (error: unknown) => {
+    await live?.discard();
+    throw error;
+  });
   return {
+    ...(live ? { live } : {}),
     result,
     sessionId,
     workspaceLockId,
@@ -6200,25 +6434,35 @@ async function handleOwnerTurn(
       threshold: TOKEN_LIMIT,
     });
   }
-  if (
-    await promoteOwnerTurn(
+  let promoted: boolean;
+  try {
+    promoted = await promoteOwnerTurn(
       { human, prepared, turn, startTime },
       log
-    )
-  ) {
+    );
+  } catch (error) {
+    await turn.live?.discard();
+    throw error;
+  }
+  if (promoted) {
+    // The background job posts its own reply later.
+    await turn.live?.discard();
     return;
   }
-  await sendGoogleChatResponse(
-    human.spaceName,
-    human.threadName,
-    buildOwnerResponse(human, turn.result, turn.responsePrefix),
-    log,
-    humanChatDeliveryContext(
-      human,
-      turn.conversationSessionId,
-      true
-    )
-  );
+  const reply = buildOwnerResponse(human, turn.result, turn.responsePrefix);
+  if (!(await finishLiveReply(turn.live, human.spaceName, reply, log))) {
+    await sendGoogleChatResponse(
+      human.spaceName,
+      human.threadName,
+      reply,
+      log,
+      humanChatDeliveryContext(
+        human,
+        turn.conversationSessionId,
+        true
+      )
+    );
+  }
   await recordOwnerResult(human, prepared, turn, startTime, log);
 }
 
@@ -6334,6 +6578,11 @@ async function processRecord(
     return;
   }
   const parsedEvent = await parseChatEventRecord(record, log);
+  if (parsedEvent.stopRequest) {
+    // Before the per-owner lock, which the turn to stop is holding.
+    await saveStopRequest(parsedEvent.stopRequest, log);
+    return;
+  }
   const chatEvent = convertCardClickToMessage(parsedEvent, log);
   if (await handleNonMessageEvent(chatEvent, log)) return;
   const incoming = extractIncomingMessage(chatEvent, log);
@@ -6381,6 +6630,10 @@ export const agentRouterTestHelpers = {
   ownerWorkspaceLockId,
   asideSessionId,
   invokeOwnerAgentWithDependencies,
+  consumeAgentCoreStream,
+  finishLiveReply,
+  saveStopRequest,
+  isStopRequestedBy,
   buildOwnerResponse,
   buildOwnerJobPromotionInput,
   handleNonMessageEvent,

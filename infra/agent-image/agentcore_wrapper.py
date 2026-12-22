@@ -50,6 +50,7 @@ from harness_adapter import OpenClawAdapter
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
+from turn_control import ActiveTurns, StoppedConversations, TurnControl
 
 # Runtime path OpenClaw reads its credential-free config and bootstrap files from.
 OPENCLAW_CONFIG_PATH = "/home/node/.openclaw/openclaw.json"
@@ -196,6 +197,8 @@ _REQUEST_PROOF_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 # harness_adapter._remember_pending_question so a grep for either name finds
 # both halves.
 _invocation_lock = asyncio.Lock()
+_active_turns = ActiveTurns()
+_stopped_conversations = StoppedConversations()
 FINAL_WORKSPACE_FLUSH_SECONDS = 120
 # Interactive and cron callers run inside a 900-second Lambda. A stuck
 # privileged relay must not consume the time reserved for stopping OpenClaw,
@@ -598,6 +601,39 @@ async def _finalize_invocation_authority(
     return finalization_confirmed
 
 
+async def _relay_turn_events(
+    turn: asyncio.Future,
+    progress_events: asyncio.Queue,
+    started_at: float,
+    quiet_seconds: float = 30,
+):
+    """Yield progress as it happens, and a heartbeat after each quiet spell.
+
+    Ends when the turn does. Every yield writes bytes to the SSE response,
+    which keeps the connection alive past any infrastructure idle timeout.
+    """
+    next_event = asyncio.ensure_future(progress_events.get())
+    try:
+        while True:
+            done, _ = await asyncio.wait(
+                {turn, next_event},
+                timeout=quiet_seconds,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if turn in done:
+                return
+            if next_event in done:
+                yield next_event.result()
+                next_event = asyncio.ensure_future(progress_events.get())
+                continue
+            yield {
+                "type": "heartbeat",
+                "elapsed_s": int(time.time() - started_at),
+            }
+    finally:
+        next_event.cancel()
+
+
 def _serialize_invocations(function):
     """Hold one owner's authority and revoke it before the terminal result."""
 
@@ -617,6 +653,14 @@ def _serialize_invocations(function):
     async def serialized(*args, **kwargs):
         finalized = False
         payload = args[0] if args else kwargs.get("payload")
+        if isinstance(payload, dict) and payload.get("control") == "stop":
+            # Handled before the lock on purpose: the turn to stop is the one
+            # holding it. This path touches no workspace and no authority; it
+            # can only end a turn whose unguessable id the caller already has.
+            stopped = _active_turns.stop(payload.get("turn_id"))
+            logger.info("stop request: matched_running_turn=%s", stopped)
+            yield {"result": "", "metadata": {"stop_accepted": stopped}}
+            return
         proxy_drain_seconds = _resolve_proxy_finalization_drain_seconds(
             payload
         )
@@ -1059,9 +1103,10 @@ def usage_capture_looks_broken(metadata: Mapping[str, Any]) -> bool:
 
     Deliberately narrow, so it stays actionable:
       - failed turns are excluded (a 0-token error turn is expected),
+      - so are turns the person stopped, possibly before any model call ended,
       - turns with no model calls are excluded (nothing ran; zero is honest).
     """
-    if metadata.get("failed"):
+    if metadata.get("failed") or metadata.get("stopped"):
         return False
     try:
         model_calls = int(metadata.get("model_call_count") or 0)
@@ -1514,11 +1559,19 @@ def main():
 
         Stream contract:
           - first yield: {"type": "start"} — flushes headers immediately
-          - heartbeats:  {"type": "heartbeat", "elapsed_s": int} every ~30s
+          - heartbeats:  {"type": "heartbeat", "elapsed_s": int} after every
+                         ~30s without another event
+          - progress:    {"type": "progress", "tool": str, "skill"?: str} when
+                         a tool starts; only for a caller that sent `turn_id`
           - final yield: {"result": "...", "metadata": {...}}
 
-        Both the cron and router Lambdas discard heartbeat/start events and
-        extract the final event's `result` field. See consumeAgentCoreStream()
+        `{"control": "stop", "turn_id": ...}` is a separate request that ends
+        the running turn with that id; `_serialize_invocations` answers it
+        without waiting for the turn.
+
+        The cron Lambda discards every event but the last; the router also uses
+        start and progress for the live message in Google Chat. Both extract
+        the final event's `result` field. See consumeAgentCoreStream()
         in infra/lambdas/agent-cron/index.ts and agent-router/index.ts.
 
         Expected payload keys (all optional except `prompt`):
@@ -1532,6 +1585,8 @@ def main():
             invocation_request_proof_key
                                       — root-relay-only derived signing key
             model                     — optional model override
+            turn_id                   — router-minted id: turns on progress
+                                        events and makes the turn stoppable
             invoked_by_email          — cross-user: email of the person consulting this agent
             invoked_by_display_name   — cross-user: display name of the invoker
             audience                  — "shared-space" for a public Google Chat room
@@ -1946,17 +2001,29 @@ def main():
             thread_context=thread_context,
         )
 
+        if _stopped_conversations.pop(conversation_session_id):
+            framed = (
+                "[previous-turn: the user pressed Stop, so your last turn in "
+                "this conversation ended early at their request]\n" + framed
+            )
+
         # Flush the SSE headers immediately. Without an early yield the SDK
         # waits for the first chunk before sending headers, defeating the
         # streaming purpose.
         invocation_start = time.time()
+        turn_id = payload.get("turn_id")
+        turn_id = turn_id if isinstance(turn_id, str) else ""
         yield {
             "type": "start",
             "session_id": conversation_session_id,
             "runtime_session_id": session_id,
+            # Tells the router a stop request will be understood. An older
+            # image would run one as an ordinary, empty message.
+            "stoppable": bool(turn_id),
         }
 
         loop = asyncio.get_running_loop()
+        progress_events: asyncio.Queue = asyncio.Queue()
         # Snapshot the proxy's cumulative usage BEFORE the turn so we can take a
         # delta afterward (issue #1083). The proxy is the ground-truth capture
         # point for GLM-5 token usage — OpenClaw's WS events don't surface it
@@ -1970,24 +2037,33 @@ def main():
         # of THIS turn's tokens, and `final − baseline` then under-counts. The
         # baseline must be fully read before process_task is scheduled.
         usage_baseline = await loop.run_in_executor(None, read_proxy_usage)
+        process_options: dict = {"allow_silent": allow_silent}
+        if turn_id:
+            control = TurnControl(
+                lambda event: loop.call_soon_threadsafe(
+                    progress_events.put_nowait, event
+                )
+            )
+            process_options["control"] = control
+            _active_turns.register(turn_id, control)
         process_task = loop.run_in_executor(
             None,
             functools.partial(
                 adapter.process, framed, conversation_session_id, model_override,
-                deadline_s, allow_silent=allow_silent,
+                deadline_s, **process_options,
             ),
         )
 
-        # Heartbeat every 30s while adapter.process runs in the executor.
-        # Each yield writes bytes to the SSE response, keeping the connection
-        # alive past any infrastructure idle timeout.
-        while True:
-            try:
-                result = await asyncio.wait_for(asyncio.shield(process_task), timeout=30)
-                break
-            except asyncio.TimeoutError:
-                elapsed = int(time.time() - invocation_start)
-                yield {"type": "heartbeat", "elapsed_s": elapsed}
+        try:
+            async for event in _relay_turn_events(
+                process_task, progress_events, invocation_start
+            ):
+                yield event
+            result = process_task.result()
+        finally:
+            _active_turns.release(turn_id)
+        if getattr(result, "stopped", False):
+            _stopped_conversations.add(conversation_session_id)
 
         # Take the post-turn usage delta from the Mantle proxy (issue #1083).
         # The proxy reads every OpenAI-compatible response's `usage` object and
@@ -2150,6 +2226,8 @@ def main():
                 # only). agent-cron reads this to skip the Chat post; the empty
                 # result is intended, not a failure.
                 "silent": bool(getattr(result, "silent", False)),
+                # The person pressed Stop; not a failure.
+                "stopped": bool(getattr(result, "stopped", False)),
             }
 
         # Zero-usage successful turn: emit the metric the AgentPlatform stack

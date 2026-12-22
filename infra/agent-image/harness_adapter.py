@@ -28,6 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat
+from turn_control import TurnControl
 
 logger = logging.getLogger("harness_adapter")
 
@@ -288,6 +289,9 @@ class TurnResult:
     # `text` is empty and this is NOT a failure: the wrapper forwards it as
     # metadata.silent and agent-cron skips the Chat post.
     silent: bool = False
+    # True when the person pressed Stop and the run ended because of it. NOT a
+    # failure: no agent_failures row, no nudge and no retry.
+    stopped: bool = False
     # A failure this ATTEMPT hit that has not been written to agent_failures
     # yet, because `process()` may still recover the turn by retrying it (see
     # `_should_retry_upstream`). `process()` is the only reader: it flushes the
@@ -453,6 +457,12 @@ MAX_RESOLVE_TERMINAL_FRAMES = 16
 # back to a normal chat.send. Small on purpose: this sits in front of the
 # user's turn, and every path out of it is safe.
 RESOLVE_ACK_WAIT_S = 10
+
+# How often a stoppable turn looks for a Stop while the gateway is quiet.
+STOP_POLL_S = 1
+
+# How long to wait for the gateway to confirm an abort before ending the turn.
+STOP_GRACE_S = 10
 
 
 # --- question answering -------------------------------------------------
@@ -788,6 +798,34 @@ def _describe_completed_tools(
     )
 
 
+def _stopped_reply(
+    partial: str,
+    tool_calls: List[Dict[str, Any]],
+    tool_starts: Dict[str, Dict[str, Any]],
+) -> str:
+    """The reply for a turn the person stopped.
+
+    Work done before the Stop is real, so it is named rather than implied to
+    have been undone.
+    """
+    names = []
+    for call in [*tool_calls, *tool_starts.values()]:
+        name = call.get("name")
+        if isinstance(name, str) and name and name != "unknown" and name not in names:
+            names.append(name)
+    note = "Stopped."
+    if names:
+        shown = ", ".join(names[:5])
+        more = f" (+{len(names) - 5} more)" if len(names) > 5 else ""
+        note += (
+            f" Before that I had started or finished: {shown}{more}. "
+            "Anything already changed stays changed."
+        )
+    elif tool_calls or tool_starts:
+        note += " Some steps had already run, and anything they changed stays changed."
+    return f"{partial}\n\n{note}" if partial else note
+
+
 # Statuses that mean a call had NOT finished when the turn died. Anything else
 # terminal — including a status this build does not know — counts as completed,
 # because assuming an unknown status means "did not run" is the unsafe
@@ -918,6 +956,8 @@ class OpenClawAdapter(HarnessAdapter):
     }
 
     def __init__(self) -> None:
+        # Set per turn by process(); None when the caller cannot stop it.
+        self._turn_control: Optional[TurnControl] = None
         self._gateway_port: int = 3100
         self._process: Optional[subprocess.Popen] = None
         self._process_group_id: Optional[int] = None
@@ -1715,6 +1755,7 @@ class OpenClawAdapter(HarnessAdapter):
         _is_nudge: bool = False,
         *,
         allow_silent: bool = False,
+        control: Optional[TurnControl] = None,
     ) -> TurnResult:
         """Run one turn, retrying once when the UPSTREAM model call fails
         before any work happened.
@@ -1731,6 +1772,11 @@ class OpenClawAdapter(HarnessAdapter):
         provably side-effect-free, so this never re-runs work: a turn that
         already created a Doc is not retried, whatever it failed with.
         """
+        # Unconditional for a top-level turn, so a turn without a control can
+        # never inherit the previous turn's Stop. The nudge leg keeps the
+        # control of the turn it belongs to.
+        if not _is_nudge:
+            self._turn_control = control
         started_at = time.monotonic()
         attempt = self._process_once(
             message, session_id, model_override, deadline_s, _is_nudge,
@@ -2112,6 +2158,17 @@ class OpenClawAdapter(HarnessAdapter):
             raise RuntimeError(
                 "OpenClaw gateway is not ready — configure() with gateway_port "
                 "must be called before process()"
+            )
+
+        control = self._turn_control
+        if control is not None and control.stop_requested:
+            # Stopped between legs (before the first send, during the upstream
+            # retry pause, or before a nudge). Nothing has been sent, so there
+            # is no run to abort.
+            return TurnResult(
+                text=_stopped_reply("", [], {}),
+                model=model_override,
+                stopped=True,
             )
 
         # Track metadata across the whole turn. The user message is the
@@ -2578,8 +2635,30 @@ class OpenClawAdapter(HarnessAdapter):
                 # create_connection which, combined with the old 120s
                 # outer deadline, meant any idle >120s killed the turn
                 # with the scratchpad as the final reply.
-                ws.settimeout(60)
+                #
+                # With a control the wait is short instead, so a Stop is seen
+                # within a second. An idle timeout keeps any partly received
+                # frame, so polling loses nothing.
+                ws.settimeout(60 if control is None else STOP_POLL_S)
+                user_stopped = False
                 while time.time() < deadline:
+                    if (
+                        control is not None
+                        and control.stop_requested
+                        and not user_stopped
+                    ):
+                        user_stopped = True
+                        logger.info("stop requested: aborting the run")
+                        ws.send(json.dumps({
+                            "type": "req",
+                            "id": str(uuid.uuid4()),
+                            "method": "chat.abort",
+                            "params": {"sessionKey": session_id or "default"},
+                        }))
+                        # The gateway confirms with an `aborted` chat event. If
+                        # it never comes, end the turn anyway: the wrapper stops
+                        # the gateway, and every tool with it, right after.
+                        deadline = min(deadline, time.time() + STOP_GRACE_S)
                     if resumed_frames:
                         # The resumed run's output that arrived while we were
                         # waiting for the question.resolve ack. Drained first
@@ -2830,6 +2909,10 @@ class OpenClawAdapter(HarnessAdapter):
                                 self._record_item_tool_event(
                                     data, tool_starts, tool_calls
                                 )
+                                if control is not None and data.get("phase") == "start":
+                                    control.tool_started(
+                                        data.get("name"), data.get("meta")
+                                    )
                         elif stream == "tool_call" and isinstance(data, dict):
                             # Same boundary rule for protocol-v3 tool events.
                             if agent_assistant_accum or response_text:
@@ -2847,6 +2930,11 @@ class OpenClawAdapter(HarnessAdapter):
                                 "args": data.get("arguments") or data.get("args") or data.get("input"),
                                 "started_at": time.time(),
                             }
+                            if control is not None:
+                                control.tool_started(
+                                    tool_starts[tool_id]["name"],
+                                    tool_starts[tool_id]["args"],
+                                )
                         elif stream == "tool_result" and isinstance(data, dict):
                             if agent_assistant_accum or response_text:
                                 if not agent_payload.get("isHeartbeat"):
@@ -3016,6 +3104,10 @@ class OpenClawAdapter(HarnessAdapter):
                                 response_text, agent_assistant_accum
                             )
                             got_final = True
+                            break
+
+                        elif state == "error" and user_stopped:
+                            # The abort surfacing as an error, not a failure.
                             break
 
                         elif state == "error":
@@ -3430,6 +3522,7 @@ class OpenClawAdapter(HarnessAdapter):
             error_class: Optional[str] = None,
             nudged: bool = False,
             silent: bool = False,
+            stopped: bool = False,
         ) -> TurnResult:
             assistant = text or ""
             log = list(messages_log)
@@ -3453,6 +3546,27 @@ class OpenClawAdapter(HarnessAdapter):
                 error_class=error_class,
                 nudged=nudged,
                 silent=silent,
+                stopped=stopped,
+            )
+
+        # The person pressed Stop. A run that finished its answer before the
+        # abort landed keeps that answer; anything else ends here, ahead of the
+        # abort, deadline and empty-reply handling, all of which would report a
+        # failure or start more work.
+        if user_stopped and not (got_final and response_text.strip()):
+            partial = response_text
+            if not partial and not tool_activity_since_text:
+                partial = agent_assistant_accum
+            logger.info(
+                "turn stopped by the person: tool_calls=%d in_flight=%d "
+                "aborted=%s latency_ms=%d",
+                len(tool_calls), len(tool_starts), chat_aborted, latency_ms,
+            )
+            return _result(
+                _stopped_reply(
+                    _format_for_chat(partial.strip()), tool_calls, tool_starts
+                ),
+                stopped=True,
             )
 
         # A lifecycle error is terminal unless OpenClaw subsequently emits a
@@ -3738,6 +3852,7 @@ class OpenClawAdapter(HarnessAdapter):
                 return TurnResult(
                     text=nudged.text,
                     silent=nudged.silent,
+                    stopped=nudged.stopped,
                     model=nudged.model or observed_model,
                     # Safe to sum: this leg's transcript window was read before
                     # the nudge was sent, so the nudge's own window starts after

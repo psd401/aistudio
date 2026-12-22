@@ -518,6 +518,7 @@ async function getRuntimeId(log: Logger): Promise<string> {
  * Stream contract (see infra/agent-image/agentcore_wrapper.py):
  *   - start event:     {"type": "start"} — immediate header flush
  *   - heartbeat event: {"type": "heartbeat", "elapsed_s": int} every ~30s
+ *   - progress event:  only sent for a router turn (it asks with `turn_id`)
  *   - final event:     {"result": "...", "metadata": {...}}
  *
  * SYNC: This function is intentionally duplicated in agent-router/index.ts
@@ -530,6 +531,7 @@ async function getRuntimeId(log: Logger): Promise<string> {
  * Known differences (intentional):
  *   - agent-cron accepts `Response`, agent-router accepts `{ body: unknown }`
  *   - agent-cron logs `totalElapsedMs` and `mode: 'streaming'`
+ *   - agent-router passes start, heartbeat and progress events to `onEvent`
  */
 async function consumeAgentCoreStream(
   response: Response,

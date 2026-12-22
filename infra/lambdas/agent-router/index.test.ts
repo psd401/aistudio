@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { agentRouterTestHelpers, createLogger } from "./index"
+import type { LiveProgress } from "./live-progress"
 import {
   JOB_DEADLINE_S,
   JOB_INVOCATION_CONTEXT_TTL_S,
@@ -3087,5 +3088,69 @@ describe("front-door rejections and the owner workspace mutex", () => {
     )
 
     expect(released).toEqual([])
+  })
+})
+
+describe("live message during an owner turn", () => {
+  test("feeds the live message from the turn and removes it when the turn throws", async () => {
+    const human = ownerHuman({ spaceType: "DM", messageText: "Hello" })
+    const seen: string[] = []
+    const live = {
+      onAgentEvent: (event: Record<string, unknown>) => {
+        seen.push(String(event.type))
+      },
+      discard: async () => {
+        seen.push("discard")
+      },
+    } as unknown as LiveProgress
+    let shownFor = ""
+    const run = (outcome: () => typeof AGENT_RESULT) =>
+      invokeOwnerAgentWithDependencies(
+        human,
+        OWNER_USER,
+        human.messageText,
+        TEST_LOG,
+        ownerDependencies({
+          startLiveProgress: (_human, turn) => {
+            shownFor = turn.turnId
+            return live
+          },
+          invokeAgentCore: async (_m, _u, _s, _log, context) => {
+            expect(context?.turnId).toBe(shownFor)
+            context?.onEvent?.({ type: "progress", tool: "read" })
+            return outcome()
+          },
+        })
+      )
+
+    expect((await run(() => AGENT_RESULT))?.live).toBe(live)
+    expect(seen).toEqual(["progress"])
+    await expect(
+      run(() => {
+        throw new Error("runtime unavailable")
+      })
+    ).rejects.toThrow("runtime unavailable")
+    expect(seen).toEqual(["progress", "progress", "discard"])
+  })
+
+  test("shows no live message for a turn that is deferred", async () => {
+    const human = ownerHuman({ spaceType: "DM", messageText: "Hello" })
+    let started = 0
+    await expect(
+      invokeOwnerAgentWithDependencies(
+        human,
+        OWNER_USER,
+        human.messageText,
+        TEST_LOG,
+        ownerDependencies({
+          tryAcquireSessionLock: async () => null,
+          startLiveProgress: () => {
+            started += 1
+            return undefined
+          },
+        })
+      )
+    ).rejects.toThrow()
+    expect(started).toBe(0)
   })
 })

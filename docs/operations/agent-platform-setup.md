@@ -1111,6 +1111,49 @@ intent text.
 | `--engine quickchart` exits 3 without a chart | Data is `--sensitive` or trips the PII regex | Intended (REV-INFRA-002). Drop `--engine quickchart` — the default engine renders the same chart on-host |
 | Buttons do nothing | CARD_CLICKED event not arriving at Router | Search the Router logs for `CARD_CLICKED — synthesising user message`. If it is missing, search for `Unhandled Chat event`, which lists the key names Google sent |
 
+## Live progress and the Stop button
+
+While an owner's turn runs, the router can show a live message under the
+person's message: a status line ("Working in Google Workspace…"), the steps so
+far, and Chat's own Stop button. When the turn ends, that message becomes the
+reply. It uses `spaces.streamMessages` and lives in
+`infra/lambdas/agent-router/live-progress.ts`.
+
+**Where it is on.** `CHAT_LIVE_PROGRESS` on the router Lambda, set in
+`agent-platform-stack.ts`. Only `dev` has it. `/ask` turns, card clicks and
+background jobs still post an ordinary message. To switch it off in a hurry, set
+the variable to `false` on the Lambda; no image or code change is needed.
+
+**It is never required.** Every failure of the live message (a space that
+refuses streams, a lost update, a refused finish) removes it, and the reply goes
+out through the normal path with its durable retry.
+
+**What it shows.** Only fixed phrases from `live-progress.ts`. The runtime sends
+the router a tool name and a skill name, never arguments, file names or model
+text, because everyone in a shared space can read the steps. A new skill shows
+as "Working on it" until it gets a phrase in `SKILL_STEPS`.
+
+**How Stop works.**
+
+1. Chat sends a system command event naming the live message. The router saves
+   `chat-stop#<stream name>` in the session-locks table, with who pressed it.
+   This happens before the per-owner lock, which the running turn holds.
+2. The Lambda running the turn looks for that row every 2 seconds and checks
+   that the person is the one who sent the message.
+3. It sends `{"control": "stop", "turn_id": …}` to the same AgentCore session.
+   The wrapper answers without waiting for the turn, and the adapter aborts the
+   run.
+4. The turn then ends the normal way: OpenClaw stops, the workspace is saved, and
+   the live message becomes "Stopped." plus what had already run. Saving takes
+   some seconds, and the status reads "Stopping…" until then.
+
+A stopped turn is not a failure: it writes no `agent_failures` row, and the
+agent is told on the next turn that the person stopped it. Work already done,
+such as a sent email, is not undone.
+
+An agent image from before this feature never says it is `stoppable`. The router
+then shows progress as a status line only, and Stop has no effect.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
