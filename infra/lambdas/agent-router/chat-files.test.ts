@@ -6,6 +6,7 @@ import {
   sendChatFiles,
   type ChatFileDependencies,
 } from "./chat-files"
+import { agentRouterTestHelpers, createLogger } from "./index"
 
 const TARGET = {
   spaceName: "spaces/dm",
@@ -54,6 +55,22 @@ describe("files under an answer", () => {
     expect(isShownByDriveLink(one, `I used [the plan](${source}).`)).toBe(false)
     expect(isShownByDriveLink(one, `I used ${source} for this.`)).toBe(false)
     expect(isShownByDriveLink(one, `Done.\n\n[^1]: [Plan](${source})`)).toBe(false)
+  })
+
+  test("a link that was cut off a long reply does not count", () => {
+    const link = "https://drive.google.com/file/d/a-1/view"
+    const posted = (text: string) =>
+      String(
+        agentRouterTestHelpers.prepareGoogleChatMessage(
+          "spaces/dm",
+          text,
+          createLogger({ requestId: "chat-files-test" }),
+          true
+        ).messageBody.text
+      )
+    const one = readChatFiles(["work/a.pdf"])
+    expect(isShownByDriveLink(one, posted(`Done.\n\n${link}`))).toBe(true)
+    expect(isShownByDriveLink(one, posted(`${"x".repeat(32_000)}\n\n${link}`))).toBe(false)
   })
 
   test("only deliverable files inside work/ are read", () => {

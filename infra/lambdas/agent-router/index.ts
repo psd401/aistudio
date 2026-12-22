@@ -3045,7 +3045,7 @@ async function attachReplyFiles(
   human: HumanMessage,
   user: AgentUser,
   files: ChatFile[] | undefined,
-  reply: string,
+  reply: { text: string; markdown: boolean },
   log: ReturnType<typeof createLogger>
 ): Promise<void> {
   if (
@@ -3056,7 +3056,14 @@ async function attachReplyFiles(
   ) {
     return;
   }
-  if (isShownByDriveLink(files, reply)) {
+  // The text as it was posted: a long reply is cut, and can lose its link.
+  const { messageBody } = prepareGoogleChatMessage(
+    human.spaceName,
+    reply.text,
+    log,
+    reply.markdown
+  );
+  if (isShownByDriveLink(files, String(messageBody.text))) {
     log.info('File not attached: Chat previews its Drive link');
     return;
   }
@@ -7270,7 +7277,7 @@ async function handleOwnerTurn(
     human,
     prepared.user,
     turn.result.chatFiles,
-    turn.result.response,
+    { text: reply, markdown },
     log
   );
   await titleChatSession(human, turn.result.sessionTitle, log);
