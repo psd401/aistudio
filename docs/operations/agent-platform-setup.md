@@ -960,7 +960,7 @@ release (Morning Brief "chat deadline expired"; nested
 workspace double-nesting fix is present — no Docker required, just `curl`/`jq`/`gh`:
 
 ```bash
-REPO=openclaw/openclaw; TAG=2026.7.2-beta.5  # exact reviewed release; prefer stable when it contains required fixes
+REPO=openclaw/openclaw; TAG=2026.12.17  # exact reviewed release
 TOKEN=$(curl -s "https://ghcr.io/token?scope=repository:$REPO:pull&service=ghcr.io" | jq -r .token)
 
 # Multi-arch index digest (this is what goes in FROM):
@@ -988,6 +988,33 @@ gh api "repos/$REPO/compare/v$TAG...8636bb6981844e4674ee2cdbc0d8d32aa2a8b816" \
 Then update the `FROM` digest and the header block in `infra/agent-image/Dockerfile`,
 and **always** finish with the Morning Brief smoke test (below) — a trivial
 "respond OK" prompt masks session-completion regressions.
+
+Also refresh `openclaw_runtime_patch.mjs` (it fails the build on any other host
+version) and the harness pins in `eval/candidates/manifests/`.
+
+`build-and-push.sh` squashes the finished image to one layer with
+`flatten_image.py`. AgentCore can't mount an image with 54 or more layers, and
+the 2026.12.17 base has 47 before ours. Don't push an image built with plain
+`docker build`.
+
+### Upgrading to OpenClaw 2026.12
+
+2026.12 upgrades a user's session databases (agent schema 16 to 48) the first
+time it opens them, and the end-of-turn push saves the upgraded files to S3.
+OpenClaw 2026.7.2-beta.5 can't open an upgraded database. Two things follow:
+
+- **Don't run both images at once.** A warm microVM still on the old image would
+  fail for any user whose workspace the new image has already saved. Use the
+  paused cutover in "Dev workspace-generation cutover" above.
+- **Redeploying the old image is not a rollback.** Every workspace used since the
+  upgrade must also go back to its S3 object versions from before it, including
+  the checkpoint manifest. S3 keeps replaced versions for 30 days. There is no
+  script for this yet, so write and test one before upgrading prod.
+
+The upgrade leaves a full copy of each database next to it
+(`*.sqlite.pre-startup-migration-*.bak` and
+`openclaw-media-persistence-recovery-*/`). `workspace-policy.json` keeps both out
+of S3, so a user's workspace doesn't double in size.
 
 ### Direct-AWS skill credential boundary
 

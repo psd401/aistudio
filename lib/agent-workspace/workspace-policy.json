@@ -49,6 +49,7 @@
       "openclaw.json",
       "openclaw.json.bak",
       "agents/main/agent/models.json",
+      "agents/main/agent/openclaw-media-persistence-recovery-",
       "logs/",
       "update-check.json",
       ".openclaw/",
@@ -81,7 +82,8 @@
       "plugins.sync.lock"
     ],
     "basenamePatterns": [
-      "^.+\\.sqlite\\.memory-reindex-[0-9A-Fa-f-]+(?:-(?:wal|shm|journal))?$"
+      "^.+\\.sqlite\\.memory-reindex-[0-9A-Fa-f-]+(?:-(?:wal|shm|journal))?$",
+      "^.+\\.sqlite\\.pre-startup-migration-.+\\.bak$"
     ],
     "segmentNames": [
       "node_modules",

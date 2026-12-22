@@ -1,6 +1,7 @@
 ---
 name: psd-rules
 summary: Behavior rules every reply must follow — think silently, never fabricate, never construct API URLs by hand, never leave promises hanging.
+description: Behavior rules every reply must follow — think silently, never fabricate, never construct API URLs by hand, never leave promises hanging.
 ---
 
 # PSD Agent — Operating Rules

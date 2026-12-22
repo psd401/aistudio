@@ -13,6 +13,7 @@
             "reasoning": false,
             "input": ["text", "image"],
             "contextWindow": 200000,
+            "contextTokens": 180000,
             "maxTokens": 32768,
             "cost": { "input": 3, "output": 15, "cacheRead": 0.3, "cacheWrite": 6 }
           }
@@ -31,18 +32,9 @@
         "cacheRetention": "long"
       },
       "workspace": "/home/node/.openclaw",
-      "contextTokens": 180000,
       "contextPruning": {
         "mode": "cache-ttl",
         "ttl": "1h"
-      },
-      "heartbeat": {
-        "every": "0m"
-      },
-      "compaction": {
-        "midTurnPrecheck": {
-          "enabled": true
-        }
       }
     }
   },
@@ -66,12 +58,43 @@
         "cacheTtlMinutes": 15
       }
     },
-    "deny": ["cron", "nodes", "gateway", "sessions", "agents", "ask_user"]
+    "deny": [
+      "cron",
+      "nodes",
+      "gateway",
+      "sessions",
+      "agents",
+      "ask_user",
+      "deep_research",
+      "dismiss_task",
+      "github_identity_status",
+      "github_publish",
+      "github_read",
+      "github_search",
+      "intent",
+      "plugins",
+      "portal",
+      "presence",
+      "progress_card",
+      "screen",
+      "secrets",
+      "session_project",
+      "sessions_create",
+      "show_widget",
+      "skill_library",
+      "skills_read",
+      "skills_search",
+      "suggest_task",
+      "talk_voice"
+    ]
   },
   "skills": {
     "load": {
       "extraDirs": ["/opt/psd-skills"],
       "watch": false
+    },
+    "limits": {
+      "maxSkillsPromptChars": 60000
     }
   },
   "cron": {
@@ -102,7 +125,11 @@
     }
   },
   "update": {
-    "channel": "extended-stable"
+    "channel": "stable",
+    "checkOnStart": false
+  },
+  "telemetry": {
+    "enabled": false
   },
   "gateway": {
     "port": 3100,

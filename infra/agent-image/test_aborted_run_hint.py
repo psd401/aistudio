@@ -7,8 +7,10 @@ deadline expiry, a gateway restart, or promotion to a background job.
 
 This is the second, independent source, and unlike the first it is not an
 inference the model makes: a turn cut off by the platform leaves the session
-`abortedLastRun`, and upstream's `applySessionHints` then prepends "The previous
-agent run was aborted by the user ... ask for clarification" to the next turn.
+`abortedLastRun`, and upstream's `applySessionHints` then prepends a note to the
+next turn. Before 2026.12 it read "The previous agent run was aborted by the user
+... ask for clarification"; it now says the run "was interrupted" without saying
+by whom.
 The full causal chain and the incident counts live in the header of
 openclaw_aborted_hint.mjs; the fix replaces that sentence at image-build time.
 
@@ -36,12 +38,12 @@ PATCH_SCRIPT = os.path.join(SOURCE_DIR, "openclaw_runtime_patch.mjs")
 DOCKERFILE = os.path.join(SOURCE_DIR, "Dockerfile")
 RULES_PATH = os.path.join(SOURCE_DIR, "skills", "psd-rules", "SKILL.md")
 
-# Verbatim from the pinned bundle (get-reply-*.js). The rewrite anchors on the
-# whole assignment, so this is also the anchor.
-UPSTREAM_HINT_ASSIGNMENT = (
-    'const abortedHint = params.abortedLastRun ? '
-    '"Note: The previous agent run was aborted by the user. '
-    'Resume carefully or ask for clarification." : "";'
+# Verbatim from the pinned bundle (get-reply-*.mjs). The rewrite anchors on the
+# whole return expression, so this is also the anchor.
+UPSTREAM_HINT_RETURN = (
+    "return`Note: The previous agent run was interrupted. "
+    "Review the transcript and current state, then continue the unfinished "
+    "work in light of the latest user message.\n\n`+"
 )
 
 def _js_runtime() -> str:
@@ -95,13 +97,13 @@ def _hint_constants() -> dict:
 
 
 class TheAnchorMatchesThePinnedHost(unittest.TestCase):
-    def test_the_module_anchor_is_the_verbatim_upstream_assignment(self):
+    def test_the_module_anchor_is_the_verbatim_upstream_text(self):
         # If upstream's text drifts, the build fails loudly (see the drift
         # tests below) rather than shipping an image that blames users. This
         # keeps the expected text in a second place so a careless edit to the
         # module is caught here instead of at image-build time.
         self.assertEqual(
-            _hint_constants()["anchor"], UPSTREAM_HINT_ASSIGNMENT
+            _hint_constants()["anchor"], UPSTREAM_HINT_RETURN
         )
 
 
@@ -176,7 +178,7 @@ class TheNextTurnContextBlamesThePlatform(unittest.TestCase):
     Both steps are hand-ported copies, not the pinned bundle's code. This pins
     the hint text and its placement; it would not catch upstream changing how
     the hint is composed. The anchor tests and the image build's
-    `findUniqueBundle` markers are what fail on that kind of upstream change.
+    unique-bundle search are what fail on that kind of upstream change.
     """
 
     DRIVER = """
@@ -211,10 +213,8 @@ if (sessionEntry.status === "running") markInterrupted(sessionEntry);
 // --- upstream step 2: applySessionHints body composition ------------------
 // src/auto-reply/reply/body.ts, with the hint text as this image patches it.
 function applySessionHints(params) {
-  let prefixedBodyBase = params.baseBody;
-  const abortedHint = params.abortedLastRun ? SYSTEM_CUTOFF_HINT : "";
-  if (abortedHint) prefixedBodyBase = abortedHint + "\\n\\n" + prefixedBodyBase;
-  return prefixedBodyBase;
+  if (!params.abortedLastRun) return params.baseBody;
+  return SYSTEM_CUTOFF_HINT + "\\n\\n" + params.baseBody;
 }
 
 const injected = applySessionHints({
@@ -251,25 +251,25 @@ process.stdout.write(JSON.stringify({
 
 
 REWRITE_PRELUDE = (
-    f"import {{ UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT_ASSIGNMENT, "
+    f"import {{ UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT, "
     f"SYSTEM_CUTOFF_HINT }} from {json.dumps(HINT_MODULE)};\n"
     f"import {{ replaceOnce }} from {json.dumps(PATCH_TEXT_MODULE)};\n"
     "const rewrite = (source) => replaceOnce(source, "
-    "UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT_ASSIGNMENT, "
+    "UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT, "
     "'aborted-last-run session hint');\n"
 )
 
 
 class AHostBumpMustFailTheBuild(unittest.TestCase):
     DRIVER = """
-import { UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT_ASSIGNMENT }
+import { UPSTREAM_ABORTED_HINT_ANCHOR, PATCHED_ABORTED_HINT }
   from %(module)s;
 import { replaceOnce } from %(patch_text)s;
 const results = [];
 for (const [label, source] of %(cases)s) {
   try {
     replaceOnce(source, UPSTREAM_ABORTED_HINT_ANCHOR,
-      PATCHED_ABORTED_HINT_ASSIGNMENT, "aborted-last-run session hint");
+      PATCHED_ABORTED_HINT, "aborted-last-run session hint");
     results.push([label, "no-throw"]);
   } catch (error) {
     results.push([label, String(error.message)]);
@@ -291,7 +291,7 @@ process.stdout.write(JSON.stringify(results));
 
     def test_a_missing_anchor_throws(self):
         outcomes = self._outcomes(
-            [["reworded", "const abortedHint = params.abortedLastRun ? 'x' : '';"]]
+            [["reworded", "return`Note: something else.`+e.baseBody"]]
         )
         self.assertIn("was not found", outcomes["reworded"])
         # Routed through the patch script's shared failure format, so the
@@ -302,7 +302,7 @@ process.stdout.write(JSON.stringify(results));
         )
 
     def test_a_duplicated_anchor_throws(self):
-        doubled = UPSTREAM_HINT_ASSIGNMENT + "\n" + UPSTREAM_HINT_ASSIGNMENT
+        doubled = UPSTREAM_HINT_RETURN + "\n" + UPSTREAM_HINT_RETURN
         outcomes = self._outcomes([["doubled", doubled]])
         self.assertIn("more than once", outcomes["doubled"])
 
@@ -312,30 +312,26 @@ process.stdout.write(JSON.stringify(results));
         # caught rather than masked.
         once = _run_js(
             REWRITE_PRELUDE
-            + f"const first = rewrite({json.dumps(UPSTREAM_HINT_ASSIGNMENT)});\n"
+            + f"const first = rewrite({json.dumps(UPSTREAM_HINT_RETURN)});\n"
             "let second = 'no-throw';\n"
             "try { rewrite(first); }\n"
             "catch (error) { second = String(error.message); }\n"
             "process.stdout.write(JSON.stringify({ first, second }));\n"
         )
         payload = json.loads(once)
-        self.assertNotIn("aborted by the user", payload["first"])
+        self.assertNotIn("was interrupted. Review", payload["first"])
         self.assertIn("was not found", payload["second"])
 
 
 class TheRewriteRunsOnARealisticBundle(unittest.TestCase):
-    # The surrounding lines are verbatim from get-reply-*.js so the rewrite is
-    # exercised against the real shape, not just the isolated assignment.
-    BUNDLE = (
-        "async function applySessionHints(params) {\n"
-        "\tlet prefixedBodyBase = params.baseBody;\n"
-        f"\t{UPSTREAM_HINT_ASSIGNMENT}\n"
-        "\tif (abortedHint) {\n"
-        "\t\tprefixedBodyBase = `${abortedHint}\\n\\n${prefixedBodyBase}`;\n"
-        "\t}\n"
-        "\treturn prefixedBodyBase;\n"
-        "}\n"
+    # Verbatim from get-reply-*.mjs, so the rewrite is exercised against the
+    # real shape, not just the isolated expression.
+    BEFORE = (
+        "function applySessionHints(e){if(!e.abortedLastRun)return e.baseBody;"
+        "if(e.abortKey)setAbortMemory(e.abortKey,false);"
     )
+    AFTER = "e.baseBody}\n"
+    BUNDLE = BEFORE + UPSTREAM_HINT_RETURN + AFTER
 
     def test_only_the_hint_text_changes(self):
         payload = json.loads(
@@ -347,15 +343,28 @@ class TheRewriteRunsOnARealisticBundle(unittest.TestCase):
             )
         )
         patched = payload["out"]
-        # The hint is in, the fabrication is out...
+        # The hint is in, the upstream text is out...
         self.assertIn(payload["hint"], patched)
-        self.assertNotIn("aborted by the user", patched)
-        # ...and every other line of the function is byte-identical, so the
-        # patch cannot have disturbed the composition around it.
-        for line in self.BUNDLE.splitlines():
-            if "abortedHint = params.abortedLastRun" in line:
-                continue
-            self.assertIn(line, patched, line)
+        self.assertNotIn("was interrupted. Review", patched)
+        # ...and the code around it is byte-identical.
+        self.assertTrue(patched.startswith(self.BEFORE))
+        self.assertTrue(patched.endswith(self.AFTER))
+
+    def test_the_patched_function_prefixes_the_users_message(self):
+        # Runs the patched upstream code itself, unlike the hand-ported copy
+        # above.
+        out = _run_js(
+            REWRITE_PRELUDE
+            + f"const out = rewrite({json.dumps(self.BUNDLE)});\n"
+            "const run = new Function('setAbortMemory', "
+            "out + 'return applySessionHints;')(() => {});\n"
+            "process.stdout.write(JSON.stringify({ hint: SYSTEM_CUTOFF_HINT, "
+            "cutOff: run({ abortedLastRun: true, baseBody: 'go on' }), "
+            "normal: run({ abortedLastRun: false, baseBody: 'go on' }) }));\n"
+        )
+        payload = json.loads(out)
+        self.assertEqual(payload["cutOff"], payload["hint"] + "\n\ngo on")
+        self.assertEqual(payload["normal"], "go on")
 
     def test_the_result_is_valid_javascript(self):
         # A replacement that produced a syntax error would break the whole
@@ -374,37 +383,62 @@ class TheRewriteRunsOnARealisticBundle(unittest.TestCase):
 
 
 class TheBuildAppliesTheRewrite(unittest.TestCase):
-    """A correct rewrite that the image build never calls fixes nothing."""
+    """Runs the shipped patch script against a miniature /app/dist."""
 
-    def setUp(self):
-        with open(PATCH_SCRIPT, encoding="utf-8") as handle:
-            self.patch_source = handle.read()
+    BUNDLE = TheRewriteRunsOnARealisticBundle.BUNDLE
 
-    def test_the_patch_script_imports_the_rewrite(self):
-        self.assertIn("PATCHED_ABORTED_HINT_ASSIGNMENT", self.patch_source)
-        self.assertIn("./openclaw_aborted_hint.mjs", self.patch_source)
-        self.assertIn("./openclaw_patch_text.mjs", self.patch_source)
-
-    def test_the_patch_script_applies_it_to_the_reply_body_bundle(self):
-        self.assertIn(
-            "replyBody.source = replaceOnce(\n"
-            "  replyBody.source,\n"
-            "  UPSTREAM_ABORTED_HINT_ANCHOR,\n"
-            "  PATCHED_ABORTED_HINT_ASSIGNMENT,\n",
-            self.patch_source,
+    def _patch(self, bundles, version="2026.12.17"):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        dist = os.path.join(root, "dist")
+        os.mkdir(dist)
+        with open(os.path.join(root, "package.json"), "w", encoding="utf-8") as fh:
+            json.dump({"name": "openclaw", "version": version}, fh)
+        for name, source in bundles.items():
+            with open(os.path.join(dist, name), "w", encoding="utf-8") as fh:
+                fh.write(source)
+        completed = subprocess.run(
+            [_js_runtime(), PATCH_SCRIPT, dist],
+            capture_output=True,
+            text=True,
+            timeout=120,
         )
-        # Located by the anchor AND the enclosing function, so it cannot bind
-        # to a control-UI bundle that merely mentions the sentence.
-        self.assertIn("async function applySessionHints(params)", self.patch_source)
+        written = {}
+        for name in bundles:
+            with open(os.path.join(dist, name), encoding="utf-8") as fh:
+                written[name] = fh.read()
+        return completed, written
 
-    def test_the_patched_bundle_is_written_back_and_reported(self):
-        # Two separate lists in that script (the write loop and the log line);
-        # a rewrite missing from the first is silently discarded.
-        self.assertEqual(
-            len(re.findall(r"^\s+replyBody,$", self.patch_source, re.MULTILINE)),
-            2,
-            "replyBody must appear in both the write set and the log set",
+    def test_it_rewrites_only_the_reply_body_bundle(self):
+        # The second file mentions the sentence without the function, like a UI
+        # bundle would.
+        other = f"const x=()=>{{{UPSTREAM_HINT_RETURN}'x'}}\n"
+        completed, written = self._patch(
+            {"get-reply-a.mjs": self.BUNDLE, "ui-b.mjs": other}
         )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("get-reply-a.mjs", completed.stdout)
+        self.assertIn("cut off by the platform", written["get-reply-a.mjs"])
+        self.assertEqual(written["ui-b.mjs"], other)
+
+    def test_it_fails_closed(self):
+        cases = {
+            "expected one bundle, found 0": ({"a.mjs": "x"}, "2026.12.17"),
+            "expected one bundle, found 2": (
+                {"a.mjs": self.BUNDLE, "b.mjs": self.BUNDLE},
+                "2026.12.17",
+            ),
+            "expected openclaw 2026.12.17": (
+                {"a.mjs": self.BUNDLE},
+                "2026.12.18",
+            ),
+        }
+        for message, (bundles, version) in cases.items():
+            with self.subTest(message=message):
+                completed, written = self._patch(bundles, version)
+                self.assertNotEqual(completed.returncode, 0)
+                self.assertIn(message, completed.stderr)
+                self.assertEqual(written, bundles)
 
     def test_the_build_only_modules_do_not_ship_in_the_runtime_image(self):
         with open(DOCKERFILE, encoding="utf-8") as handle:

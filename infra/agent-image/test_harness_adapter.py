@@ -1534,6 +1534,59 @@ class TestUpstreamRetry(unittest.TestCase):
         self.assertTrue(result.failed)
 
 
+class TestWaitForReady(unittest.TestCase):
+    """The gateway answers /health before it accepts chat; /readyz doesn't."""
+
+    def _wait(self, responses, timeout=120):
+        adapter = OpenClawAdapter()
+        paths = []
+
+        class Connection:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            def request(self, _method, path):
+                paths.append(path)
+                outcome = responses.pop(0) if len(responses) > 1 else responses[0]
+                if isinstance(outcome, Exception):
+                    raise outcome
+                self.status = outcome
+
+            def getresponse(self):
+                return mock.Mock(status=self.status)
+
+            def close(self):
+                pass
+
+        now = [0.0]
+
+        def sleep(seconds):
+            now[0] += seconds
+
+        with mock.patch("http.client.HTTPConnection", Connection), \
+                mock.patch.object(harness_adapter.time, "time", lambda: now[0]), \
+                mock.patch.object(harness_adapter.time, "sleep", sleep):
+            adapter._wait_for_ready(timeout=timeout)
+        self.assertEqual(set(paths), {"/readyz"})
+        return adapter, len(paths)
+
+    def test_waits_through_refused_connections_and_503(self):
+        adapter, polls = self._wait([ConnectionRefusedError(), 503, 503, 200])
+        self.assertTrue(adapter._ready)
+        self.assertEqual(polls, 4)
+
+    def test_a_host_without_readyz_still_starts(self):
+        for status in (401, 404):
+            with self.subTest(status=status):
+                adapter, polls = self._wait([status])
+                self.assertTrue(adapter._ready)
+                self.assertEqual(polls, 1)
+
+    def test_a_gateway_that_never_becomes_ready_raises(self):
+        with self.assertRaisesRegex(RuntimeError, "did not become ready"):
+            self._wait([503], timeout=5)
+
+
 class TestRecordItemToolEvent(unittest.TestCase):
     """Native-mode tool items must land in tool_calls telemetry (#1138 r12)."""
 
@@ -1552,6 +1605,22 @@ class TestRecordItemToolEvent(unittest.TestCase):
         self.assertEqual(calls[0]["name"], "exec")
         self.assertEqual(calls[0]["status"], "success")
         self.assertEqual(calls[0]["result"], "done")
+
+    def test_update_phase_is_not_a_finished_call(self):
+        # OpenClaw 2026.12 streams progress for a running tool.
+        starts, calls = {}, []
+        for phase in ("start", "update", "update"):
+            OpenClawAdapter._record_item_tool_event(
+                {"itemId": "t1", "phase": phase, "kind": "tool", "name": "exec"},
+                starts, calls,
+            )
+        self.assertIn("t1", starts)
+        self.assertEqual(calls, [])
+        OpenClawAdapter._record_item_tool_event(
+            {"itemId": "t1", "phase": "end", "kind": "tool", "status": "completed"},
+            starts, calls,
+        )
+        self.assertEqual(len(calls), 1)
 
     def test_error_status_recorded(self):
         starts, calls = {}, []

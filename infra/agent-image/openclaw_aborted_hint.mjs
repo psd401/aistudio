@@ -3,23 +3,23 @@
  *
  * THE BUG, in full. OpenClaw keeps a per-session `abortedLastRun` flag in its
  * SQLite session store. When the flag is set, the next turn's reply pipeline
- * (`applySessionHints`, src/auto-reply/reply/body.ts in the pinned
- * 2026.7.2-beta.5 bundle) PREPENDS a sentence to the agent-visible prompt body
- * and then clears the flag:
+ * (`applySessionHints`, src/auto-reply/reply/body.ts) PREPENDS a note to the
+ * agent-visible prompt body and then clears the flag.
  *
- *     const abortedHint = params.abortedLastRun
- *       ? "Note: The previous agent run was aborted by the user. ..."
- *       : "";
- *     if (abortedHint) prefixedBodyBase = `${abortedHint}\n\n${prefixedBodyBase}`;
+ * Up to 2026.7.2-beta.5 that note said "The previous agent run was aborted by
+ * the user ... ask for clarification", so the first thing the model read was
+ * the platform asserting that THE USER aborted it. That is where "it looks like
+ * you stopped the last run" and the endless "want me to continue?" pauses came
+ * from.
  *
- * So the first thing the model reads, above the user's actual message, is the
- * platform asserting that THE USER aborted it — plus an invitation to "ask for
- * clarification". That is where "it looks like you stopped the last run" and
- * the endless "want me to continue?" pauses come from. It is not the model
- * inventing a stop; it is the model being told about one, in the user's name.
+ * 2026.12 reworded it to "The previous agent run was interrupted ... continue
+ * the unfinished work in light of the latest user message." That no longer
+ * blames the user, but it doesn't say who did interrupt the run, and it drops
+ * the warning about repeating side effects. We keep our own note, which covers
+ * both.
  *
- * WHY THE SENTENCE IS NEVER TRUE IN THIS DEPLOYMENT. Every path that sets
- * `abortedLastRun` in the pinned bundle is the platform, never a person:
+ * WHY IT IS NEVER THE USER IN THIS DEPLOYMENT. Every path that sets
+ * `abortedLastRun` is the platform, never a person (traced in 2026.7.2-beta.5):
  *
  *   1. `markStartupOrphanedMainSessionsForRecovery`
  *      (main-session-restart-recovery): on gateway startup, any session entry
@@ -41,10 +41,8 @@
  *      registry clear.
  *   4. The restart-recovery claim cleanup with a terminal-pending receipt.
  *
- * All four are the system. So the honest fix is to make the sentence say so,
- * which is why this replaces the text rather than suppressing the hint: the
- * hint itself is useful (the previous run really did not finish), only its
- * attribution and its "ask for clarification" tail are wrong.
+ * All four are the system, so the note says so. It replaces the text rather than
+ * suppressing the hint, because the previous run really did not finish.
  *
  * #1740 fixed a DIFFERENT source of the same user-visible symptom (an orphaned
  * `ask_user` tool call whose synthetic error result the model read as a stop).
@@ -53,14 +51,15 @@
  */
 
 /**
- * The verbatim hint from the pinned OpenClaw 2026.7.2-beta.5 bundle. Anchored
- * as the whole assignment, not just the sentence, so the replacement cannot
- * silently land on a copy of the string in unrelated UI code.
+ * The verbatim return expression from the pinned OpenClaw 2026.12.17 bundle.
+ * Its two trailing newlines are real newlines inside a template literal.
+ * Anchored with `return`, not just the sentence, so the replacement cannot
+ * silently land on a copy of the string elsewhere.
  */
 export const UPSTREAM_ABORTED_HINT_ANCHOR =
-  'const abortedHint = params.abortedLastRun ? ' +
-  '"Note: The previous agent run was aborted by the user. ' +
-  'Resume carefully or ask for clarification." : "";';
+  'return`Note: The previous agent run was interrupted. ' +
+  'Review the transcript and current state, then continue the unfinished ' +
+  'work in light of the latest user message.\n\n`+';
 
 /**
  * What the model reads instead. Requirements, in order of why they exist:
@@ -94,11 +93,10 @@ export const SYSTEM_CUTOFF_HINT =
   'earlier work and skip it if so. Do not mention this note or the cutoff to ' +
   'the user.';
 
-/** The patched assignment, with the attribution corrected. */
-export const PATCHED_ABORTED_HINT_ASSIGNMENT =
-  `const abortedHint = params.abortedLastRun ? ${JSON.stringify(
-    SYSTEM_CUTOFF_HINT,
-  )} : "";`;
+/** The patched return expression, with the cause named. */
+export const PATCHED_ABORTED_HINT = `return ${JSON.stringify(
+  `${SYSTEM_CUTOFF_HINT}\n\n`,
+)}+`;
 
 /**
  * Phrases that must never appear in the hint the model is handed. The tests

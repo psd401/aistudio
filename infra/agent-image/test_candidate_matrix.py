@@ -111,9 +111,15 @@ class CandidateMatrixTests(unittest.TestCase):
             self.assertEqual(metadata["modelId"], "zai.glm-5")
             self.assertEqual(metadata["cacheRetention"], "none")
             self.assertEqual(metadata["contextTokens"], 180000)
+            rendered = json.loads(
+                (Path(directory) / "openclaw.json").read_text(encoding="utf-8")
+            )
+            self.assertNotIn("contextTokens", rendered["agents"]["defaults"])
+            (provider,) = rendered["models"]["providers"].values()
+            self.assertEqual(provider["models"][0]["contextTokens"], 180000)
             self.assertEqual(
                 metadata["harness"]["parallelPluginVersion"],
-                "2026.7.2-beta.5",
+                "2026.12.17",
             )
             self.assertEqual(
                 metadata["harness"]["parallelPluginEndpoint"],
@@ -309,7 +315,7 @@ class CandidateMatrixTests(unittest.TestCase):
                     "../providers/native-bedrock-sonnet-5-5.json"
                 )
                 if declared_axis == "harness":
-                    source["axes"]["harness"]["hostVersion"] = "2026.7.2"
+                    source["axes"]["harness"]["hostVersion"] = "2026.12.18"
                 else:
                     source["axes"]["prompt"]["variant"] = "alternate"
                     alternate_soul = Path(directory) / "alternate-SOUL.md"
@@ -347,8 +353,8 @@ class CandidateMatrixTests(unittest.TestCase):
             source["axes"]["harness"].update(
                 {
                     "baseImage": "ghcr.io/openclaw/openclaw@sha256:" + "f" * 64,
-                    "hostVersion": "2026.7.2",
-                    "parallelPluginVersion": "2026.7.2",
+                    "hostVersion": "2026.12.18",
+                    "parallelPluginVersion": "2026.12.18",
                 }
             )
             manifest_path = Path(manifest_directory) / "candidate.json"
@@ -361,12 +367,12 @@ class CandidateMatrixTests(unittest.TestCase):
             )
 
             rendered = Path(plan["dockerfile"]).read_text(encoding="utf-8")
-            self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.7.2", rendered)
+            self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.12.18", rendered)
             self.assertIn(
                 "ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp",
                 rendered,
             )
-            self.assertEqual(plan["parallelPluginVersion"], "2026.7.2")
+            self.assertEqual(plan["parallelPluginVersion"], "2026.12.18")
             self.assertEqual(
                 plan["parallelPluginEndpoint"],
                 "https://search.parallel.ai/mcp",
@@ -376,7 +382,7 @@ class CandidateMatrixTests(unittest.TestCase):
             )
             self.assertEqual(
                 metadata["harness"]["parallelPluginVersion"],
-                "2026.7.2",
+                "2026.12.18",
             )
             self.assertEqual(
                 consistency.run_checks(
@@ -548,7 +554,7 @@ class CandidateMatrixTests(unittest.TestCase):
         dockerfile = (HERE / "Dockerfile").read_text(encoding="utf-8")
         self.assertIn(
             "ARG OPENCLAW_BASE_IMAGE=ghcr.io/openclaw/openclaw@sha256:"
-            "86e0a480a37d879311c9723ad2487cca9eb6c1925fa4732dec3f505b4728eee9",
+            "8501b748d5711823652a2cd10daec7db758043f1f1ba095cbbcb103fc5953790",
             dockerfile,
         )
         self.assertIn(
@@ -559,11 +565,11 @@ class CandidateMatrixTests(unittest.TestCase):
             'grep -RFq -- "${OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT}"',
             dockerfile,
         )
-        self.assertIn("ARG BEDROCK_PLUGIN_VERSION=2026.7.2-beta.5", dockerfile)
+        self.assertIn("ARG BEDROCK_PLUGIN_VERSION=2026.12.17", dockerfile)
         self.assertIn(
-            "ARG BEDROCK_PLUGIN_ASSERTION=claude-sonnet-5", dockerfile
+            "ARG BEDROCK_PLUGIN_ASSERTION=sonnet-5", dockerfile
         )
-        self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.7.2-beta.5", dockerfile)
+        self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.12.17", dockerfile)
         self.assertIn(
             "ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp",
             dockerfile,

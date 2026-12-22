@@ -85,6 +85,17 @@ class TierEvalConfigSchemaTests(unittest.TestCase):
             any("agents.defaults.memorySearch moved" in v for v in violations)
         )
 
+    def test_retired_agent_defaults_are_rejected(self):
+        for key, value in (
+            ("contextTokens", 180000),
+            ("heartbeat", {"every": "0m"}),
+        ):
+            with self.subTest(key=key):
+                cfg = {**self.CANONICAL, "agents": {"defaults": {key: value}}}
+                violations = ccc.check_tier_eval_config_schema(cfg)
+                self.assertEqual(len(violations), 1)
+                self.assertIn(f"agents.defaults.{key} is retired", violations[0])
+
     def test_retired_insecure_auth_toggle_is_rejected(self):
         cfg = {
             **self.CANONICAL,
@@ -556,7 +567,7 @@ class HostPluginCompatibilityTests(unittest.TestCase):
         version, violations = ccc.parse_pinned_plugin_version(
             os.path.join(here, "Dockerfile")
         )
-        self.assertEqual(version, "2026.7.2-beta.5")
+        self.assertEqual(version, "2026.12.17")
         self.assertEqual(violations, [])
 
 
@@ -580,9 +591,8 @@ class SettledToolRecoveryContractTests(unittest.TestCase):
             contract = (
                 'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_LOG="settled post-tool turn '
                 'lacked a final answer"\n'
-                'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="The previous assistant '
-                'turn completed its tool calls but did not produce a user-visible '
-                'answer."\n'
+                'ARG OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT="Your turn ended without '
+                'a final reply. Give results, not progress."\n'
                 'RUN grep -RFq -- "${OPENCLAW_SETTLED_TOOL_RECOVERY_LOG}" /app/dist '
                 '&& \\\n'
                 '    grep -RFq -- "${OPENCLAW_SETTLED_TOOL_RECOVERY_PROMPT}" '
@@ -673,7 +683,7 @@ class RealFilesTests(unittest.TestCase):
         here = os.path.dirname(os.path.abspath(__file__))
         version, violations = ccc.parse_pinned_parallel_plugin_version(
             os.path.join(here, "Dockerfile"))
-        self.assertEqual(version, "2026.7.2-beta.5")
+        self.assertEqual(version, "2026.12.17")
         self.assertEqual(violations, [])
 
 
