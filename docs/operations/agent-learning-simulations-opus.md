@@ -29,6 +29,9 @@ available. It never falls back to another model.
 The skill tells the agent to leave student and staff details out of the brief. That
 is an instruction, not a filter.
 
+Only this skill asks for Opus 5.6, but the model proxy doesn't check which skill is
+calling. Another skill in the image could request it too.
+
 ## Deploy order
 
 1. Web app and database migration 194. The app's model proxy must allow Opus 5.6

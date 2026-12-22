@@ -169,10 +169,8 @@ function parseEventStream(raw) {
 
 /** The document itself, without a stray fence or sentence around it. */
 function extractHtml(text) {
-  const start = text.search(/<!doctype html/i);
-  const end = text.toLowerCase().lastIndexOf('</html>');
-  if (start === -1 || end < start) return null;
-  return text.slice(start, end + '</html>'.length) + '\n';
+  const match = /<!doctype html[\s\S]*<\/html>/i.exec(text);
+  return match ? `${match[0]}\n` : null;
 }
 
 async function requestSimulation(brief, existingHtml) {

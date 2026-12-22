@@ -307,6 +307,13 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
         units: inputBytes * 400 + 32_768 * 2_000,
       }),
     )
+    // A lease that lapsed mid-stream would stop counting a call still running.
+    const longestRequestMs = 15 * 60 * 1000
+    expect(acquireAdmissionMock).toHaveBeenCalledTimes(3)
+    for (const [admission] of acquireAdmissionMock.mock.calls) {
+      const { limits } = admission as { limits: { leaseMs: number } }
+      expect(limits.leaseMs).toBeGreaterThan(longestRequestMs)
+    }
   })
 
   it("does not overwrite an anthropic_version the client already set", async () => {

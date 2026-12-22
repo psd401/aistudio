@@ -6,6 +6,7 @@ import {
   ModelRequestBodyError,
   readBoundedModelRequest,
 } from "@/lib/agent-workspace/bounded-model-request"
+import { ErrorFactories } from "@/lib/error-utils"
 import { createLogger, generateRequestId, sanitizeForLogging } from "@/lib/logger"
 import {
   acquireResourceAdmission,
@@ -52,6 +53,9 @@ const ALLOWED_MODEL_PRICES: ReadonlyMap<string, ModelPrice> = new Map([
 ])
 const MAX_INPUT_TOKEN_UPPER_BOUND = 200_000
 const MAX_OUTPUT_TOKENS = 32_768
+// Longer than the 15 minutes mantle_proxy.py allows a request, so a call that is
+// still streaming keeps counting as active.
+const MODEL_PROXY_LEASE_MS = 16 * 60 * 1000
 const MODEL_PROXY_CALL_LIMITS = {
   contextActive: 1,
   ownerActive: 2,
@@ -59,7 +63,7 @@ const MODEL_PROXY_CALL_LIMITS = {
   contextHourlyUnits: 60,
   ownerHourlyUnits: 120,
   globalHourlyUnits: 4_000,
-  leaseMs: 5 * 60 * 1000,
+  leaseMs: MODEL_PROXY_LEASE_MS,
 } as const
 const MODEL_PROXY_TOKEN_LIMITS = {
   contextActive: 2,
@@ -68,7 +72,7 @@ const MODEL_PROXY_TOKEN_LIMITS = {
   contextHourlyUnits: 2_000_000,
   ownerHourlyUnits: 1_000_000,
   globalHourlyUnits: 30_000_000,
-  leaseMs: 5 * 60 * 1000,
+  leaseMs: MODEL_PROXY_LEASE_MS,
 } as const
 const MODEL_PROXY_COST_LIMITS = {
   contextActive: 2,
@@ -77,7 +81,7 @@ const MODEL_PROXY_COST_LIMITS = {
   contextHourlyUnits: 400_000_000,
   ownerHourlyUnits: 200_000_000,
   globalHourlyUnits: 5_000_000_000,
-  leaseMs: 5 * 60 * 1000,
+  leaseMs: MODEL_PROXY_LEASE_MS,
 } as const
 
 type ModelRequest = {
@@ -106,7 +110,7 @@ interface BudgetAdmissionInput {
   callAdmission: Admission
   body: Uint8Array
   maxTokens: number
-  price: ModelPrice
+  model: string
 }
 
 function releaseAdmission(admission: Admission): Promise<void> {
@@ -242,7 +246,7 @@ async function acquireTokenAndCostAdmissions({
   callAdmission,
   body,
   maxTokens,
-  price,
+  model,
 }: BudgetAdmissionInput): Promise<
   PreparationResult<{
     leaseIds: string[]
@@ -250,6 +254,12 @@ async function acquireTokenAndCostAdmissions({
     reservedCostMicrocents: number
   }>
 > {
+  const price = ALLOWED_MODEL_PRICES.get(model)
+  if (!price) {
+    throw ErrorFactories.sysConfigurationError(
+      `No price for admitted model ${model}`,
+    )
+  }
   const bodyDigest = createHash("sha256").update(body).digest("hex")
   const reservedTokens = body.byteLength + maxTokens
   const reservedCostMicrocents =
@@ -384,8 +394,7 @@ export async function POST(
     callAdmission,
     body,
     maxTokens: parsed.max_tokens,
-    // Always present: prepareModelRequest refused any model without a price.
-    price: ALLOWED_MODEL_PRICES.get(parsed.model) ?? OPUS_PRICE,
+    model: parsed.model,
   })
   if (!budgetResult.ok) return budgetResult.response
   const { leaseIds: activeLeaseIds } = budgetResult.value

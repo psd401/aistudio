@@ -59,15 +59,16 @@ async function run({ status = 200, reply, stdin = 'Predator and prey', args = ['
     MANTLE_ANTHROPIC_URL: `http://127.0.0.1:${server.address().port}/anthropic/v1/messages`,
   };
   delete env.SIMULATION_MODEL_ID;
-  return new Promise((resolve, reject) => {
+  const { code, stdout } = await new Promise((resolve, reject) => {
     const child = spawn('node', [path.join(__dirname, 'run.js'), ...args], { env });
     let stdout = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.on('error', reject);
-    child.on('close', (code) => resolve({ code, out: JSON.parse(stdout) }));
+    child.on('close', (code) => resolve({ code, stdout }));
     child.stdin.on('error', () => {});
     child.stdin.end(stdin);
   });
+  return { code, out: JSON.parse(stdout) };
 }
 
 test('asks Opus 5.6 for a streamed page, writes it and audits it', async () => {
