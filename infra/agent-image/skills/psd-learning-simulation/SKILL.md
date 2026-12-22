@@ -1,6 +1,6 @@
 ---
 name: psd-learning-simulation
-summary: Build an interactive learning simulation (learners change something and see a model respond) as an accessible web page, written by Claude Opus 5.6 and published to Atrium.
+summary: Build an interactive learning simulation (learners change something and see a model respond) as an accessible web page, written by Claude Opus 5.5 and published to Atrium.
 description: Build an interactive learning simulation as a web page. REQUIRED whenever someone asks for a simulation, simulator, virtual lab, or interactive model for students or staff to explore. Never hand-write one.
 allowed-tools: Bash(node:*)
 ---
@@ -8,7 +8,7 @@ allowed-tools: Bash(node:*)
 # psd-learning-simulation
 
 Builds one self-contained, accessible page where learners change something and see a
-model respond. A stronger model (Claude Opus 5.6) writes the page, so **don't write
+model respond. A stronger model (Claude Opus 5.5) writes the page, so **don't write
 the simulation yourself**: your job is the brief, the check and the hand-off.
 
 Not a simulation? A page that teaches a document is `psd-learning-page`. A report,
@@ -16,8 +16,8 @@ dashboard or editor is `psd-html-artifact`.
 
 ## Never send student information
 
-AWS keeps what this skill sends for up to 30 days and may review it. Send only the
-description of the simulation. Leave out names, IDs, grades, accommodations, health,
+The page may be shared with a whole class, and the model doesn't need to know who it
+is for. Send only the description of the simulation. Leave out names, IDs, grades, accommodations, health,
 discipline and anything else about a real student, family or employee, **even if the
 person gave it to you**. Write "a student who reads below grade level", not who it is.
 Don't paste emails, rosters or documents into the brief.

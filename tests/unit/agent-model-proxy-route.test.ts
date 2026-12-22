@@ -189,6 +189,13 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
     )
     expect(wrongModel.status).toBe(400)
 
+    // Opus 5.6 needs 30-day retention at AWS; the district uses zero retention.
+    const retainedModel = await POST(
+      request({ model: "us.anthropic.claude-opus-5-6", max_tokens: 100 }) as never,
+      { params: Promise.resolve({ path: ["anthropic", "v1", "messages"] }) },
+    )
+    expect(retainedModel.status).toBe(400)
+
     const oversizedOutput = await POST(
       request({
         model: "us.anthropic.claude-sonnet-5",
@@ -287,9 +294,9 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
     expect(JSON.parse(forwardedBody()).model).toBe(model)
   })
 
-  it("admits Opus 5.6 for learning simulations and reserves at its own price", async () => {
+  it("admits Opus 5.5 for learning simulations and reserves at its own price", async () => {
     const body = {
-      model: "us.anthropic.claude-opus-5-6",
+      model: "us.anthropic.claude-opus-5-5",
       max_tokens: 32_768,
       stream: true,
       messages: [{ role: "user", content: "simulate" }],

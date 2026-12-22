@@ -28,7 +28,7 @@ const UPSTREAM = "https://bedrock-runtime.us-east-1.amazonaws.com/anthropic/v1/m
 // field itself.
 const BEDROCK_ANTHROPIC_VERSION = "bedrock-2023-05-31"
 // Sonnet 5.6 is the summarize model in the current agent image. The older ones
-// stay allowed until no environment runs an image that sends them. Opus 5.6 is
+// stay allowed until no environment runs an image that sends them. Opus 5.5 is
 // here for one skill, psd-learning-simulation.
 //
 // Prices size the cost reservation only; billing telemetry uses ai_models. A Map,
@@ -46,7 +46,7 @@ const OPUS_PRICE: ModelPrice = {
   outputMicrocentsPerToken: 2_000,
 }
 const ALLOWED_MODEL_PRICES: ReadonlyMap<string, ModelPrice> = new Map([
-  ["us.anthropic.claude-opus-5-6", OPUS_PRICE],
+  ["us.anthropic.claude-opus-5-5", OPUS_PRICE],
   ["us.anthropic.claude-sonnet-5-6", SONNET_PRICE],
   ["us.anthropic.claude-sonnet-5-5", SONNET_PRICE],
   ["us.anthropic.claude-sonnet-5", SONNET_PRICE],

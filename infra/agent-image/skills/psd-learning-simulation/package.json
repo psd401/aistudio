@@ -2,7 +2,7 @@
   "name": "psd-learning-simulation",
   "version": "1.0.0",
   "private": true,
-  "description": "Interactive learning simulations written by Claude Opus 5.6 (OpenClaw skill). No deps of its own.",
+  "description": "Interactive learning simulations written by Claude Opus 5.5 (OpenClaw skill). No deps of its own.",
   "main": "run.js",
   "scripts": {
     "test": "bun test"

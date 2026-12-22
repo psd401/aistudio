@@ -71,12 +71,12 @@ async function run({ status = 200, reply, stdin = 'Predator and prey', args = ['
   return { code, out: JSON.parse(stdout) };
 }
 
-test('asks Opus 5.6 for a streamed page, writes it and audits it', async () => {
+test('asks Opus 5.5 for a streamed page, writes it and audits it', async () => {
   const { code, out } = await run({ reply: sse(`Here:\n${GOOD_PAGE}\nDone`, 'end_turn') });
   expect(out).toMatchObject({ status: 'ok', a11y: { pass: true } });
   expect(code).toBe(0);
   expect(captured).toMatchObject({
-    model: 'us.anthropic.claude-opus-5-6',
+    model: 'us.anthropic.claude-opus-5-5',
     max_tokens: 32768,
     stream: true,
     anthropic_version: 'bedrock-2023-05-31',

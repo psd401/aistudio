@@ -2,7 +2,7 @@
 /**
  * psd-learning-simulation — writes an interactive learning simulation.
  *
- * This is the one place the agent platform uses Claude Opus 5.6. The chat stays
+ * This is the one place the agent platform uses Claude Opus 5.5. The chat stays
  * on its own model; only the brief on stdin (and, for a revision, the existing
  * page) goes to Opus, through the same loopback credential proxy psd-summarize
  * uses. It writes an HTML file and audits it. psd-html-artifact/deliver.js
@@ -12,16 +12,16 @@
  *   echo "<brief>"  | node run.js --out /home/node/.openclaw/work/<name>.html
  *   echo "<change>" | node run.js --revise <page.html> --out <page.html>
  *
- * Opus 5.6 on Bedrock needs the AWS account's data-retention mode set to
- * `aws_review`. Until it is, every call here fails with `model_error`. There is
- * deliberately no fallback to another model: a silent one would hide that.
+ * Opus 5.5, not 5.6: Bedrock offers 5.6 only to accounts that let AWS keep prompts
+ * for up to 30 days, and the district uses zero data retention. A failed call is
+ * reported, never retried on another model.
  *
  * Exit codes: 0 ok · 1 bad_args · 3 a11y_violations (the file IS written, so it
  * can be fixed in place) · 12 model_error / incomplete / refused
  *
  * Env: MANTLE_ANTHROPIC_URL
  *      (default http://127.0.0.1:18791/anthropic/v1/messages),
- *      SIMULATION_MODEL_ID (default us.anthropic.claude-opus-5-6).
+ *      SIMULATION_MODEL_ID (default us.anthropic.claude-opus-5-5).
  */
 
 'use strict';
@@ -36,7 +36,7 @@ const { auditHtml } = require('../psd-html-artifact/a11y-audit.js');
 const MODEL_URL =
   process.env.MANTLE_ANTHROPIC_URL ||
   'http://127.0.0.1:18791/anthropic/v1/messages';
-const MODEL_ID = process.env.SIMULATION_MODEL_ID || 'us.anthropic.claude-opus-5-6';
+const MODEL_ID = process.env.SIMULATION_MODEL_ID || 'us.anthropic.claude-opus-5-5';
 
 // The model proxy's ceiling. Thinking counts against it too.
 const MAX_OUTPUT_TOKENS = 32768;
