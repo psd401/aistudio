@@ -665,6 +665,28 @@ async def _relay_turn_events(
         next_event.cancel()
 
 
+ABANDONED_TURN_STOP_SECONDS = 30
+
+
+async def _stop_abandoned_turn(
+    process_task: asyncio.Future, control: TurnControl, others_running: bool
+) -> None:
+    """End a turn whose caller went away, before it gives up its place.
+
+    A turn that ran alone is ended by the save that follows, which stops
+    OpenClaw. Beside other chats nothing else would end it, and its late abort
+    could reach the next turn in the same chat, so wait until it is over.
+    """
+    control.request_stop()
+    if not others_running:
+        return
+    done, _ = await asyncio.wait(
+        {process_task}, timeout=ABANDONED_TURN_STOP_SECONDS
+    )
+    if not done:
+        logger.warning("abandoned turn did not stop in time")
+
+
 def _serialize_invocations(function):
     """Give each turn a place in the group; the last one out saves.
 
@@ -691,8 +713,8 @@ def _serialize_invocations(function):
         finalized = False
         payload = args[0] if args else kwargs.get("payload")
         if isinstance(payload, dict) and payload.get("control") == "stop":
-            # Handled before the group on purpose: the turn to stop is in it, and
-            # a stop must never wait for a place. This path touches no workspace and no authority; it
+            # Handled before the group on purpose: the turn to stop is in it,
+            # and a stop must never wait for a place. This path touches no workspace and no authority; it
             # can only end a turn whose unguessable id the caller already has.
             stopped = _active_turns.stop(payload.get("turn_id"))
             logger.info("stop request: matched_running_turn=%s", stopped)
@@ -2133,6 +2155,7 @@ def main():
         process_options: dict = {"allow_silent": allow_silent}
         if payload.get("markdown") is True:
             process_options["markdown"] = True
+        control: TurnControl | None = None
         if turn_id:
             control = TurnControl(
                 lambda event: loop.call_soon_threadsafe(
@@ -2140,8 +2163,13 @@ def main():
                 ),
                 private=audience != "shared-space" and not invoked_by_email,
             )
-            process_options["control"] = control
             _active_turns.register(turn_id, control)
+        elif payload.get("shared") is True:
+            # Nobody can press Stop on it, but it still has to end if its caller
+            # goes away while other chats keep OpenClaw running.
+            control = TurnControl()
+        if control is not None:
+            process_options["control"] = control
         process_task = loop.run_in_executor(
             None,
             functools.partial(
@@ -2158,10 +2186,10 @@ def main():
             result = process_task.result()
         finally:
             _active_turns.release(turn_id)
-            if turn_id and not process_task.done():
-                # The caller went away. Other chats may keep OpenClaw running,
-                # so nothing else would end this turn.
-                control.request_stop()
+            if control is not None and not process_task.done():
+                await _stop_abandoned_turn(
+                    process_task, control, others_running=seat.overlapped
+                )
         if getattr(result, "stopped", False):
             _stopped_conversations.add(conversation_session_id)
 

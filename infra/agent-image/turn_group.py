@@ -65,7 +65,11 @@ class Seat:
 
 
 class TurnGroup:
-    """Admits turns, and tells the last one out to save."""
+    """Admits turns, and tells the last one out to save.
+
+    It does not limit how many turns share. Only the router does that, with the
+    workspace lock (`MAX_CHATS_SIDE_BY_SIDE` in shared-workspace.ts).
+    """
 
     def __init__(self) -> None:
         self._changed = asyncio.Condition()

@@ -17,6 +17,7 @@ import agentcore_wrapper  # noqa: E402
 # Imported from there because it stubs aiohttp, which CI does not install.
 from test_mantle_proxy import mantle_proxy  # noqa: E402
 from harness_adapter import OpenClawAdapter  # noqa: E402
+from turn_control import TurnControl  # noqa: E402
 from turn_group import TurnGroup, sharing_key  # noqa: E402
 
 
@@ -275,6 +276,42 @@ class SideBySideTest(unittest.IsolatedAsyncioTestCase):
             list(inspect.signature(chats.run_turn).parameters),
             ["payload", "context"],
         )
+
+
+class AbandonedTurnTest(unittest.IsolatedAsyncioTestCase):
+    async def test_it_keeps_its_place_until_its_work_is_over(self):
+        control = TurnControl()
+        over = threading.Event()
+
+        def work():
+            while not control.stop_requested:
+                over.wait(0.01)
+            over.wait(0.05)
+            over.set()
+
+        task = asyncio.get_running_loop().run_in_executor(None, work)
+        await agentcore_wrapper._stop_abandoned_turn(
+            task, control, others_running=True
+        )
+        self.assertTrue(over.is_set())
+
+    async def test_one_that_does_not_stop_cannot_hold_its_place_for_ever(self):
+        stuck = asyncio.get_running_loop().create_future()
+        with mock.patch.object(
+            agentcore_wrapper, "ABANDONED_TURN_STOP_SECONDS", 0.01
+        ):
+            await agentcore_wrapper._stop_abandoned_turn(
+                stuck, TurnControl(), others_running=True
+            )
+        self.assertFalse(stuck.done())
+
+    async def test_a_turn_alone_is_left_to_the_save(self):
+        control = TurnControl()
+        running = asyncio.get_running_loop().create_future()
+        await agentcore_wrapper._stop_abandoned_turn(
+            running, control, others_running=False
+        )
+        self.assertTrue(control.stop_requested)
 
 
 class SharedAuthorityTest(unittest.TestCase):
