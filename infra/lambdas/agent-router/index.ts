@@ -343,6 +343,10 @@ interface GoogleChatEvent {
     name: string;
     type: 'DM' | 'ROOM' | 'TYPE_UNSPECIFIED';
     displayName?: string;
+    /** `type` calls every conversation between people a ROOM; this does not. */
+    spaceType?: string;
+    /** True only for one person's own direct message with the app. */
+    singleUserBotDm?: boolean;
     /** `THREAD` once the app has sessions: each thread is its own chat. */
     sessionState?: string;
   };
@@ -5506,6 +5510,32 @@ async function workspaceDeferredRecordNeedsRetry(
   }
 }
 
+/**
+ * Google does not document what it sends when a pick or a mention adds the app,
+ * so record the shape: field names and types only, with no user content.
+ */
+function logAddedToSpace(
+  raw: Record<string, unknown>,
+  chatEvent: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>
+): void {
+  const chat = (raw.chat ?? {}) as Record<string, unknown>;
+  const payload = (chat.addedToSpacePayload ?? raw) as Record<string, unknown>;
+  const space = (payload.space ?? {}) as GoogleChatEvent['space'];
+  const command = (payload.appCommandMetadata ?? {}) as Record<string, unknown>;
+  log.info('App added to a conversation', {
+    handledAs: chatEvent.type,
+    eventKeys: Object.keys(raw),
+    chatKeys: Object.keys(chat),
+    payloadKeys: Object.keys(payload),
+    messageKeys: Object.keys((payload.message ?? {}) as object),
+    commandType: command.appCommandType,
+    interactionAdd: payload.interactionAdd,
+    type: space.type,
+    spaceType: space.spaceType,
+  });
+}
+
 async function parseChatEventRecord(
   record: SQSRecord,
   log: ReturnType<typeof createLogger>
@@ -5523,6 +5553,9 @@ async function parseChatEventRecord(
         : JSON.stringify(pubsubData);
     const raw = JSON.parse(decoded) as Record<string, unknown>;
     const chatEvent = normalizeChatEvent(raw);
+    if (raw.type === 'ADDED_TO_SPACE' || chatEvent.type === 'ADDED_TO_SPACE') {
+      logAddedToSpace(raw, chatEvent, log);
+    }
     if (!HANDLED_CHAT_EVENT_TYPES.has(chatEvent.type)) {
       // Key names only: enough to see what Google sent, with no user content.
       log.warn('Unhandled Chat event', {
@@ -5723,6 +5756,10 @@ async function handleNonMessageEvent(
 
   log.info('Ignoring non-message event', { type: chatEvent.type });
   if (chatEvent.type !== 'ADDED_TO_SPACE') return true;
+  if (isConversationBetweenPeople(chatEvent.space)) {
+    log.info('No welcome in a conversation between people');
+    return true;
+  }
 
   // Chat's own event format names the person only in the top-level `user`.
   const addedByEmail =
@@ -5755,6 +5792,18 @@ interface IncomingMessage {
   rawText: string;
   attachments: AgentAttachment[];
   isSharedSpace: boolean;
+}
+
+/**
+ * A direct message or group chat that people are having with each other. A
+ * welcome there interrupts them, so it is only for a person's own direct
+ * message with the app and for named spaces.
+ */
+function isConversationBetweenPeople(space: GoogleChatEvent['space']): boolean {
+  if (space.type === 'DM' || space.singleUserBotDm) return false;
+  return (
+    space.spaceType === 'DIRECT_MESSAGE' || space.spaceType === 'GROUP_CHAT'
+  );
 }
 
 function isSharedChatSpaceType(

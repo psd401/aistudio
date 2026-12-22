@@ -343,6 +343,41 @@ describe("agent router event normalization", () => {
     expect(await added("user@elsewhere.example")).toBe(true)
     expect(welcomed).toEqual([["spaces/dm", "user@psd401.net"]])
   })
+
+  test("says nothing in a conversation between people", async () => {
+    const welcomed: string[] = []
+    const added = (space: Record<string, unknown>) =>
+      handleNonMessageEvent(
+        normalizeChatEvent({
+          type: "ADDED_TO_SPACE",
+          eventTime: "2026-07-26T12:00:00Z",
+          space,
+          user: {
+            name: "users/one",
+            displayName: "User",
+            email: "user@psd401.net",
+            type: "HUMAN",
+          },
+        }),
+        TEST_LOG,
+        async space => {
+          welcomed.push(space)
+          return "delivered"
+        }
+      )
+
+    await added({ name: "spaces/two-people", type: "ROOM", spaceType: "DIRECT_MESSAGE" })
+    await added({ name: "spaces/group", type: "ROOM", spaceType: "GROUP_CHAT" })
+    await added({ name: "spaces/named", type: "ROOM", spaceType: "SPACE" })
+    await added({
+      name: "spaces/own",
+      type: "DM",
+      spaceType: "DIRECT_MESSAGE",
+      singleUserBotDm: true,
+    })
+
+    expect(welcomed).toEqual(["spaces/named", "spaces/own"])
+  })
 })
 
 describe("agent router result coercion", () => {

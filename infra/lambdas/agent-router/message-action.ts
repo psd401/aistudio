@@ -66,17 +66,36 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 /**
+ * An added event that names no command but carries a message somebody else
+ * wrote. A mention or a slash command carries the person's own message, so only
+ * a pick from a message's menu fits.
+ */
+function isPickThatAddedTheApp(raw: Record<string, unknown>): boolean {
+  if (raw.type !== 'ADDED_TO_SPACE' || raw.appCommandMetadata) return false;
+  const author = record(record(raw.message).sender).name;
+  return typeof author === 'string' && author !== record(raw.user).name;
+}
+
+/**
  * Read the event from either shape: the Chat API one (`type: APP_COMMAND`) or
  * the add-on one (`chat.appCommandPayload`). Null for anything else, including
  * slash and quick commands.
+ *
+ * An app that was not in the conversation is added to it by the pick. The Chat
+ * API event for that is `ADDED_TO_SPACE`, which can carry the message, so the
+ * command is read from there too.
  */
 export function readMessageAction(
   raw: Record<string, unknown>
 ): MessageAction | null {
   const chat = record(raw.chat);
-  const isChatApi = raw.type === 'APP_COMMAND';
+  const isChatApi =
+    raw.type === 'APP_COMMAND' || raw.type === 'ADDED_TO_SPACE';
   const payload = isChatApi ? raw : record(chat.appCommandPayload);
-  if (record(payload.appCommandMetadata).appCommandType !== 'MESSAGE_ACTION') {
+  if (
+    record(payload.appCommandMetadata).appCommandType !== 'MESSAGE_ACTION' &&
+    !isPickThatAddedTheApp(raw)
+  ) {
     return null;
   }
   const user = record(isChatApi ? raw.user : chat.user);
