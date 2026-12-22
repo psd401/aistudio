@@ -1,0 +1,7 @@
+{
+  "name": "psd-wishes",
+  "version": "1.0.0",
+  "description": "OpenClaw skill: save what a person wishes the agent could do",
+  "private": true,
+  "dependencies": {}
+}

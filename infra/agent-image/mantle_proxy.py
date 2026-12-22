@@ -102,6 +102,7 @@ ALLOWED_AGENT_BROKER_ROUTES = frozenset({
     "/api/agent/github-execute",
     "/api/agent/schedules",
     "/api/agent/skills",
+    "/api/agent/wishes",
     "/api/agent/workspace-execute",
     "/api/agent/workspace-storage",
 })

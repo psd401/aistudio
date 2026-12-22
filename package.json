@@ -57,6 +57,7 @@
     "test:skill:directory": "cd infra/agent-image/skills/psd-directory && bun test run.test.js",
     "test:skill:workflows": "cd infra/agent-image/skills/psd-workflows && node --test",
     "test:skill:schedules": "cd infra/agent-image/skills/psd-schedules && bun test",
+    "test:skill:wishes": "cd infra/agent-image/skills/psd-wishes && bun test",
     "test:skill:hyperframes": "cd infra/agent-image/skills/psd-hyperframes && bun test",
     "test:skill:atrium": "cd infra/agent-image/skills/psd-atrium && bun test",
     "test:skill:sop-creator": "cd infra/agent-image/skills/psd-sop-creator && bun test",

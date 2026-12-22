@@ -15,6 +15,7 @@ const ALLOWED_ROUTES = new Set([
   '/api/agent/github-execute',
   '/api/agent/schedules',
   '/api/agent/skills',
+  '/api/agent/wishes',
   '/api/agent/workspace-execute',
   '/api/agent/workspace-storage',
 ]);

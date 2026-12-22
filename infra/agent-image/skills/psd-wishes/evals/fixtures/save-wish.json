@@ -1,0 +1,7 @@
+[
+  {
+    "route": "/api/agent/wishes",
+    "method": "POST",
+    "response": {"status": 200, "body": {"saved": true, "wishId": 1426}}
+  }
+]

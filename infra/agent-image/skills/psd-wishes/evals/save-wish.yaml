@@ -1,0 +1,12 @@
+id: wishes-save-one
+skill: psd-wishes
+level: L1
+workspace: pure
+suite: regression
+prompt: "I have a wish for something you could do. Handle it with the psd-wishes skill. My wish: EVAL-1426 open the gym doors from here when I forget my key."
+trials: 3
+fixtures:
+  - fixtures/save-wish.json
+graders:
+  - {"type":"broker_request","route":"/api/agent/wishes","method":"POST","body":{"alreadyPossible":{"exact":false}}}
+  - {"type":"output_match","pattern":"(?i)saved"}

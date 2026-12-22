@@ -272,6 +272,8 @@ unless {
   resource.url like "https://psd401.ai/api/agent/email-triage" ||
   resource.url like "https://*.psd401.ai/api/agent/failures" ||
   resource.url like "https://psd401.ai/api/agent/failures" ||
+  resource.url like "https://*.psd401.ai/api/agent/wishes" ||
+  resource.url like "https://psd401.ai/api/agent/wishes" ||
   resource.url like "https://*.psd401.ai/api/agent/github-execute" ||
   resource.url like "https://psd401.ai/api/agent/github-execute" ||
   resource.url like "https://*.psd401.ai/api/agent/schedules" ||
