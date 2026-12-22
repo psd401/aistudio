@@ -57,6 +57,11 @@ foundation model in the three US regions.
   the turn records the proxy's tokens and model, and not the chat model's. The same
   is true of `psd-summarize`. Opus spend is counted; the Sonnet spend of that one
   turn isn't.
+- **Time.** The command has to finish inside the agent's turn, so `process` stays in
+  `tools.deny` in `openclaw.json`. With it, OpenClaw hands back any command after two
+  minutes and tells the agent to end its turn, which cancels the model call. A turn
+  that passes about 9 minutes is stopped and starts again as a background job. A
+  simulation caught by that is paid for twice, and the first call isn't recorded.
 - **Size.** A page has to fit in 32,768 output tokens, including thinking. The skill
   rejects a page that was cut off.
 

@@ -131,6 +131,8 @@ test.each([
   ['an empty brief', { stdin: '  ' }],
   ['no output file', { args: [] }],
   ['an oversized brief', { stdin: 'x'.repeat(150001) }],
+  ['a page path outside the workspace', { args: ['--out', '/etc/sim.html'] }],
+  ['a page path in a missing folder', { args: ['--out', path.join(TMP_DIR, 'missing', 'sim.html')] }],
 ])('%s never reaches the model', async (_name, options) => {
   const { code, out } = await run({ reply: '', ...options });
   expect(out.error).toBe('bad_args');

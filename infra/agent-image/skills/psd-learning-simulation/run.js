@@ -225,6 +225,18 @@ function readExistingPage(file) {
   }
 }
 
+/** Prove the page can be saved before paying for it. */
+function assertWritable(file) {
+  const probe = `${file}.${process.pid}.probe`;
+  try {
+    // wx: never touch a file that is already there.
+    validatedFs.writeFileSync(probe, '', { flag: 'wx' });
+    validatedFs.rmSync(probe, { force: true });
+  } catch (err) {
+    throw new SkillError('bad_args', `--out is not writable: ${err.message}`);
+  }
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   if (args.help) {
@@ -247,6 +259,7 @@ async function main() {
     );
   }
 
+  assertWritable(args.out);
   const html = await requestSimulation(brief, existingHtml);
   validatedFs.writeFileSync(args.out, html);
 
