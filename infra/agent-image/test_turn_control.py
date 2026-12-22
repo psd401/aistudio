@@ -99,6 +99,13 @@ class ProgressEventTest(unittest.TestCase):
         self.assertIsNotNone(
             progress_event("write", "to /home/node/.openclaw/work/report.html (9 chars)")
         )
+        # Text past the scan limit must not be cut off to make a match.
+        self.assertIsNotNone(
+            progress_event(
+                "write",
+                "to /home/node/.openclaw/work/q.json (2 chars)" + " " * 4000 + "more",
+            )
+        )
 
     def test_the_agents_title_is_sent_only_in_private(self):
         title = "Read tomorrow's calendar"

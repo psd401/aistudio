@@ -19,7 +19,8 @@ _ICONS = (
 TITLE_REQUEST = (
     "[new-chat: end your final reply with one extra line in exactly this form: "
     "<<<CHAT_TITLE>>> title | icon — the title is 3 to 6 plain words naming what "
-    f"this chat is about, the icon is one of: {_ICONS}. The line is removed "
+    "this chat is about, with no student names, and the icon is one of: "
+    f"{_ICONS}. The line is removed "
     "before the user sees your reply, so never mention it.]"
 )
 

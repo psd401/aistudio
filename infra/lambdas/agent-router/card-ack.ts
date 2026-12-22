@@ -164,7 +164,9 @@ export async function acknowledgeCardClick(
 ): Promise<boolean> {
   const url = `https://chat.googleapis.com/v1/${click.messageName}`;
   const cardsV2 =
-    click.cardsV2 ?? (await request({ method: 'GET', url })).cardsV2;
+    list(click.cardsV2).length > 0
+      ? click.cardsV2
+      : (await request({ method: 'GET', url })).cardsV2;
   const next = acknowledgedCards(cardsV2, click.action, click.formInputs);
   if (!next) return false;
   await request({

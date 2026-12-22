@@ -310,6 +310,40 @@ class PullTraversalTests(unittest.TestCase):
             },
         )
 
+    def test_first_upgrade_restores_the_old_sign_in_files(self):
+        keys = [
+            "identity/device-auth.json",
+            "identity/device.json",
+            "state/openclaw.sqlite",
+        ]
+        _, downloaded, _ = self._run_pull(keys)
+        self.assertEqual({path for path, _ in downloaded}, set(keys))
+
+    def test_saved_credential_store_replaces_the_old_sign_in_files(self):
+        # OpenClaw keeps the old files on disk, so a warm container has them.
+        identity = self.root / "identity"
+        identity.mkdir()
+        for name in ("device.json", "device-auth.json"):
+            (identity / name).write_bytes(b"already imported")
+        workspace_sync.invalidate_local_workspace("owner-sign-in")
+
+        _, downloaded, _ = self._run_pull(
+            [
+                "client/credentials.sqlite",
+                "identity/device-auth.json",
+                "identity/device.json",
+                "state/openclaw.sqlite",
+            ],
+            prefix="owner-sign-in",
+        )
+
+        self.assertEqual(
+            {path for path, _ in downloaded},
+            {"client/credentials.sqlite", "state/openclaw.sqlite"},
+        )
+        self.assertFalse((identity / "device.json").exists())
+        self.assertFalse((identity / "device-auth.json").exists())
+
     def test_successful_pull_primes_unchanged_push_cache(self):
         count, _, _ = self._run_pull(
             ["memory/MEMORY.md"],
@@ -3292,6 +3326,21 @@ class SQLitePersistenceTests(unittest.TestCase):
             workspace_sync._remote_mutable_paths_to_delete(
                 remote,
                 set(),
+                migration_complete=True,
+            ),
+            ["memory/removed.md"],
+        )
+
+    def test_imported_sign_in_files_are_never_deleted_remotely(self):
+        self.assertEqual(
+            workspace_sync._remote_mutable_paths_to_delete(
+                (
+                    "client/credentials.sqlite",
+                    "identity/device-auth.json",
+                    "identity/device.json",
+                    "memory/removed.md",
+                ),
+                {"client/credentials.sqlite"},
                 migration_complete=True,
             ),
             ["memory/removed.md"],

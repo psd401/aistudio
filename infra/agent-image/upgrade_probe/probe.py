@@ -1,19 +1,23 @@
 #!/usr/bin/env python3
-"""Start the image's gateway on databases from the previous OpenClaw release.
+"""Start the image's gateway on a workspace from the previous OpenClaw release.
 
 The canary turn starts from an empty workspace, so it can't catch a gateway
-that fails while upgrading a returning user's databases. build-and-push.sh runs
-this in the built image, as root, through the adapter the agent uses.
+that fails while upgrading a returning user's databases, or while starting
+again on that workspace after a new container restores it. build-and-push.sh
+runs this in the built image, as root, through the adapter the agent uses.
 """
 
 import os
 import pwd
+import shutil
 import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PROBE_APP_DIR", "/app"))
 import harness_adapter  # noqa: E402
+import workspace_sync  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent
 WORKSPACE = Path("/home/node/.openclaw")
@@ -21,6 +25,40 @@ DATABASES = {
     "state.sql": WORKSPACE / "state/openclaw.sqlite",
     "agent.sql": WORKSPACE / "agents/main/agent/openclaw-agent.sqlite",
 }
+IDENTITY = WORKSPACE / "identity"
+# The previous release's sign-in files, with a new key and a made-up token.
+WRITE_SIGN_IN_FILES = """
+const { createHash, generateKeyPairSync } = require("node:crypto");
+const { writeFileSync } = require("node:fs");
+const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const rawKey = publicKey.export({ type: "spki", format: "der" }).subarray(-32);
+const deviceId = createHash("sha256").update(rawKey).digest("hex");
+const updatedAtMs = 1785000000000;
+const files = {
+  "device.json": {
+    version: 1,
+    deviceId,
+    publicKeyPem: publicKey.export({ type: "spki", format: "pem" }),
+    privateKeyPem: privateKey.export({ type: "pkcs8", format: "pem" }),
+    createdAtMs: updatedAtMs,
+  },
+  "device-auth.json": {
+    version: 1,
+    deviceId,
+    tokens: {
+      operator: {
+        token: "made-up",
+        role: "operator",
+        scopes: ["operator.read"],
+        updatedAtMs,
+      },
+    },
+  },
+};
+for (const [name, content] of Object.entries(files)) {
+  writeFileSync(`${process.argv[1]}/${name}`, JSON.stringify(content));
+}
+"""
 
 
 def schema_version(path: Path) -> int:
@@ -47,13 +85,51 @@ def install_previous_databases() -> dict[Path, int]:
     return versions
 
 
-def main() -> None:
-    before = install_previous_databases()
+def install_previous_sign_in() -> None:
+    node = pwd.getpwnam("node")
+    IDENTITY.mkdir(mode=0o700, exist_ok=True)
+    subprocess.run(["node", "-e", WRITE_SIGN_IN_FILES, str(IDENTITY)], check=True)
+    for path in (IDENTITY, *IDENTITY.iterdir()):
+        os.chown(path, node.pw_uid, node.pw_gid)
+        path.chmod(0o700 if path.is_dir() else 0o600)
+
+
+def restore_in_new_container() -> None:
+    """Give the saved files new inodes, leaving out what a restore leaves out."""
+    saved = {
+        path.relative_to(WORKSPACE).as_posix()
+        for folder in ("client", "identity", "state")
+        for path in (WORKSPACE / folder).iterdir()
+        if path.is_file()
+    }
+    skipped = {path for path in saved if workspace_sync._should_skip_relative(path)}
+    imported = workspace_sync._imported_sign_in_files(saved)
+    if not imported:
+        raise RuntimeError("the first start saved no credential store")
+    for relative in saved:
+        path = WORKSPACE / relative
+        if relative in imported | skipped:
+            path.unlink()
+            continue
+        metadata = path.stat()
+        restored = path.with_name(f"{path.name}.restored")
+        shutil.copy2(path, restored)
+        os.chown(restored, metadata.st_uid, metadata.st_gid)
+        restored.replace(path)
+
+
+def start_gateway() -> None:
     adapter = harness_adapter.OpenClawAdapter()
     try:
         adapter.configure({"gateway_port": 3100})
     finally:
         adapter.shutdown()
+
+
+def main() -> None:
+    before = install_previous_databases()
+    install_previous_sign_in()
+    start_gateway()
     for path, version in before.items():
         upgraded = schema_version(path)
         if upgraded <= version:
@@ -66,6 +142,9 @@ def main() -> None:
         ).fetchone()[0]
     if kept != 1:
         raise RuntimeError(f"the saved reply was found {kept} times, expected 1")
+    restore_in_new_container()
+    start_gateway()
+    print("The upgraded workspace started again after a restore")
     print("Upgrade probe PASSED")
 
 

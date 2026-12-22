@@ -89,6 +89,7 @@ def progress_event(
     if (
         name == "write"
         and isinstance(args, str)
+        and len(args) <= _MAX_ARGS_SCANNED
         and _REQUEST_FILE_META.fullmatch(args.strip())
     ):
         return None
