@@ -3138,6 +3138,13 @@ describe("live message during an owner turn", () => {
     expect(seen).toEqual(["progress", "progress", "discard"])
   })
 
+  test("only the owner's own DM counts as private", () => {
+    const { isOwnerDm } = agentRouterTestHelpers
+    const messageText = "Hello"
+    expect(isOwnerDm(ownerHuman({ spaceType: "DM", messageText }))).toBe(true)
+    expect(isOwnerDm(ownerHuman({ spaceType: "ROOM", messageText }))).toBe(false)
+  })
+
   test("shows no live message for a turn that is deferred", async () => {
     const human = ownerHuman({ spaceType: "DM", messageText: "Hello" })
     let started = 0

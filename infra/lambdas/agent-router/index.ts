@@ -2758,6 +2758,11 @@ interface StoppableTurn {
   turnId: string;
 }
 
+/** True when only the person who asked can read this conversation. */
+function isOwnerDm(human: HumanMessage): boolean {
+  return human.chatEvent.space.type === 'DM' && !human.isSharedSpace;
+}
+
 function startLiveProgress(
   human: HumanMessage,
   turn: StoppableTurn,
@@ -2772,7 +2777,7 @@ function startLiveProgress(
       isStopRequestedBy(streamName, human.senderEmail),
     stopTurn: () =>
       stopAgentTurn(human.senderEmail, turn.sessionId, turn.turnId, log),
-    isPrivate: human.chatEvent.space.type === 'DM' && !human.isSharedSpace,
+    isPrivate: isOwnerDm(human),
     markdown: CHAT_NATIVE_MARKDOWN,
     log,
   });
@@ -6243,7 +6248,7 @@ async function invokeOwnerAgentWithDependencies(
 ): Promise<OwnerAgentTurn | null> {
   const mainSessionId = ownerSessionId(human, user);
   const workspaceLockId = ownerWorkspaceLockId(user);
-  const ownerDm = human.chatEvent.space.type === 'DM' && !human.isSharedSpace;
+  const ownerDm = isOwnerDm(human);
   const asideInvocation = ownerDm
     ? parseAsideInvocation(human.message)
     : null;
@@ -6727,6 +6732,7 @@ async function processRecord(
 }
 
 export const agentRouterTestHelpers = {
+  isOwnerDm,
   agentCoreHttpFailure,
   dmSpaceForUserRecord,
   userActivityUpdate,

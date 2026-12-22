@@ -18,12 +18,16 @@
  *   - status text is at most 250 characters.
  */
 
+import { cutToByteBudget } from './chat-text-budget';
+
 const CHAT_API = 'https://chat.googleapis.com/v1';
 const MIN_UPDATE_INTERVAL_MS = 1_100;
 const STOP_POLL_INTERVAL_MS = 2_000;
 const MAX_STATUS_CHARS = 250;
 const MAX_STEPS = 40;
-const MAX_LABEL_CHARS = 120;
+// The runtime already shortens a label to 120 characters. This only bounds what
+// a faulty one could send, so it allows four bytes for each.
+const MAX_LABEL_BYTES = 480;
 const MAX_RATE_LIMIT_RETRIES = 3;
 const MAX_STOP_ATTEMPTS = 3;
 
@@ -117,7 +121,7 @@ export function progressStepTitle(
 ): string {
   const label =
     isPrivate && typeof event.label === 'string' ? event.label.trim() : '';
-  if (label) return label.slice(0, MAX_LABEL_CHARS);
+  if (label) return cutToByteBudget(label, MAX_LABEL_BYTES);
   return (
     lookup(SKILL_STEPS, event.skill) ??
     lookup(TOOL_STEPS, event.tool) ??

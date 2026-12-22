@@ -52,9 +52,10 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map(live => live.discard()))
 })
 
-function start(chat: FakeChat): LiveProgress {
+function start(chat: FakeChat, isPrivate = false): LiveProgress {
   const live = new LiveProgress("spaces/one", "spaces/one/messages/m1", {
     request: chat.request,
+    isPrivate,
     isStopRequested: async () => chat.stopPressed,
     stopTurn: async () => {
       chat.stopCalls += 1
@@ -278,6 +279,17 @@ describe("what people see", () => {
     expect(progressStepTitle(event, true)).toBe("Read tomorrow's calendar")
     expect(progressStepTitle(event)).toBe("Working on it")
     expect(progressStepTitle({ tool: "read", label: " " }, true)).toBe("Reading a file")
+  })
+
+  test("the live message shows the label only when it is private", async () => {
+    for (const isPrivate of [true, false]) {
+      const chat = new FakeChat()
+      const live = start(chat, isPrivate)
+      live.onAgentEvent({ type: "progress", tool: "exec", label: "Read the list" })
+      expect(await live.finish("Done", [])).toBe(true)
+      const sent = JSON.stringify(chat.calls)
+      expect(sent.includes("Read the list")).toBe(isPrivate)
+    }
   })
 
   test("a step is sent before the agent has done anything", async () => {

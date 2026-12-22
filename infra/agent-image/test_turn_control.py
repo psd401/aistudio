@@ -106,6 +106,11 @@ class ProgressEventTest(unittest.TestCase):
         for name, meta in (
             ("exec", "run node script /opt/x/run.js, `node run.js --to a@example.com`"),
             ("exec", "show pat.md -> search \"5\", `cat pat.md | grep 5`"),
+            ("exec", "show pat.md"),
+            ("exec", "cd /tmp (in /home/pat)"),
+            ("exec", "Rscript a.R --name Pat"),
+            ("exec", "FOO=Pat"),
+            ("exec", "Get-Item ./pat.md"),
             ("read", "from /home/node/.openclaw/pat.md"),
             ("write", "to /tmp/pat.md (6 chars)"),
             ("memory_search", "Pat"),
@@ -121,7 +126,9 @@ class ProgressEventTest(unittest.TestCase):
             'Searching the web for "MTSS and AI"',
         )
         self.assertEqual(progress_label("exec", "Read\n  the list"), "Read the list")
-        self.assertEqual(len(progress_label("exec", "x" * 500)), 120)
+        self.assertEqual(len(progress_label("exec", "X" * 500)), 120)
+        for title in ("Check the 12/22 calendar", "Read Pat's notes - today", "Élan"):
+            self.assertEqual(progress_label("exec", title), title)
 
     def test_a_broken_listener_cannot_fail_the_turn(self):
         def explode(_event):

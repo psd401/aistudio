@@ -26,19 +26,25 @@ _TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MAX_ARGS_SCANNED = 4000
 _MAX_LABEL_CHARS = 120
 _WEB_SEARCH_META = re.compile(r'for "(.+)"')
+# Shell syntax, a flag, or a path: signs that this is a command, not a title.
+_LOOKS_LIKE_A_COMMAND = re.compile(r"[`=<>|$;{}\\~*]|(?:^|\s)(?:--?\w|\.{0,2}/)")
 
 
 def progress_label(name: str, meta: object) -> Optional[str]:
     """The agent's own words for a step, or None when there are none to show.
 
     OpenClaw describes a command by the title the agent gave it. Without a title
-    it falls back to the command itself, always in backticks, so text with a
-    backtick is a command and is dropped.
+    it falls back to its own summary ("show notes.md", "cd /tmp") or the command
+    itself, and nothing marks which one this is. Its summaries start in lower
+    case, so only text that starts with a capital and has no shell syntax counts
+    as a title. A title that fails this shows as a fixed phrase instead.
     """
-    if not isinstance(meta, str) or "`" in meta:
+    if not isinstance(meta, str):
         return None
     if name == "exec":
-        label = meta
+        label = meta.strip()
+        if not label[:1].isupper() or _LOOKS_LIKE_A_COMMAND.search(label):
+            return None
     elif name == "web_search":
         match = _WEB_SEARCH_META.fullmatch(meta.strip())
         if not match:
