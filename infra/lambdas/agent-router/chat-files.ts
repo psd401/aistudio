@@ -74,6 +74,20 @@ export function readChatFiles(value: unknown): ChatFile[] {
     .slice(0, MAX_FILES);
 }
 
+const DRIVE_FILE_LINK = /https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/g;
+const FOOTNOTE_LINE = /^\[\^[^\]]+\]:.*$/gm;
+
+/**
+ * Whether Chat already shows the file. It previews a Drive link under the
+ * answer, so attaching the same file would show it twice. Only for one file and
+ * one link: with more, it is not certain that every file gets a preview. A
+ * footnote is a source the agent read, not the file it made.
+ */
+export function isShownByDriveLink(files: ChatFile[], reply: string): boolean {
+  const links = reply.replace(FOOTNOTE_LINE, '').matchAll(DRIVE_FILE_LINK);
+  return files.length === 1 && new Set([...links].map(([, id]) => id)).size === 1;
+}
+
 export async function sendChatFiles(
   target: { spaceName: string; threadName?: string; workspacePrefix: string },
   files: ChatFile[],

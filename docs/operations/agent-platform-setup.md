@@ -1159,7 +1159,8 @@ a direct message the router therefore edits the card first
 
 - **A question card** (`chat-card --question`, buttons with `intent=answer`)
   keeps the question and swaps the options for "You answered".
-- **Any other card** keeps its buttons and gains a "You clicked" line.
+- **Any other card** keeps its buttons and gains a "You clicked" line
+  under the section that was clicked.
 
 In a shared space the card is left alone, because other members may still need
 the buttons. If the edit fails, the router says "Got it" in the thread and the turn
@@ -1203,7 +1204,9 @@ In a direct message the agent can attach up to five files, each under 50 MB, to
 its reply. It still delivers them to Drive first, so the link in the answer works
 even if attaching fails. The agent names files in its `work/` folder
 (`chat_files.py`), and the router reads them from the saved workspace and posts
-each one under the answer (`infra/lambdas/agent-router/chat-files.ts`).
+each one under the answer (`infra/lambdas/agent-router/chat-files.ts`). It
+attaches nothing when the answer has one file and one Drive link, because Chat
+already previews that link.
 
 Google lets an app upload files only if it is private to one organization. On a
 failure search the Router logs for `File could not be attached`.

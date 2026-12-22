@@ -102,6 +102,7 @@ import {
   withFeedbackButtons,
 } from './feedback';
 import {
+  isShownByDriveLink,
   readChatFiles,
   sendChatFiles,
   type ChatFile,
@@ -3044,10 +3045,12 @@ async function attachReplyFiles(
   human: HumanMessage,
   user: AgentUser,
   files: ChatFile[] | undefined,
+  reply: string,
   log: ReturnType<typeof createLogger>
 ): Promise<void> {
   if (
     !files?.length ||
+    isShownByDriveLink(files, reply) ||
     human.chatEvent.space.type !== 'DM' ||
     !user.workspacePrefix ||
     !process.env.WORKSPACE_BUCKET
@@ -7260,7 +7263,13 @@ async function handleOwnerTurn(
   }
   // First, because a thumbs up or down is saved against this row.
   await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
-  await attachReplyFiles(human, prepared.user, turn.result.chatFiles, log);
+  await attachReplyFiles(
+    human,
+    prepared.user,
+    turn.result.chatFiles,
+    turn.result.response,
+    log
+  );
   await titleChatSession(human, turn.result.sessionTitle, log);
 }
 

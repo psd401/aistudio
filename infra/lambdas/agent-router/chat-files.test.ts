@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { Readable } from "node:stream"
-import { readChatFiles, sendChatFiles, type ChatFileDependencies } from "./chat-files"
+import {
+  isShownByDriveLink,
+  readChatFiles,
+  sendChatFiles,
+  type ChatFileDependencies,
+} from "./chat-files"
 
 const TARGET = {
   spaceName: "spaces/dm",
@@ -30,6 +35,18 @@ function dependencies(overrides: Partial<ChatFileDependencies> = {}) {
 }
 
 describe("files under an answer", () => {
+  test("a single file that the answer links to in Drive is already shown", () => {
+    const link = (id: string) => `https://drive.google.com/file/d/${id}/view?usp=drivesdk`
+    const one = readChatFiles(["work/a.pdf"])
+    const two = readChatFiles(["work/a.pdf", "work/b.pdf"])
+    expect(isShownByDriveLink(one, `Done: ${link("a-1")}`)).toBe(true)
+    expect(isShownByDriveLink(one, `[Done](${link("a-1")}) or ${link("a-1")}`)).toBe(true)
+    expect(isShownByDriveLink(one, "Done.")).toBe(false)
+    expect(isShownByDriveLink(one, `Done.\n\n[^1]: [Plan](${link("source")})`)).toBe(false)
+    expect(isShownByDriveLink(one, `${link("a-1")} ${link("b-2")}`)).toBe(false)
+    expect(isShownByDriveLink(two, link("a-1"))).toBe(false)
+  })
+
   test("only deliverable files inside work/ are read", () => {
     expect(
       readChatFiles([

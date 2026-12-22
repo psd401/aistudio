@@ -66,6 +66,27 @@ describe('schedules card', () => {
     );
   });
 
+  it('leaves out one-time schedules that are finished, and says so', () => {
+    const once = (overrides) =>
+      schedule({ schedulerExpression: 'at(2026-07-10T15:00:00)', nextRuns: [], ...overrides });
+    const value = card([
+      once({ name: 'Finished' }),
+      once({ name: 'Failed', lastRunStatus: 'error' }),
+      once({ name: 'Upcoming', nextRuns: ['2026-12-24T06:30:00-08:00'] }),
+      schedule({ name: 'Daily' }),
+    ]);
+    expect(titles(value)).toEqual([
+      '<b>Daily</b>',
+      '<b>Upcoming</b>',
+      '<b>Failed</b>',
+      undefined,
+    ]);
+    expect(value.header.subtitle).toBe('3 schedules');
+    expect(value.sections.at(-1).widgets[0].textParagraph.text).toBe(
+      '1 finished one-time schedule not shown.',
+    );
+  });
+
   it('escapes names and stays within the size of one message', () => {
     const many = Array.from({ length: 40 }, () =>
       schedule({
