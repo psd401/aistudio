@@ -8,6 +8,7 @@ from chat_format import (
     RICH_ENVELOPE_OPEN,
     extract_rich_envelope,
     markdown_to_chat,
+    to_native_markdown,
 )
 
 
@@ -230,6 +231,47 @@ class TestExtractRichEnvelope(unittest.TestCase):
         self.assertIsNone(env)
         # Malformed-only path returns original text untouched.
         self.assertEqual(remaining, text)
+
+
+class NativeMarkdownTest(unittest.TestCase):
+    """Replies Chat renders as Markdown itself."""
+
+    def test_tables_headings_links_and_code_are_left_alone(self):
+        text = (
+            "## Enrollment\n\n| School | Count |\n| --- | ---: |\n| North | 412 |\n\n"
+            "See [the sheet](https://example.com/a_b) and `*args`.\n\n"
+            "```\n*not bold* • ~5\n---\n```"
+        )
+        self.assertEqual(to_native_markdown(text), text)
+
+    def test_chat_syntax_the_agent_was_taught_becomes_markdown(self):
+        self.assertEqual(
+            to_native_markdown("*Next:* call\n• one\n  • two\n#### Deep"),
+            "**Next:** call\n- one\n  - two\n### Deep",
+        )
+
+    def test_bold_and_arithmetic_are_not_touched(self):
+        text = "**done** and 2 * 3 * 4 and _soon_ and a*b*c"
+        self.assertEqual(to_native_markdown(text), text)
+
+    def test_approximate_numbers_are_not_struck_out(self):
+        self.assertEqual(to_native_markdown("~5 to ~10"), "\\~5 to \\~10")
+        self.assertEqual(to_native_markdown("~~5~~"), "~~5~~")
+
+    def test_a_rule_cannot_turn_the_line_above_into_a_heading(self):
+        self.assertEqual(to_native_markdown("Done\n---\nNext"), "Done\nNext")
+
+    def test_card_json_is_never_rewritten(self):
+        card = f'{RICH_ENVELOPE_OPEN}{{"t": "*a* ~5 <https://x.example|y>"}}{RICH_ENVELOPE_CLOSE}'
+        self.assertEqual(to_native_markdown(f"*Hi*\n{card}"), f"**Hi**\n{card}")
+
+    def test_consent_links_and_mentions_stay_in_chat_syntax(self):
+        for text in (
+            "# Sign in\n<https://example.com/consent?t=a_b_c|Connect>",
+            "Ask <users/123> about it",
+            "https://example.com/consent?token=" + "a_" * 120,
+        ):
+            self.assertIsNone(to_native_markdown(text))
 
 
 if __name__ == "__main__":

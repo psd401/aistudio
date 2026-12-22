@@ -3154,3 +3154,63 @@ describe("live message during an owner turn", () => {
     expect(started).toBe(0)
   })
 })
+
+describe("replies Chat renders as Markdown", () => {
+  const TABLE = "| a | b |\n| --- | --- |\n| 1 | 2 |"
+
+  test("only a reply the runtime marked is treated as Markdown", () => {
+    const { parseAgentCoreResult } = agentRouterTestHelpers
+    expect(
+      parseAgentCoreResult({ result: TABLE, metadata: { markdown: true } }).markdown
+    ).toBe(true)
+    expect(parseAgentCoreResult({ result: "a", metadata: {} }).markdown).toBeUndefined()
+  })
+
+  test("a name in front does not break the first table or heading", () => {
+    const { buildOwnerResponse } = agentRouterTestHelpers
+    const room = ownerHuman({ spaceType: "ROOM", messageText: "Hi" })
+    const lead = `[${room.senderDisplayName}'s Agent]`
+    const reply = { ...AGENT_RESULT, response: TABLE }
+    expect(buildOwnerResponse(room, { ...reply, markdown: true })).toBe(
+      `${lead}\n\n${TABLE}`
+    )
+    expect(buildOwnerResponse(room, reply)).toBe(`${lead} ${TABLE}`)
+  })
+
+  test("the markup is sent with the message and survives a queued retry", async () => {
+    const {
+      buildDeferredChatDeliveryEnvelope,
+      parseDeferredChatDelivery,
+      sendGoogleChatResponseWithDependencies,
+    } = agentRouterTestHelpers
+    const requestId = "3f0c5a52-7c1e-4f0a-9d53-0d6f5b1a2c3d"
+    const queued = (markdown?: boolean) => {
+      const delivery = parseDeferredChatDelivery(
+        buildDeferredChatDeliveryEnvelope(
+          {
+            spaceName: "spaces/one",
+            text: TABLE,
+            deliveryContext: markdown ? { markdown } : {},
+          },
+          requestId
+        )
+      )
+      if (!delivery) throw new Error("envelope was rejected")
+      return delivery
+    }
+    const bodies: Array<Record<string, unknown>> = []
+    for (const delivery of [queued(true), queued()]) {
+      await sendGoogleChatResponseWithDependencies(
+        delivery,
+        TEST_LOG,
+        chatResponseDependencies({
+          createMessage: async request => {
+            bodies.push(request.requestBody)
+          },
+        })
+      )
+    }
+    expect(bodies[0].markupSyntax).toBe("MARKUP_SYNTAX_MARKDOWN")
+    expect(bodies[1]).not.toHaveProperty("markupSyntax")
+  })
+})

@@ -58,7 +58,7 @@ class RunningGateway(FakeGateway):
         return [message.get("method") for message in self.sent]
 
 
-def run_turn(gateway, control=None):
+def run_turn(gateway, control=None, **options):
     adapter = OpenClawAdapter()
     adapter._ready = True
     websocket = mock.Mock()
@@ -69,7 +69,7 @@ def run_turn(gateway, control=None):
     ), mock.patch.object(harness_adapter, "record_failure") as failure, mock.patch.object(
         harness_adapter, "STOP_GRACE_S", 0.2
     ):
-        result = adapter.process("do the thing", "session-1", control=control)
+        result = adapter.process("do the thing", "session-1", control=control, **options)
     return result, failure, adapter
 
 
@@ -196,6 +196,23 @@ class StopTheRunTest(unittest.TestCase):
             ),
         ):
             self.assertEqual(adapter.process("next", "session-1").text, "None")
+
+
+class ReplyFormatTest(unittest.TestCase):
+    TABLE = "| a | b |\n| --- | --- |\n| 1 | 2 |"
+
+    def test_a_table_is_kept_only_when_the_caller_can_post_it(self):
+        gateway = lambda: FakeGateway([says(self.TABLE)])  # noqa: E731
+        native, _, _ = run_turn(gateway(), markdown=True)
+        self.assertEqual((native.text, native.markdown), (self.TABLE, True))
+        plain, _, _ = run_turn(gateway())
+        self.assertEqual((plain.text, plain.markdown), ("a | b\n1 | 2", False))
+
+    def test_a_consent_link_falls_back_for_the_whole_reply(self):
+        link = "<https://example.com/consent?t=a_b|Connect>"
+        result, _, _ = run_turn(FakeGateway([says(f"# Sign in\n{link}")]), markdown=True)
+        self.assertFalse(result.markdown)
+        self.assertEqual(result.text, f"*Sign in*\n{link}")
 
 
 class WrapperTest(unittest.TestCase):

@@ -1,6 +1,9 @@
 """
 Markdown → Google Chat formatter.
 
+`markdown_to_chat` writes Chat's own syntax, described below. For a caller that
+can ask Chat to render Markdown itself, `to_native_markdown` is used instead.
+
 Google Chat supports a *subset* of Markdown that overlaps with — but doesn't
 match — what LLMs produce by default. The model emits standard CommonMark and
 we transform it once at the harness adapter boundary so the user sees clean
@@ -151,6 +154,67 @@ def markdown_to_chat(text: str) -> str:
         # Plain line — apply inline transforms.
         out.append(_apply_inline(line))
 
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Native Markdown (`markupSyntax: MARKUP_SYNTAX_MARKDOWN`)
+#
+# Chat can now render Markdown itself, tables and headings included, when a
+# message says so. The agent's instructions still teach Chat's older syntax, so
+# a reply can mix both. This settles the mix in favour of Markdown.
+# ---------------------------------------------------------------------------
+
+# Only Chat's own syntax can express these, so the reply has to stay in it:
+# `<url|label>` links (consent links above all) and `<users/123>` mentions.
+_CHAT_ONLY_RE = re.compile(r"<(?:https?://[^>\s|]+\||mailto:[^>\s|]+\||users/)")
+# A signed URL must reach the person byte for byte. Chat's syntax is the one
+# proven to do that, so replies carrying a long bare URL stay in it too.
+_LONG_URL_RE = re.compile(r"(?<!\]\()https?://\S{200,}")
+# *bold* in Chat syntax would turn into italics.
+_SINGLE_STAR_RE = re.compile(r"(?<![*\w\\])\*(?![\s*])([^*\n]+?)(?<![\s\\])\*(?![*\w])")
+_GLYPH_BULLET_RE = re.compile(r"^(\s*)•\s+")
+_DEEP_HEADER_RE = re.compile(r"^\s*#{4,6}(?=\s)")
+# "~5 to ~10" would strike out everything between the two tildes.
+_APPROX_RE = re.compile(r"(?<![~\\])~(?=\d)")
+
+
+def to_native_markdown(text: str) -> Optional[str]:
+    """Return `text` as Markdown for Chat to render, or None to use Chat syntax."""
+    # Odd pieces are rich-output envelopes: JSON for cards, never prose.
+    pieces = re.split(
+        f"({re.escape(RICH_ENVELOPE_OPEN)}.*?{re.escape(RICH_ENVELOPE_CLOSE)})",
+        text,
+        flags=re.DOTALL,
+    )
+    prose = "\n".join(pieces[::2])
+    if _CHAT_ONLY_RE.search(prose) or _LONG_URL_RE.search(prose):
+        return None
+    pieces[::2] = [_prose_to_native(piece) for piece in pieces[::2]]
+    return "".join(pieces)
+
+
+def _prose_to_native(text: str) -> str:
+    out: List[str] = []
+    in_fence = False
+    for line in text.split("\n"):
+        if _FENCE_RE.match(line):
+            in_fence = not in_fence
+        elif not in_fence:
+            if _HRULE_RE.match(line):
+                # Same as the Chat path. Left in, `---` under a line of text
+                # would also turn that line into a heading.
+                continue
+            line = _GLYPH_BULLET_RE.sub(r"\1- ", line)
+            line = _DEEP_HEADER_RE.sub("###", line)
+            # Odd pieces are inline code, which is left alone.
+            pieces = re.split(r"(`[^`\n]+?`)", line)
+            pieces[::2] = [
+                _APPROX_RE.sub(r"\\~", _SINGLE_STAR_RE.sub(r"**\1**", piece))
+                for piece in pieces[::2]
+            ]
+            line = "".join(pieces)
+        out.append(line)
     return "\n".join(out)
 
 

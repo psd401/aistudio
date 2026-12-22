@@ -2067,6 +2067,8 @@ interface AgentInvocationContext {
   runtimeIdOverride?: string;
   /** Asks the runtime for progress events and makes the turn stoppable. */
   turnId?: string;
+  /** Asks for a reply in Markdown, for Chat to render itself. */
+  markdown?: boolean;
   /** Receives the runtime's start, progress and heartbeat events. */
   onEvent?: (event: AgentStreamEvent) => void;
 }
@@ -2097,6 +2099,8 @@ interface AgentCoreResult {
     finished_at: string;
   }>;
   failed?: boolean;
+  /** `response` is Markdown, so it must be posted with that markup syntax. */
+  markdown?: boolean;
   errorClass?: string;
   errorSource?: 'harness' | 'router';
   /**
@@ -2327,6 +2331,7 @@ function addOptionalAgentContext(
   if (context.attachments?.length) payload.attachments = context.attachments;
   if (context.deadlineS) payload.deadline_s = context.deadlineS;
   if (context.turnId) payload.turn_id = context.turnId;
+  if (context.markdown) payload.markdown = true;
 }
 
 async function createAgentCoreRequestBody(
@@ -2581,6 +2586,7 @@ function parseAgentCoreResult(
     messages: parseAgentMessages(metadata.messages),
     toolCalls: parseAgentToolCalls(metadata.tool_calls),
     failed,
+    ...(metadata.markdown === true ? { markdown: true } : {}),
     errorClass:
       typeof metadata.error_class === 'string'
         ? metadata.error_class
@@ -2680,6 +2686,12 @@ async function requestChatApi(
 /** Off unless the stack turns it on: the Chat API behind it is new. */
 const CHAT_LIVE_PROGRESS = process.env.CHAT_LIVE_PROGRESS === 'true';
 
+/**
+ * Let Chat render tables and headings itself. Off unless the stack turns it on.
+ * An older agent image ignores the request and answers in Chat's own syntax.
+ */
+const CHAT_NATIVE_MARKDOWN = process.env.CHAT_NATIVE_MARKDOWN === 'true';
+
 const STOP_REQUEST_TTL_SECONDS = 60 * 60;
 
 /**
@@ -2753,25 +2765,32 @@ function startLiveProgress(
       isStopRequestedBy(streamName, human.senderEmail),
     stopTurn: () =>
       stopAgentTurn(human.senderEmail, turn.sessionId, turn.turnId, log),
+    markdown: CHAT_NATIVE_MARKDOWN,
     log,
   });
 }
 
 /**
  * Finish the live message with the reply. False means the caller still has to
- * post it: the live message is gone, or the reply has parts a stream cannot
- * carry (buttons under the message, or an action response).
+ * post it: the live message is gone, or it cannot carry this reply. That is a
+ * reply with buttons under it or an action response, or one written in the other
+ * markup syntax, which is fixed when the live message starts.
  */
 async function finishLiveReply(
-  live: Pick<LiveProgress, 'finish' | 'discard'> | undefined,
+  live: Pick<LiveProgress, 'finish' | 'discard' | 'markdown'> | undefined,
   spaceName: string,
   text: string,
-  log: ReturnType<typeof createLogger>
+  log: ReturnType<typeof createLogger>,
+  markdown = false
 ): Promise<boolean> {
   if (!live) return false;
   const { messageBody, hasCards, hasAccessoryWidgets } =
     prepareGoogleChatMessage(spaceName, text, log);
-  if (hasAccessoryWidgets || messageBody.actionResponse) {
+  if (
+    hasAccessoryWidgets ||
+    messageBody.actionResponse ||
+    live.markdown !== markdown
+  ) {
     await live.discard();
     return false;
   }
@@ -3386,6 +3405,8 @@ interface ChatResponseDeliveryContext {
   deliveryRequestId?: string;
   userId?: string;
   sessionId?: string;
+  /** The text is Markdown for Chat to render, not Chat's own syntax. */
+  markdown?: boolean;
 }
 
 interface ChatResponseInput {
@@ -3482,6 +3503,7 @@ const DEFERRED_CHAT_CONTEXT_KEYS = new Set([
   'senderGoogleIdentity',
   'userId',
   'sessionId',
+  'markdown',
 ]);
 
 function parseDeferredChatDeliveryContext(
@@ -3500,6 +3522,7 @@ function parseDeferredChatDeliveryContext(
   }
   if (!validOptionalBoolean(rawContext.isSharedSpace)) return null;
   if (!validOptionalBoolean(rawContext.allowDmFallback)) return null;
+  if (!validOptionalBoolean(rawContext.markdown)) return null;
   if (!validOptionalBoundedString(rawContext.senderGoogleIdentity, 512)) {
     return null;
   }
@@ -3515,6 +3538,7 @@ function parseDeferredChatDeliveryContext(
     ...(typeof rawContext.sessionId === 'string'
       ? { sessionId: rawContext.sessionId }
       : {}),
+    ...(rawContext.markdown === true ? { markdown: true } : {}),
   };
 }
 
@@ -4012,6 +4036,10 @@ async function sendGoogleChatResponseWithDependencies(
     preparedMessage ?? prepareGoogleChatMessage(spaceName, text, log);
   const messageBody: Record<string, unknown> = {
     ...prepared.messageBody,
+    // Left out, Chat uses the app's own default, which is Chat syntax today.
+    ...(deliveryContext.markdown
+      ? { markupSyntax: 'MARKUP_SYNTAX_MARKDOWN' }
+      : {}),
     ...(threadName ? { thread: { name: threadName } } : {}),
   };
   const createRequest: ChatMessageCreateRequest = {
@@ -6232,6 +6260,7 @@ async function invokeOwnerAgentWithDependencies(
             undefined,
             conversationSessionId
           ),
+          ...(CHAT_NATIVE_MARKDOWN ? { markdown: true } : {}),
           ...(live
             ? { turnId, onEvent: event => live?.onAgentEvent(event) }
             : {}),
@@ -6363,8 +6392,10 @@ function buildOwnerResponse(
     (human.chatEvent.space.type === 'DM'
       ? ''
       : `[${human.senderDisplayName}'s Agent] `);
+  // Markdown reads a heading or a table only at the start of a line.
+  const lead = result.markdown && prefix ? `${prefix.trimEnd()}\n\n` : prefix;
   // Composition only — see buildCrossUserResponse and chat-text-budget.ts.
-  return `${prefix}${result.response}`;
+  return `${lead}${result.response}`;
 }
 
 async function recordOwnerResult(
@@ -6450,18 +6481,19 @@ async function handleOwnerTurn(
     return;
   }
   const reply = buildOwnerResponse(human, turn.result, turn.responsePrefix);
-  if (!(await finishLiveReply(turn.live, human.spaceName, reply, log))) {
-    await sendGoogleChatResponse(
-      human.spaceName,
-      human.threadName,
-      reply,
-      log,
-      humanChatDeliveryContext(
-        human,
-        turn.conversationSessionId,
-        true
-      )
-    );
+  const markdown = turn.result.markdown === true;
+  const finished = await finishLiveReply(
+    turn.live,
+    human.spaceName,
+    reply,
+    log,
+    markdown
+  );
+  if (!finished) {
+    await sendGoogleChatResponse(human.spaceName, human.threadName, reply, log, {
+      ...humanChatDeliveryContext(human, turn.conversationSessionId, true),
+      ...(markdown ? { markdown } : {}),
+    });
   }
   await recordOwnerResult(human, prepared, turn, startTime, log);
 }

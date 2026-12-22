@@ -280,6 +280,7 @@ describe("what people see", () => {
   test("a reply with buttons under it is posted the ordinary way", async () => {
     const calls: string[] = []
     const live = {
+      markdown: false,
       finish: async () => {
         calls.push("finish")
         return true
@@ -297,6 +298,9 @@ describe("what people see", () => {
     expect(await finishLiveReply(live, "spaces/one", withButtons, LOG)).toBe(false)
     expect(calls).toEqual(["finish", "discard"])
     expect(await finishLiveReply(undefined, "spaces/one", "Hello", LOG)).toBe(false)
+    // A stream's markup is fixed at the start, so the other kind can't use it.
+    expect(await finishLiveReply(live, "spaces/one", "# Hi", LOG, true)).toBe(false)
+    expect(calls).toEqual(["finish", "discard", "discard"])
   })
 
   test("the runtime's events reach the live message and the result still wins", async () => {
