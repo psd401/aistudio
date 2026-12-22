@@ -121,6 +121,8 @@ const WORKSPACE_CHECKPOINT_CONCURRENCY = 32
 const WORKSPACE_LISTING_RANGE_PATHS = 250
 /** Page size inside a range: its own paths plus room for uncommitted ones. */
 const WORKSPACE_LISTING_RANGE_PAGE_KEYS = 300
+/** Measured on a 5,500-object workspace: 32 at once was no faster than 16. */
+const WORKSPACE_LISTING_CONCURRENCY = 16
 // Keep the inline checkpoint snapshot comfortably below API Gateway/Lambda
 // response limits. Large workspaces retain the legacy generation-only
 // response and the agent image falls back to the paginated list operation.
@@ -1502,6 +1504,7 @@ async function readWorkspaceGenerationSnapshot(
   const listed = await mapWithWorkspaceCheckpointConcurrency(
     workspaceListingRanges(committedPaths),
     (range) => listWorkspaceRange(signedWorkspacePrefix, range),
+    WORKSPACE_LISTING_CONCURRENCY,
   )
   const entries = new Map<string, WorkspaceGenerationEntry>()
   for (const entry of listed.flat()) {
@@ -1641,6 +1644,7 @@ function assertPrefixFreeWorkspaceEntries(
 async function mapWithWorkspaceCheckpointConcurrency<T, U>(
   values: readonly T[],
   operation: (value: T, index: number) => Promise<U>,
+  concurrency = WORKSPACE_CHECKPOINT_CONCURRENCY,
 ): Promise<U[]> {
   if (values.length === 0) return []
   const results = Array.from({ length: values.length }) as U[]
@@ -1650,7 +1654,7 @@ async function mapWithWorkspaceCheckpointConcurrency<T, U>(
   const workers = Array.from(
     {
       length: Math.min(
-        WORKSPACE_CHECKPOINT_CONCURRENCY,
+        concurrency,
         values.length,
       ),
     },
