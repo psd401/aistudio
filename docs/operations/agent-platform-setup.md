@@ -1186,6 +1186,15 @@ such as a sent email, is not undone.
 An agent image from before this feature never says it is `stoppable`. The router
 then shows progress as a status line only, and Stop has no effect.
 
+### Order of waiting messages
+
+One turn at a time runs per workspace. Messages that arrive meanwhile go back to
+SQS and retry on their own timers, up to 60 seconds apart. `turn-line.ts` records
+who is waiting in the session-locks table (`turn-line#<lock id>`), so a message
+that wakes early lets an older one go first. A message that stops retrying loses
+its place after 90 seconds. If the table can't be read, messages run in whatever
+order they wake.
+
 ## Native Markdown in replies
 
 Google Chat can render Markdown itself, including tables and headings, when a

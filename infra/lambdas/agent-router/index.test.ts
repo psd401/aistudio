@@ -197,6 +197,11 @@ function ownerDependencies(
   overrides: Partial<OwnerDependencies> = {}
 ): OwnerDependencies {
   return {
+    turnLine: {
+      olderTurnIsWaiting: async () => false,
+      waitInLine: async () => {},
+      leaveLine: async () => {},
+    },
     fetchChatUploads: async () => {},
     activeJobLockIdentity: async () => null,
     isDuplicateMessage: async () => false,
