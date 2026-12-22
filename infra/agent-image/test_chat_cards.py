@@ -1,13 +1,16 @@
 import json
 import os
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
-import chat_cards
-from chat_cards import insert_saved_cards
-from chat_format import extract_rich_envelope
-from harness_adapter import OpenClawAdapter
+sys.path.insert(0, os.path.dirname(__file__))
+
+import chat_cards  # noqa: E402
+from chat_cards import insert_saved_cards  # noqa: E402
+from chat_format import extract_rich_envelope  # noqa: E402
+from harness_adapter import OpenClawAdapter  # noqa: E402
 
 CARD_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 PAYLOAD = {"cardsV2": [{"cardId": "a", "card": {"header": {"title": "Café"}}}]}
