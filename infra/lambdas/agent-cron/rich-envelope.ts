@@ -15,6 +15,8 @@ export interface RichEnvelope {
   cardsV2?: unknown[];
   accessoryWidgets?: unknown[];
   actionResponse?: Record<string, unknown>;
+  /** Router only: sources made from the reply's footnotes (its sources.ts). */
+  elements?: unknown;
   textFallback?: string;
 }
 
@@ -102,7 +104,7 @@ export function extractRichEnvelope(text: string | null | undefined): ExtractRes
  *
  * `richParts` is deliberately the caller's **allow-list** of fields it actually
  * forwarded to Google (`cardsV2` / `accessoryWidgets` / and, for the router
- * only, `actionResponse`) — never the parsed envelope. `extractRichEnvelope`
+ * only, `actionResponse` and `elements`) — never the parsed envelope. `extractRichEnvelope`
  * casts any JSON object to `RichEnvelope`, so spreading it would carry along
  * whatever else the model emitted, including:
  *

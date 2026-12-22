@@ -224,12 +224,13 @@ export class LiveProgress {
   }
 
   /**
-   * Turn the live message into the finished reply. False means nothing was
+   * Turn the live message into the finished reply. `extras` are the chunks for
+   * whatever goes with the text, such as cards. False means nothing was
    * posted, or nothing we can be sure of, and the caller must post it.
    */
   async finish(
     text: string,
-    cards: ReadonlyArray<Record<string, unknown>> = []
+    extras: ReadonlyArray<Record<string, unknown>> = []
   ): Promise<boolean> {
     if (!(await this.settle())) return false;
     const body = {
@@ -237,7 +238,7 @@ export class LiveProgress {
       streamContentChunks: [
         ...this.takeSteps(),
         { text },
-        ...cards.map(card => ({ card })),
+        ...extras,
       ],
     };
     try {

@@ -109,7 +109,7 @@ describe("live message", () => {
     const live = start(chat)
     const card = { cardId: "c1", card: { sections: [] } }
     live.onAgentEvent({ type: "progress", tool: "web_search" })
-    expect(await live.finish("The answer", [card])).toBe(true)
+    expect(await live.finish("The answer", [{ card }])).toBe(true)
     expect(chat.calls[0]).toEqual({
       method: "POST",
       url: "https://chat.googleapis.com/v1/spaces/one/streamMessages",
@@ -359,7 +359,7 @@ describe("what people see", () => {
     expect(isRealChatMessageName(undefined)).toBe(false)
   })
 
-  test("a reply with buttons under it is posted the ordinary way", async () => {
+  test("a reply with buttons under it finishes the live message", async () => {
     const calls: string[] = []
     const live = {
       markdown: false,
@@ -377,12 +377,12 @@ describe("what people see", () => {
     const withButtons = recomposeRichText("Hello", {
       accessoryWidgets: [{ buttonList: { buttons: [] } }],
     })
-    expect(await finishLiveReply(live, "spaces/one", withButtons, LOG)).toBe(false)
-    expect(calls).toEqual(["finish", "discard"])
+    expect(await finishLiveReply(live, "spaces/one", withButtons, LOG)).toBe(true)
+    expect(calls).toEqual(["finish", "finish"])
     expect(await finishLiveReply(undefined, "spaces/one", "Hello", LOG)).toBe(false)
     // A stream's markup is fixed at the start, so the other kind can't use it.
     expect(await finishLiveReply(live, "spaces/one", "# Hi", LOG, true)).toBe(false)
-    expect(calls).toEqual(["finish", "discard", "discard"])
+    expect(calls).toEqual(["finish", "finish", "discard"])
   })
 
   test("the runtime's events reach the live message and the result still wins", async () => {
