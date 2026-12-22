@@ -145,7 +145,7 @@ class VersionedS3 {
     }
   }
 
-  private list(input: Record<string, unknown>): unknown {
+  list(input: Record<string, unknown>): unknown {
     // Like S3: byte order, MaxKeys per page, and a token that takes
     // precedence over StartAfter.
     const prefix = String(input.Prefix ?? "")
@@ -684,6 +684,7 @@ describe("durable workspace checkpoints", () => {
       ),
     ]
     for (const path of uncommitted) addFile(path)
+    // 00500 ends one range and starts the next.
     await store.send({
       constructor: { name: "DeleteObjectCommand" },
       input: { Key: `${PREFIX}/notes/00500.md` },
@@ -697,6 +698,52 @@ describe("durable workspace checkpoints", () => {
     expect(store.current(`${PREFIX}/notes/00500.md`)).toBeDefined()
     expect(manifest().entries).toHaveLength(1_101)
     expect(recovered.workspaceGeneration).toBe(manifest().workspaceGeneration)
+  })
+
+  it("stops every range once the whole workspace passes the object limit", async () => {
+    for (let index = 0; index < 300; index += 1) {
+      const path = `notes/${String(index).padStart(5, "0")}.md`
+      store.add(`${PREFIX}/${path}`, {
+        size: 1,
+        eTag: `"${path}"`,
+        body: "x",
+        scope: "Scope=private",
+      })
+    }
+    await ensureWorkspaceCheckpoint(PREFIX)
+    const before = store.commands.length
+
+    // Both ranges list full pages forever; neither reaches the limit alone
+    // before the two together do.
+    jest.spyOn(store, "list").mockImplementation((input) => {
+      const folder = input.StartAfter ? "z" : "a"
+      const page = Number(
+        String(input.ContinuationToken ?? `${folder}:0`).split(":")[1],
+      )
+      const contents = []
+      for (let index = page * 1_000; index < (page + 1) * 1_000; index += 1) {
+        contents.push({
+          Key: `${PREFIX}/${folder}/${String(index).padStart(7, "0")}`,
+          Size: 1,
+          ETag: '"x"',
+        })
+      }
+      return {
+        Contents: contents,
+        IsTruncated: true,
+        NextContinuationToken: `${folder}:${page + 1}`,
+      }
+    })
+
+    await expect(ensureWorkspaceCheckpoint(PREFIX)).rejects.toThrow(
+      "Workspace generation object backstop reached",
+    )
+    // Let the other range finish the page it was reading.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const pages = store.commands
+      .slice(before)
+      .filter((command) => command.name === "ListObjectsV2Command")
+    expect(pages.length).toBeLessThanOrEqual(253)
   })
 
   it("accepts legacy punctuation and excludes regenerable trees from the checkpoint", async () => {

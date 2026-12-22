@@ -1440,6 +1440,7 @@ function workspaceListingRanges(
 async function listWorkspaceRange(
   signedWorkspacePrefix: string,
   { after, through }: WorkspaceListingRange,
+  budget: { listed: number },
 ): Promise<WorkspaceGenerationEntry[]> {
   const entries: WorkspaceGenerationEntry[] = []
   const seenTokens = new Set<string>()
@@ -1468,11 +1469,12 @@ async function listWorkspaceRange(
       ) {
         return entries
       }
-      if (entries.length >= MAX_WORKSPACE_GENERATION_OBJECTS) {
+      if (budget.listed >= MAX_WORKSPACE_GENERATION_OBJECTS) {
         throw new WorkspaceStorageCompletionError(
           "Workspace generation object backstop reached",
         )
       }
+      budget.listed += 1
       entries.push({
         path: entry.path,
         size: entry.size,
@@ -1501,9 +1503,12 @@ async function readWorkspaceGenerationSnapshot(
   signedWorkspacePrefix: string,
   committedPaths: readonly string[] = [],
 ): Promise<WorkspaceGenerationSnapshot> {
+  // Shared by every range, so the backstop counts the whole workspace and stops
+  // the listing early instead of after all ranges finish.
+  const budget = { listed: 0 }
   const listed = await mapWithWorkspaceCheckpointConcurrency(
     workspaceListingRanges(committedPaths),
-    (range) => listWorkspaceRange(signedWorkspacePrefix, range),
+    (range) => listWorkspaceRange(signedWorkspacePrefix, range, budget),
     WORKSPACE_LISTING_CONCURRENCY,
   )
   const entries = new Map<string, WorkspaceGenerationEntry>()
@@ -1511,11 +1516,6 @@ async function readWorkspaceGenerationSnapshot(
     if (entries.has(entry.path)) {
       throw new WorkspaceStorageCompletionError(
         "Workspace listing contains a duplicate path",
-      )
-    }
-    if (entries.size >= MAX_WORKSPACE_GENERATION_OBJECTS) {
-      throw new WorkspaceStorageCompletionError(
-        "Workspace generation object backstop reached",
       )
     }
     entries.set(entry.path, entry)
@@ -2172,6 +2172,8 @@ export async function ensureWorkspaceCheckpoint(
     signedWorkspacePrefix,
     async () => {
       const startedAt = Date.now()
+      // The manifest comes first because its paths split the listing. The lock
+      // keeps the two consistent in either order.
       let manifest = await readWorkspaceCheckpointManifest(
         signedWorkspacePrefix,
       )
