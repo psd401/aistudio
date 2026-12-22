@@ -170,8 +170,35 @@ class StopTheRunTest(unittest.TestCase):
         self.assertEqual(gateway.methods.count("chat.abort"), 1)
         self.assertEqual(gateway.methods.count("chat.send"), 1)
         self.assertIn("Stopped.", result.text)
-        self.assertIn("exec", result.text)
+        self.assertIn("started or finished: Running a command.", result.text)
         self.assertNotIn("Let me look", result.text)
+
+    def test_the_stop_reply_uses_titles_only_in_private(self):
+        def tool(item_id, name, meta):
+            return agent_event("item", {
+                "itemId": item_id, "kind": "tool", "phase": "start",
+                "name": name, "meta": meta, "status": "running",
+            })
+
+        for private, expected in (
+            (True, "Read tomorrow's calendar; Reading a file; Running a command."),
+            (False, "Running a command; Reading a file."),
+        ):
+            starts = []
+
+            def on_progress(event):
+                starts.append(event)
+                if len(starts) == 3:
+                    control.request_stop()
+
+            control = TurnControl(on_progress, private=private)
+            gateway = RunningGateway([
+                tool("1", "exec", "Read tomorrow's calendar"),
+                tool("2", "read", "from /tmp/pat.md"),
+                tool("3", "exec", "show pat.md, `cat pat.md`"),
+            ])
+            result, _, _ = run_turn(gateway, control)
+            self.assertIn(f"started or finished: {expected}", result.text)
 
     def test_text_already_written_is_kept(self):
         control = TurnControl()

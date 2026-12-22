@@ -1167,9 +1167,11 @@ appear there. The runtime sends that title as `label`, and only for a DM.
 Commands, file names and output are never sent. A step with neither a label nor
 a phrase shows as "Working on it".
 
-**When Stop appears.** Google doesn't document it. In dev, Chat showed the button
-only once the live message had a step in it, so the router adds a "Getting ready"
-step at the start. A message still waiting its turn has no live message, so it
+The reply to a stopped turn names its steps the same way.
+
+**When Stop appears.** Google doesn't document it. In dev it was missing
+while the live message was new and there once the message had been updated, so
+the router adds a "Getting ready" step at the start. A message still waiting its turn has no live message, so it
 has nothing to stop.
 
 **How Stop works.**

@@ -58,6 +58,25 @@ def progress_label(name: str, meta: object) -> Optional[str]:
     return label or None
 
 
+_PLAIN_TOOL_NAMES = {
+    "apply_patch": "Editing a file",
+    "edit": "Editing a file",
+    "exec": "Running a command",
+    "memory_get": "Checking notes",
+    "memory_search": "Checking notes",
+    "read": "Reading a file",
+    "web_fetch": "Reading a web page",
+    "web_search": "Searching the web",
+    "write": "Writing a file",
+}
+
+
+def step_name(name: str, meta: object, private: bool = False) -> str:
+    """What to call a step in a reply: the agent's title, else plain words."""
+    label = progress_label(name, meta) if private else None
+    return label or _PLAIN_TOOL_NAMES.get(name, name)
+
+
 def progress_event(
     name: object, args: object, private: bool = False
 ) -> Optional[Dict[str, Any]]:
@@ -93,6 +112,11 @@ class TurnControl:
 
     def request_stop(self) -> None:
         self._stop.set()
+
+    @property
+    def private(self) -> bool:
+        """Whether only the person who asked can read the conversation."""
+        return self._private
 
     @property
     def stop_requested(self) -> bool:
