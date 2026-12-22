@@ -1085,6 +1085,16 @@ normal agent pipeline — same auth, same allowlist, same thread session
 continuity. The agent decides what to do based on the intent name; we
 don't dispatch on `intent` Lambda-side.
 
+If the card has input widgets, each filled one follows on its own line as
+`[input] <widget name>=<JSON value>`. Several selections become a JSON list,
+and empty widgets are left out.
+
+Google puts the parameters in a different place for Chat API apps
+(`action.parameters`, `common`) and Workspace add-on apps
+(`commonEventObject`). `card-click.ts` reads both. Each click gets its own
+synthetic message name, so a second click on the same card is a new turn and
+only a Pub/Sub redelivery counts as a duplicate.
+
 When testing: send any prompt that exercises the agent's use of
 `chat-card --button …`, click the button in Chat, then check the next
 event the Router logs — it should appear as `MESSAGE` with the bracketed
@@ -1099,7 +1109,7 @@ intent text.
 | QuickChart image is broken | Spec URL > ~16KB | Cut data points (≤ 50 series points is the design target) |
 | `chat-chart: local renderer failed: …` | Payload the renderer can't draw (unsupported type, non-numeric values, >50 points) | Fix the `--data-json` payload; the renderer has no image-level dependency to reinstall |
 | `--engine quickchart` exits 3 without a chart | Data is `--sensitive` or trips the PII regex | Intended (REV-INFRA-002). Drop `--engine quickchart` — the default engine renders the same chart on-host |
-| Buttons do nothing | CARD_CLICKED event not arriving at Router | Verify `chat.buttonClickedPayload` is in the Pub/Sub event — check Bridge Lambda logs |
+| Buttons do nothing | CARD_CLICKED event not arriving at Router | Search the Router logs for `CARD_CLICKED — synthesising user message`. If it is missing, search for `Unhandled Chat event`, which lists the key names Google sent |
 
 ## Troubleshooting
 

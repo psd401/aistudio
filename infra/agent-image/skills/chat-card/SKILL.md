@@ -41,7 +41,7 @@ node /opt/psd-skills/chat-card/run.js \
 
 Repeatable flags add widgets in the order they appear. `--divider` inserts a divider widget at that point in the sequence.
 
-**Buttons.** `--button "<label>::<intent>[::<key>=<value>;<key>=<value>...]"`. The intent name and any params travel back to your agent when the user clicks — your next turn will receive a synthesised user message like `[button] intent=view_ticket id=12345`.
+**Buttons.** `--button "<label>::<intent>[::<key>=<value>;<key>=<value>...]"`. The intent name and any params travel back to your agent when the user clicks — your next turn will receive a synthesised user message like `[button] intent=view_ticket id=12345`. If the card has input widgets (via `--card-json`), each filled one follows on its own line as `[input] <widget name>="value"`, or a JSON list when several options were picked. Give every input widget a `name`.
 
 **Key/value.** `--kv "<topLabel>::<text>"`. Rendered as a `decoratedText` widget (label above, value below).
 

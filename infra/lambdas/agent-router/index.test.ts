@@ -8,7 +8,6 @@ import {
 
 const {
   normalizeChatEvent,
-  cardClickMessageText,
   parseAgentCoreResult,
   alertableAgentTokens,
   tryAcquireSessionLock,
@@ -282,22 +281,6 @@ describe("agent router event normalization", () => {
     expect(event.type).toBe("ADDED_TO_SPACE")
     expect(event.message?.sender.email).toBe("user@psd401.net")
     expect(event.message?.text).toBe("")
-  })
-
-  test("preserves card intent and non-intent parameters", () => {
-    expect(
-      cardClickMessageText({
-        actionMethodName: "fallback",
-        parameters: [
-          { key: "intent", value: "approve" },
-          { key: "request", value: "42" },
-        ],
-      })
-    ).toEqual({
-      intent: "approve",
-      text: "[button] intent=approve request=42",
-      paramCount: 2,
-    })
   })
 
   test("keeps an added-to-space welcome failure in the originating room", async () => {

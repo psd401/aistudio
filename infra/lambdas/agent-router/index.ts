@@ -72,6 +72,14 @@ import { createGoogleChatWifAuth } from './google-chat-wif';
 import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { classifyTopic, isPrivateMessage, isoWeek, type Topic } from './topic-classifier';
 import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
+import {
+  cardClickMessageName,
+  cardClickMessageText,
+  readCardClickAction,
+  readCardFormInputs,
+  type CardClickAction,
+  type CardFormInput,
+} from './card-click';
 import { fitChatMessageText, utf8Bytes } from './chat-text-budget';
 import {
   buildWorkspacePath,
@@ -322,11 +330,9 @@ interface GoogleChatEvent {
    * synthesizes a user message from these and routes through the normal
    * agent path so the agent decides the follow-up.
    */
-  action?: {
-    actionMethodName?: string;
-    function?: string;
-    parameters?: Array<{ key: string; value: string }>;
-  };
+  action?: CardClickAction;
+  /** On CARD_CLICKED events, the values of the card's input widgets. */
+  formInputs?: CardFormInput[];
   /**
    * On CARD_CLICKED events, the user who clicked. The shape mirrors
    * message.sender so domain validation can reuse the same accessor.
@@ -347,9 +353,9 @@ interface GoogleChatEvent {
  *     Chat apps: `{commonEventObject, chat: {user, eventTime, messagePayload}}`
  *
  * For the common-event format the event type is inferred from which payload
- * key is present (`messagePayload`, `addedToSpacePayload`, etc.). We only
- * need MESSAGE and ADDED_TO_SPACE; other event types degrade to
- * `TYPE_UNSPECIFIED` and are ignored downstream.
+ * key is present (`messagePayload`, `addedToSpacePayload`, etc.). Event types
+ * we don't handle degrade to `TYPE_UNSPECIFIED` and are logged and ignored
+ * downstream.
  */
 function normalizeAddedToSpaceEvent(
   chat: Record<string, unknown>,
@@ -379,7 +385,8 @@ function normalizeAddedToSpaceEvent(
 
 function normalizeCommonChatEvent(
   chat: Record<string, unknown>,
-  eventTime: string
+  eventTime: string,
+  commonEventObject?: unknown
 ): GoogleChatEvent {
   const messagePayload = chat.messagePayload as
     | { space?: GoogleChatEvent['space']; message?: GoogleChatEvent['message'] }
@@ -418,22 +425,24 @@ function normalizeCommonChatEvent(
   // CARD_CLICKED (button on a card the agent posted). Google's common-event
   // shape names this `buttonClickedPayload`. We mirror legacy fields so the
   // CARD_CLICKED handler can read message/space/user/action through the same
-  // accessors as MESSAGE.
+  // accessors as MESSAGE. The button's parameters and any form values sit
+  // beside the payload, in `commonEventObject`.
   const buttonPayload = chat.buttonClickedPayload as
     | {
         space?: GoogleChatEvent['space'];
         message?: GoogleChatEvent['message'];
-        action?: GoogleChatEvent['action'];
+        action?: unknown;
       }
     | undefined;
-  if (buttonPayload?.space && buttonPayload?.action) {
+  if (buttonPayload?.space) {
     const user = chat.user as GoogleChatEvent['user'] | undefined;
     return {
       type: 'CARD_CLICKED',
       eventTime,
       space: buttonPayload.space,
       message: buttonPayload.message,
-      action: buttonPayload.action,
+      action: readCardClickAction(buttonPayload.action, commonEventObject),
+      formInputs: readCardFormInputs(commonEventObject),
       user,
     };
   }
@@ -448,12 +457,18 @@ function normalizeCommonChatEvent(
 
 function normalizeChatEvent(raw: Record<string, unknown>): GoogleChatEvent {
   if (typeof raw.type === 'string') {
-    return raw as unknown as GoogleChatEvent;
+    const event = raw as unknown as GoogleChatEvent;
+    if (event.type !== 'CARD_CLICKED') return event;
+    return {
+      ...event,
+      action: readCardClickAction(raw.action, raw.common),
+      formInputs: readCardFormInputs(raw.common),
+    };
   }
 
   const chat = (raw.chat ?? {}) as Record<string, unknown>;
   const eventTime = (chat.eventTime as string | undefined) ?? '';
-  return normalizeCommonChatEvent(chat, eventTime);
+  return normalizeCommonChatEvent(chat, eventTime, raw.commonEventObject);
 }
 
 // Rich-output envelope helper extracted to its own module so the Cron
@@ -4872,9 +4887,17 @@ async function parseChatEventRecord(
       typeof pubsubData === 'string'
         ? Buffer.from(pubsubData, 'base64').toString('utf-8')
         : JSON.stringify(pubsubData);
-    return normalizeChatEvent(
-      JSON.parse(decoded) as Record<string, unknown>
-    );
+    const raw = JSON.parse(decoded) as Record<string, unknown>;
+    const chatEvent = normalizeChatEvent(raw);
+    if (!HANDLED_CHAT_EVENT_TYPES.has(chatEvent.type)) {
+      // Key names only: enough to see what Google sent, with no user content.
+      log.warn('Unhandled Chat event', {
+        type: chatEvent.type,
+        eventKeys: Object.keys(raw),
+        chatKeys: Object.keys((raw.chat ?? {}) as Record<string, unknown>),
+      });
+    }
+    return chatEvent;
   } catch (error) {
     log.error('Failed to parse chat event', {
       error: error instanceof Error ? error.message : String(error),
@@ -4884,26 +4907,12 @@ async function parseChatEventRecord(
   }
 }
 
-function cardClickMessageText(
-  action: NonNullable<GoogleChatEvent['action']>
-): { intent: string; text: string; paramCount: number } {
-  const parameters = action.parameters ?? [];
-  const intent =
-    parameters.find(parameter => parameter.key === 'intent')?.value ??
-    action.actionMethodName ??
-    'unspecified';
-  const otherParameters = parameters
-    .filter(parameter => parameter.key !== 'intent')
-    .map(parameter => `${parameter.key}=${parameter.value}`)
-    .join(' ');
-  return {
-    intent,
-    text: otherParameters
-      ? `[button] intent=${intent} ${otherParameters}`
-      : `[button] intent=${intent}`,
-    paramCount: parameters.length,
-  };
-}
+const HANDLED_CHAT_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'MESSAGE',
+  'ADDED_TO_SPACE',
+  'REMOVED_FROM_SPACE',
+  'CARD_CLICKED',
+]);
 
 function convertCardClickToMessage(
   chatEvent: GoogleChatEvent,
@@ -4911,12 +4920,14 @@ function convertCardClickToMessage(
 ): GoogleChatEvent {
   if (chatEvent.type !== 'CARD_CLICKED') return chatEvent;
 
-  const { intent, text, paramCount } = cardClickMessageText(
-    chatEvent.action ?? {}
+  const { intent, text, paramCount, formInputCount } = cardClickMessageText(
+    chatEvent.action ?? {},
+    chatEvent.formInputs
   );
   log.info('CARD_CLICKED — synthesising user message', {
     intent,
     paramCount,
+    formInputCount,
     space: chatEvent.space?.name,
   });
   const sender =
@@ -4931,7 +4942,12 @@ function convertCardClickToMessage(
     ...chatEvent,
     type: 'MESSAGE',
     message: {
-      name: chatEvent.message?.name ?? '',
+      name: cardClickMessageName(
+        chatEvent.message?.name,
+        chatEvent.eventTime,
+        sender.name,
+        text
+      ),
       text,
       argumentText: text,
       sender,
@@ -6347,7 +6363,7 @@ export const agentRouterTestHelpers = {
   dmSpaceForUserRecord,
   userActivityUpdate,
   normalizeChatEvent,
-  cardClickMessageText,
+  convertCardClickToMessage,
   parseAgentCoreResult,
   alertableAgentTokens,
   recordIfHeadedForDlq,
