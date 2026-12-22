@@ -31,6 +31,7 @@ class ChatTitleTests(unittest.TestCase):
     def test_the_adapter_never_sends_the_line(self):
         adapter = OpenClawAdapter.__new__(OpenClawAdapter)
         adapter._session_title = None
+        adapter._chat_files = []
         for markdown in (True, False):
             adapter._reply_markdown = markdown
             reply = adapter._format_reply("Hi.\n<<<CHAT_TITLE>>> Greeting | notes")
