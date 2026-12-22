@@ -13,7 +13,9 @@
  *
  * The backports this script carried for 2026.7.2-beta.5 (caller-owned session
  * managers, ingress-persisted user turns, and no-op file edits that ended the
- * run) are all in the 2026.12 release line, so they are gone.
+ * run) are in the 2026.12 release line, so they are gone.
+ * openclaw_upstream_check.mjs fails the build if a later release loses the ones
+ * our turns depend on.
  *
  * OpenClaw ships compiled, content-hashed bundles. This fails the image build
  * unless the expected text occurs exactly once in exactly one bundle, so a host
