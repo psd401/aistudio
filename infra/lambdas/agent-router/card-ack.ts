@@ -27,7 +27,7 @@ export interface ClickedCard {
 }
 
 export type CardAckRequest = (input: {
-  method: 'GET' | 'PATCH';
+  method: 'GET' | 'PATCH' | 'POST';
   url: string;
   body?: JsonRecord;
 }) => Promise<JsonRecord>;
