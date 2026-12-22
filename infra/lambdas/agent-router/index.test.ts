@@ -321,6 +321,28 @@ describe("agent router event normalization", () => {
       userId: "user@psd401.net",
     })
   })
+
+  test("welcomes the person who added the app, in Chat's own event format", async () => {
+    const welcomed: unknown[] = []
+    const added = (email: string) =>
+      handleNonMessageEvent(
+        normalizeChatEvent({
+          type: "ADDED_TO_SPACE",
+          eventTime: "2026-07-26T12:00:00Z",
+          space: { name: "spaces/dm", type: "DM" },
+          user: { name: "users/one", displayName: "User", email, type: "HUMAN" },
+        }),
+        TEST_LOG,
+        async (space, _thread, _text, _log, context) => {
+          welcomed.push([space, context?.userId])
+          return "delivered"
+        }
+      )
+
+    expect(await added("user@psd401.net")).toBe(true)
+    expect(await added("user@elsewhere.example")).toBe(true)
+    expect(welcomed).toEqual([["spaces/dm", "user@psd401.net"]])
+  })
 })
 
 describe("agent router result coercion", () => {

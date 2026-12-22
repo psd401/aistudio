@@ -11,6 +11,8 @@
  * keep the two in lockstep.
  */
 
+import type { MessageElements } from './sources';
+
 export const RICH_ENVELOPE_OPEN = '<<<PSD_AGENT_RICH_V1>>>';
 export const RICH_ENVELOPE_CLOSE = '<<<END_PSD_AGENT_RICH_V1>>>';
 
@@ -18,6 +20,8 @@ export interface RichEnvelope {
   cardsV2?: unknown[];
   accessoryWidgets?: unknown[];
   actionResponse?: Record<string, unknown>;
+  /** Sources the router made from the reply's footnotes (sources.ts). */
+  elements?: MessageElements;
   textFallback?: string;
 }
 
@@ -105,7 +109,7 @@ export function extractRichEnvelope(text: string | null | undefined): ExtractRes
  *
  * `richParts` is deliberately the caller's **allow-list** of fields it actually
  * forwarded to Google (`cardsV2` / `accessoryWidgets` / and, for the router
- * only, `actionResponse`) — never the parsed envelope. `extractRichEnvelope`
+ * only, `actionResponse` and `elements`) — never the parsed envelope. `extractRichEnvelope`
  * casts any JSON object to `RichEnvelope`, so spreading it would carry along
  * whatever else the model emitted, including:
  *

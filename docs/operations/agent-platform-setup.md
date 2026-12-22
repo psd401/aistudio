@@ -1170,6 +1170,54 @@ The turn a click starts can also show a live message, placed under the card. Cha
 offers Stop only to the sender of the message it sits under, which here is the
 app, so expect no Stop button on those turns.
 
+## Thumbs up and down
+
+Every finished answer in a direct message has thumbs up and down under it
+(`infra/lambdas/agent-router/feedback.ts`). Background jobs, scheduled runs and
+shared spaces don't have them yet.
+
+The router reserves the answer's `agent_messages.id` before it posts, and the
+buttons carry it. A press writes `agent_feedback` and fills in the chosen thumb.
+It never starts a turn, and a person can only vote on their own answers. Totals
+are on `/admin/agents`.
+
+If the database can't give an id, the answer goes out without the buttons
+(`Reply posted without feedback buttons`). If Chat refuses the buttons or the
+sources below, the router posts the answer without them
+(`Chat refused the reply`).
+
+## Sources under an answer
+
+When a reply uses web pages, documents or records, the agent marks each fact with
+a Markdown footnote. The router turns those into Chat's own sources
+(`infra/lambdas/agent-router/sources.ts`): a hover card on the mark and links
+under the message. Only `https` links count.
+
+The router asks for footnotes with `sources: true`, only when it also asks for
+Markdown (`CHAT_NATIVE_MARKDOWN`). A reply that falls back to Chat's own syntax
+gets a plain "Sources" list from the image (`chat_sources.py`).
+
+## "Ask PSD Agent" on any message
+
+A person can pick the agent from a message's menu. The answer goes to their own
+direct message with the agent, never to the conversation the message came from.
+The router posts the message there as a quote, which starts a new chat, and runs
+the turn in it (`infra/lambdas/agent-router/message-action.ts`).
+
+Set it up once per Chat app, after the router that handles it is deployed. In
+**Google Chat API > Configuration > Commands**, add a command:
+
+| Field | Value |
+|-------|-------|
+| Command ID | `4` |
+| Command type | Message action |
+| Message action name | Ask PSD Agent |
+| Description | Get help with this message |
+| Open a dialog | Off |
+
+A person who has never opened a direct message with the agent gets no answer; the
+router logs `Message action from a person with no direct message`.
+
 ## Live progress and the Stop button
 
 While an owner's turn runs, the router can show a live message under the

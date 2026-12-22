@@ -50,6 +50,7 @@ from harness_adapter import OpenClawAdapter
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
+from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
 
@@ -1579,6 +1580,8 @@ def main():
             markdown                  — true when the caller can post a reply as
                                         Markdown; metadata.markdown says
                                         whether this one is
+            sources                   — true when the caller can show the
+                                        reply's footnotes as sources
             session_title             — true when this turn starts a Chat session
                                         that needs a title; it comes back as
                                         metadata.session_title
@@ -1997,6 +2000,9 @@ def main():
             invoked_by_display_name=invoked_by_display_name,
             thread_context=thread_context,
         )
+
+        if payload.get("sources") is True:
+            framed = f"{SOURCES_REQUEST}\n{framed}"
 
         if payload.get("session_title") is True:
             framed = f"{TITLE_REQUEST}\n{framed}"

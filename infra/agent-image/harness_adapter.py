@@ -28,6 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat, to_native_markdown
+from chat_sources import list_sources
 from chat_title import split_chat_title
 from turn_control import TurnControl, step_name
 
@@ -1809,7 +1810,7 @@ class OpenClawAdapter(HarnessAdapter):
             if native is not None:
                 return native
             self._reply_markdown = False
-        return _format_for_chat(text)
+        return _format_for_chat(list_sources(text))
 
     def _process_with_retry(
         self,

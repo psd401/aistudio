@@ -79,7 +79,11 @@ import {
 } from './live-progress';
 import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { classifyTopic, isPrivateMessage, isoWeek, type Topic } from './topic-classifier';
-import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
+import {
+  extractRichEnvelope,
+  recomposeRichText,
+  type RichEnvelope,
+} from './rich-envelope';
 import {
   readChatSessionTitle,
   sessionTitleUpdate,
@@ -92,6 +96,23 @@ import {
   type WaitingNoticeDependencies,
 } from './waiting-notice';
 import { acknowledgeCardClick, type CardAckRequest } from './card-ack';
+import {
+  feedbackWidgets,
+  readFeedbackVote,
+  withFeedbackButtons,
+} from './feedback';
+import {
+  citeSources,
+  withoutCitationTags,
+  type MessageElements,
+} from './sources';
+import {
+  messageActionPrompt,
+  openMessageActionChat,
+  readMessageAction,
+  type MessageAction,
+  type MessageActionRequest,
+} from './message-action';
 import {
   cardClickMessageName,
   cardClickMessageText,
@@ -307,6 +328,7 @@ interface GoogleChatEvent {
     | 'ADDED_TO_SPACE'
     | 'REMOVED_FROM_SPACE'
     | 'CARD_CLICKED'
+    | 'MESSAGE_ACTION'
     | 'STOP_REQUESTED';
   eventTime: string;
   space: {
@@ -370,10 +392,12 @@ interface GoogleChatEvent {
   action?: CardClickAction;
   /** On STOP_REQUESTED events, the live message whose Stop was pressed. */
   stopRequest?: StopRequest;
+  /** On MESSAGE_ACTION events, who picked it and on which message. */
+  messageAction?: MessageAction;
   /** On CARD_CLICKED events, the values of the card's input widgets. */
   formInputs?: CardFormInput[];
   /**
-   * On CARD_CLICKED events, the user who clicked. The shape mirrors
+   * The user who clicked a card, or who added the app. The shape mirrors
    * message.sender so domain validation can reuse the same accessor.
    */
   user?: {
@@ -502,6 +526,15 @@ function normalizeChatEvent(raw: Record<string, unknown>): GoogleChatEvent {
       eventTime: '',
       space: { name: '', type: 'TYPE_UNSPECIFIED' },
       stopRequest,
+    };
+  }
+  const messageAction = readMessageAction(raw);
+  if (messageAction) {
+    return {
+      type: 'MESSAGE_ACTION',
+      eventTime: messageAction.eventTime,
+      space: { name: '', type: 'TYPE_UNSPECIFIED' },
+      messageAction,
     };
   }
   if (typeof raw.type === 'string') {
@@ -2093,6 +2126,8 @@ interface AgentInvocationContext {
   turnId?: string;
   /** Asks for a reply in Markdown, for Chat to render itself. */
   markdown?: boolean;
+  /** Ask the agent to footnote what it looked up (see sources.ts). */
+  sources?: boolean;
   /** Ask the agent to title the chat this turn starts. */
   sessionTitle?: boolean;
   /** Receives the runtime's start, progress and heartbeat events. */
@@ -2360,6 +2395,7 @@ function addOptionalAgentContext(
   if (context.deadlineS) payload.deadline_s = context.deadlineS;
   if (context.turnId) payload.turn_id = context.turnId;
   if (context.markdown) payload.markdown = true;
+  if (context.sources) payload.sources = true;
   if (context.sessionTitle) payload.session_title = true;
 }
 
@@ -2872,11 +2908,26 @@ async function titleChatSession(
   }
 }
 
+/** Everything a message has besides its text, as chunks of a live message. */
+function streamExtras(
+  messageBody: Record<string, unknown>
+): Array<Record<string, unknown>> {
+  const chunks = (key: string, values: unknown) =>
+    (Array.isArray(values) ? values : []).map(value => ({ [key]: value }));
+  const elements = messageBody.elements as MessageElements | undefined;
+  return [
+    ...chunks('card', messageBody.cardsV2),
+    ...chunks('citation', elements?.citations),
+    ...chunks('citedSource', elements?.citedSources),
+    ...chunks('accessoryWidget', messageBody.accessoryWidgets),
+  ];
+}
+
 /**
  * Finish the live message with the reply. False means the caller still has to
  * post it: the live message is gone, or it cannot carry this reply. That is a
- * reply with buttons under it or an action response, or one written in the other
- * markup syntax, which is fixed when the live message starts.
+ * reply with an action response, or one written in the other markup syntax, which
+ * is fixed when the live message starts.
  */
 async function finishLiveReply(
   live: Pick<LiveProgress, 'finish' | 'discard' | 'markdown'> | undefined,
@@ -2886,19 +2937,15 @@ async function finishLiveReply(
   markdown = false
 ): Promise<boolean> {
   if (!live) return false;
-  const { messageBody, hasCards, hasAccessoryWidgets } =
-    prepareGoogleChatMessage(spaceName, text, log);
-  if (
-    hasAccessoryWidgets ||
-    messageBody.actionResponse ||
-    live.markdown !== markdown
-  ) {
+  const { messageBody, hasCards } =
+    prepareGoogleChatMessage(spaceName, text, log, markdown);
+  if (messageBody.actionResponse || live.markdown !== markdown) {
     await live.discard();
     return false;
   }
   const finished = await live.finish(
     String(messageBody.text),
-    (messageBody.cardsV2 ?? []) as Array<Record<string, unknown>>
+    streamExtras(messageBody)
   );
   if (finished) {
     log.info('Response sent to Google Chat', {
@@ -3457,7 +3504,12 @@ async function sendGoogleChatResponse(
   // byte-identical content. Before this, the outbox received the raw reply and
   // its own envelope guard could reject a response the primary path had already
   // shortened and accepted — a silently dropped redelivery.
-  const prepared = prepareGoogleChatMessage(spaceName, text, log);
+  const prepared = prepareGoogleChatMessage(
+    spaceName,
+    text,
+    log,
+    deliveryContext?.markdown
+  );
   const input = {
     spaceName,
     threadName,
@@ -4001,6 +4053,39 @@ interface PreparedGoogleChatMessage {
   deliverableText: string;
 }
 
+/** The parts of an envelope Google gets. Everything else in it is dropped. */
+function forwardedParts(envelope: RichEnvelope | null): Record<string, unknown> {
+  return {
+    ...(envelope?.cardsV2 ? { cardsV2: envelope.cardsV2 } : {}),
+    ...(envelope?.accessoryWidgets
+      ? { accessoryWidgets: envelope.accessoryWidgets }
+      : {}),
+    ...(envelope?.actionResponse
+      ? { actionResponse: envelope.actionResponse }
+      : {}),
+  };
+}
+
+/**
+ * Fit a Markdown reply, adding the sources its footnotes name to `richParts`.
+ * `queued` holds them already when this is a retry from the delivery queue.
+ */
+function fitCitedText(
+  prose: string,
+  richParts: Record<string, unknown>,
+  queued: MessageElements | undefined
+): ReturnType<typeof fitChatMessageText> {
+  const cited = citeSources(prose);
+  const elements = cited.elements ?? queued;
+  if (!elements) return fitChatMessageText(prose, richParts);
+  richParts.elements = elements;
+  const fitted = fitChatMessageText(cited.text, richParts);
+  if (!fitted.truncated) return fitted;
+  // A cut could land inside a citation tag, so keep only the links below.
+  richParts.elements = { citedSources: elements.citedSources };
+  return fitChatMessageText(withoutCitationTags(cited.text), richParts);
+}
+
 /**
  * Build the `spaces.messages.create` request body for an agent reply.
  *
@@ -4014,7 +4099,8 @@ interface PreparedGoogleChatMessage {
 function prepareGoogleChatMessage(
   spaceName: string,
   text: string,
-  log: ReturnType<typeof createLogger>
+  log: ReturnType<typeof createLogger>,
+  markdown = false
 ): PreparedGoogleChatMessage {
   // Pull a rich-output envelope out of the agent reply, if one is present.
   // The envelope carries cardsV2 / accessoryWidgets the chat-card / chat-chart
@@ -4028,16 +4114,7 @@ function prepareGoogleChatMessage(
     });
   }
 
-  const richParts: Record<string, unknown> = {};
-  if (envelope) {
-    if (envelope.cardsV2) richParts.cardsV2 = envelope.cardsV2;
-    if (envelope.accessoryWidgets) {
-      richParts.accessoryWidgets = envelope.accessoryWidgets;
-    }
-    if (envelope.actionResponse) {
-      richParts.actionResponse = envelope.actionResponse;
-    }
-  }
+  const richParts = forwardedParts(envelope);
   // Google Chat requires `text` non-empty for notification previews, even when
   // cardsV2 carries the visible payload. Prefer the agent's prose, then the
   // explicit textFallback, then a generic placeholder.
@@ -4048,7 +4125,9 @@ function prepareGoogleChatMessage(
     ? remaining || envelope.textFallback?.trim() || 'Rich response'
     : remaining || text;
   // Cards count against the same 32,000-byte request budget as the text field.
-  const fitted = fitChatMessageText(prose, richParts);
+  const fitted = markdown
+    ? fitCitedText(prose, richParts, envelope?.elements)
+    : fitChatMessageText(prose, richParts);
   if (fitted.truncated) {
     log.warn('chat_text_truncated_at_cap', {
       space: spaceName,
@@ -4122,6 +4201,38 @@ async function recordInPlaceChatDeliveryFailure(
   );
 }
 
+/**
+ * Post a message. If Chat refuses it as malformed while it has sources or
+ * buttons, post it once more without them: the answer matters more.
+ */
+async function createMessageOrPlain(
+  request: ChatMessageCreateRequest,
+  dependencies: Pick<ChatResponseDependencies, 'createMessage'>,
+  log: ReturnType<typeof createLogger>
+): Promise<void> {
+  try {
+    await dependencies.createMessage(request);
+  } catch (error) {
+    const { elements, accessoryWidgets, ...plain } =
+      request.requestBody as Record<string, unknown>;
+    if (errorStatusCode(error) !== 400 || !(elements || accessoryWidgets)) {
+      throw error;
+    }
+    log.warn('Chat refused the reply; posting it without sources or buttons', {
+      hasSources: Boolean(elements),
+      hasButtons: Boolean(accessoryWidgets),
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+    await dependencies.createMessage({
+      ...request,
+      requestBody: {
+        ...plain,
+        text: withoutCitationTags(String(plain.text ?? '')),
+      },
+    });
+  }
+}
+
 async function sendGoogleChatResponseWithDependencies(
   input: ChatResponseInput,
   log: ReturnType<typeof createLogger>,
@@ -4135,7 +4246,8 @@ async function sendGoogleChatResponseWithDependencies(
 ): Promise<ChatResponseDeliveryOutcome> {
   const { spaceName, threadName, text, deliveryContext } = input;
   const prepared =
-    preparedMessage ?? prepareGoogleChatMessage(spaceName, text, log);
+    preparedMessage ??
+    prepareGoogleChatMessage(spaceName, text, log, deliveryContext.markdown);
   const messageBody: Record<string, unknown> = {
     ...prepared.messageBody,
     // Left out, Chat uses the app's own default, which is Chat syntax today.
@@ -4158,7 +4270,7 @@ async function sendGoogleChatResponseWithDependencies(
   };
   let channelRebound = false;
   try {
-    await dependencies.createMessage(createRequest);
+    await createMessageOrPlain(createRequest, dependencies, log);
   } catch (error) {
     // The thread is gone but the space is not. Retrying the same threadName can
     // only fail the same way, so before 2026-08-05 a dead thread turned into a
@@ -4258,6 +4370,8 @@ interface TelemetryToolCall {
 }
 
 interface TelemetryParams {
+  /** The row's id, when the reply was posted with buttons that carry it. */
+  messageId?: string;
   userId: string;
   sessionId: string;
   model: string | null;
@@ -4324,11 +4438,14 @@ async function insertTelemetrySummary(
 ): Promise<number | undefined> {
   const [messageRow] = await Promise.all([
     sql<{ id: number }[]>`INSERT INTO agent_messages
-        (user_id, session_id, model, input_tokens, output_tokens,
+        (id, user_id, session_id, model, input_tokens, output_tokens,
          cache_read_input_tokens, cache_write_input_tokens,
          latency_ms, usage_capture_complete, model_call_count, duration_ms, nudged,
          guardrail_blocked, space_name, invoked_by, agent_owner_id, topic, created_at)
-        VALUES (${params.userId}, ${params.sessionId}, ${params.model},
+        OVERRIDING SYSTEM VALUE
+        VALUES (COALESCE(CAST(${params.messageId ?? null} AS bigint),
+                         nextval(pg_get_serial_sequence('agent_messages', 'id'))),
+                ${params.userId}, ${params.sessionId}, ${params.model},
                 ${params.inputTokens}, ${params.outputTokens},
                 ${defaults.cacheReadTokens}, ${defaults.cacheWriteTokens},
                 ${params.latencyMs}, ${defaults.usageCaptureComplete},
@@ -4423,6 +4540,102 @@ async function writeDeepTelemetry(
       toolCount: params.toolCalls?.length ?? 0,
     });
   }
+}
+
+/**
+ * Take the id the next `agent_messages` row will use, so the reply's feedback
+ * buttons can carry it. Undefined when the database can't say, and the reply
+ * then goes out without buttons.
+ */
+async function reserveTelemetryMessageId(
+  log: ReturnType<typeof createLogger>,
+  getClient: typeof getDbClient = getDbClient
+): Promise<string | undefined> {
+  if (!DATABASE_HOST || !DATABASE_SECRET_ARN) return undefined;
+  try {
+    const sql = await getClient();
+    const [row] = await sql<{ id: string }[]>`
+      SELECT nextval(pg_get_serial_sequence('agent_messages', 'id')) AS id`;
+    return row ? String(row.id) : undefined;
+  } catch (error) {
+    log.warn('Reply posted without feedback buttons', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+    return undefined;
+  }
+}
+
+const FEEDBACK_RETRY_DELAY_MS = 2_000;
+
+interface FeedbackDependencies {
+  getDbClient: typeof getDbClient;
+  request: CardAckRequest;
+  retryDelayMs: number;
+}
+
+/**
+ * Record a thumbs up or down and fill in the chosen one. Returns false when the
+ * click was some other button. A failed vote is only logged: it is not worth
+ * running the record again.
+ */
+async function handleFeedbackVote(
+  event: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>,
+  dependencies: FeedbackDependencies = {
+    getDbClient,
+    request: requestChatApi,
+    retryDelayMs: FEEDBACK_RETRY_DELAY_MS,
+  }
+): Promise<boolean> {
+  if (event.type !== 'CARD_CLICKED') return false;
+  const vote = readFeedbackVote(event.action);
+  if (!vote) return false;
+  const voter = event.user?.email;
+  const chatMessage = event.message?.name;
+  if (!voter || !chatMessage) {
+    log.warn('Feedback click without a person or a message');
+    return true;
+  }
+  const save = async (): Promise<boolean> => {
+    const sql = await dependencies.getDbClient();
+    // Selecting the row means a person can only vote on their own answers.
+    const saved = await sql`INSERT INTO agent_feedback
+        (user_id, message_id, thumbs_up)
+      SELECT user_id, id, ${vote.thumbsUp} FROM agent_messages
+      WHERE id = CAST(${vote.messageId} AS bigint)
+        AND LOWER(user_id) = LOWER(${voter})
+      ON CONFLICT (user_id, message_id)
+        DO UPDATE SET thumbs_up = EXCLUDED.thumbs_up
+      RETURNING id`;
+    return saved.length > 0;
+  };
+  try {
+    let saved = await save();
+    if (!saved) {
+      // The answer's row is written just after the answer is posted.
+      await new Promise(resolve =>
+        setTimeout(resolve, dependencies.retryDelayMs)
+      );
+      saved = await save();
+    }
+    if (!saved) {
+      log.warn('Feedback matched no answer of this person');
+      return true;
+    }
+    log.info('Feedback recorded', { thumbsUp: vote.thumbsUp });
+    await dependencies.request({
+      method: 'PATCH',
+      url: `https://chat.googleapis.com/v1/${chatMessage}?updateMask=accessoryWidgets`,
+      body: {
+        accessoryWidgets: feedbackWidgets(vote.messageId, vote.thumbsUp),
+      },
+    });
+  } catch (error) {
+    log.warn('Feedback could not be recorded or shown', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+  }
+  return true;
 }
 
 async function logTelemetry(
@@ -5257,6 +5470,7 @@ const HANDLED_CHAT_EVENT_TYPES: ReadonlySet<string> = new Set([
   'ADDED_TO_SPACE',
   'REMOVED_FROM_SPACE',
   'CARD_CLICKED',
+  'MESSAGE_ACTION',
   'STOP_REQUESTED',
 ]);
 
@@ -5299,6 +5513,49 @@ function convertCardClickToMessage(
       sender,
       thread: chatEvent.message?.thread,
       createTime: chatEvent.eventTime,
+    },
+  };
+}
+
+/**
+ * Move an "Ask PSD Agent" pick into the person's direct message, as a message
+ * from them. Null when there is nothing to answer.
+ */
+async function convertMessageActionToMessage(
+  event: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>,
+  request: MessageActionRequest = requestChatApi
+): Promise<GoogleChatEvent | null> {
+  const action = event.messageAction;
+  if (!action) return event;
+  const domain = action.user.email.split('@')[1]?.toLowerCase();
+  if (!domain || !ALLOWED_DOMAINS.includes(domain)) {
+    log.warn('Message action from a domain that is not allowed', { domain });
+    return null;
+  }
+  const chat = await openMessageActionChat(action, request);
+  if (!chat) {
+    log.warn('Message action from a person with no direct message');
+    return null;
+  }
+  log.info('Message action moved to the direct message', {
+    textLength: action.message.text?.length ?? 0,
+  });
+  const text = messageActionPrompt(action);
+  return {
+    type: 'MESSAGE',
+    eventTime: event.eventTime,
+    space: chat.space,
+    user: action.user,
+    message: {
+      name: chat.messageName,
+      text,
+      argumentText: text,
+      sender: action.user,
+      ...(chat.threadName ? { thread: { name: chat.threadName } } : {}),
+      attachment: action.message.attachment,
+      annotations: action.message.annotations,
+      createTime: chat.createTime,
     },
   };
 }
@@ -5376,7 +5633,9 @@ async function handleNonMessageEvent(
   log.info('Ignoring non-message event', { type: chatEvent.type });
   if (chatEvent.type !== 'ADDED_TO_SPACE') return true;
 
-  const addedByEmail = chatEvent.message?.sender?.email;
+  // Chat's own event format names the person only in the top-level `user`.
+  const addedByEmail =
+    chatEvent.message?.sender?.email ?? chatEvent.user?.email;
   const addedByDomain = addedByEmail?.split('@')[1]?.toLowerCase();
   if (addedByDomain && ALLOWED_DOMAINS.includes(addedByDomain)) {
     const isSharedSpace = isSharedChatSpaceType(chatEvent.space.type);
@@ -6511,7 +6770,7 @@ async function invokeOwnerAgentWithDependencies(
             undefined,
             conversationSessionId
           ),
-          ...(CHAT_NATIVE_MARKDOWN ? { markdown: true } : {}),
+          ...(CHAT_NATIVE_MARKDOWN ? { markdown: true, sources: true } : {}),
           ...(startsChatSession(human) ? { sessionTitle: true } : {}),
           ...(live
             ? { turnId, onEvent: event => live?.onAgentEvent(event) }
@@ -6651,11 +6910,9 @@ function buildOwnerResponse(
 }
 
 async function recordOwnerResult(
-  human: HumanMessage,
-  prepared: PreparedHumanTurn,
-  turn: OwnerAgentTurn,
-  startTime: number,
-  log: ReturnType<typeof createLogger>
+  { human, prepared, turn, startTime }: OwnerTurnContext,
+  log: ReturnType<typeof createLogger>,
+  messageId?: string
 ): Promise<void> {
   const latencyMs =
     turn.result.latencyMs > 0
@@ -6663,6 +6920,7 @@ async function recordOwnerResult(
       : Date.now() - startTime;
   await logTelemetry(
     {
+      ...(messageId ? { messageId } : {}),
       userId: human.senderEmail,
       sessionId: turn.conversationSessionId,
       ...agentResultTelemetry(turn.result),
@@ -6732,7 +6990,15 @@ async function handleOwnerTurn(
     await turn.live?.discard();
     return;
   }
-  const reply = buildOwnerResponse(human, turn.result, turn.responsePrefix);
+  let reply = buildOwnerResponse(human, turn.result, turn.responsePrefix);
+  // Only in a direct message, where the reader is the person who asked.
+  const messageId =
+    human.chatEvent.space.type === 'DM' &&
+    !turn.result.failed &&
+    !turn.result.errorClass
+      ? await reserveTelemetryMessageId(log)
+      : undefined;
+  if (messageId) reply = withFeedbackButtons(reply, messageId);
   const markdown = turn.result.markdown === true;
   const finished = await finishLiveReply(
     turn.live,
@@ -6748,7 +7014,7 @@ async function handleOwnerTurn(
     });
   }
   await titleChatSession(human, turn.result.sessionTitle, log);
-  await recordOwnerResult(human, prepared, turn, startTime, log);
+  await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
 }
 
 /**
@@ -6868,7 +7134,11 @@ async function processRecord(
     await saveStopRequest(parsedEvent.stopRequest, log);
     return;
   }
-  const chatEvent = convertCardClickToMessage(parsedEvent, log);
+  // Also before the lock: a vote changes nothing the running turn uses.
+  if (await handleFeedbackVote(parsedEvent, log)) return;
+  const converted = await convertMessageActionToMessage(parsedEvent, log);
+  if (!converted) return;
+  const chatEvent = convertCardClickToMessage(converted, log);
   if (await handleNonMessageEvent(chatEvent, log)) return;
   const incoming = extractIncomingMessage(chatEvent, log);
   if (!incoming) return;
@@ -6902,6 +7172,11 @@ export const agentRouterTestHelpers = {
   userActivityUpdate,
   normalizeChatEvent,
   convertCardClickToMessage,
+  convertMessageActionToMessage,
+  handleFeedbackVote,
+  reserveTelemetryMessageId,
+  insertTelemetrySummary,
+  normalizeTelemetryParams,
   showCardClick,
   parseAgentCoreResult,
   alertableAgentTokens,
