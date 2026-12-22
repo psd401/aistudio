@@ -1021,6 +1021,14 @@ previous release's schema, and the build fails if the new image can't start on
 them. When you move to another OpenClaw release, replace the two `.sql` files with
 schemas from the release you're leaving.
 
+The probe then gives the upgraded files new inodes, as a restore does, and starts
+the gateway again. OpenClaw 2026.12 imports `identity/device.json` and
+`identity/device-auth.json` into `client/credentials.sqlite`, which records the
+inode of `state/openclaw.sqlite`. If the old files come back with a restored
+database, the gateway exits with status 78 and the user sees "couldn't start its
+runtime". `workspace_sync.py` therefore stops restoring the two files once the
+workspace has a saved `client/credentials.sqlite`. The originals stay in S3.
+
 ### Direct-AWS skill credential boundary
 
 The pinned OpenClaw release sanitizes the environment for every model-launched

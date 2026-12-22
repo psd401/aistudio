@@ -51,7 +51,7 @@ import uuid
 from contextlib import closing
 from dataclasses import dataclass, field, replace as dataclass_replace
 from pathlib import Path
-from typing import Optional
+from typing import Iterable, Optional
 
 logger = logging.getLogger("workspace_sync")
 
@@ -886,6 +886,23 @@ def _is_generated_session_import_archive(relative: str) -> bool:
         and parts[0] == "agents"
         and parts[2] == "session-sqlite-import-archive"
     )
+
+
+# OpenClaw 2026.12 imports these sign-in files into its credential store and
+# leaves them on disk. The store records the inode of state/openclaw.sqlite,
+# which every restore changes. If the old files are present too, OpenClaw checks
+# them before it updates that record, and refuses to start.
+_CREDENTIAL_STORE = "client/credentials.sqlite"
+_LEGACY_SIGN_IN_FILES = frozenset(
+    ("identity/device.json", "identity/device-auth.json")
+)
+
+
+def _imported_sign_in_files(saved_paths: Iterable[str]) -> frozenset[str]:
+    """Return the sign-in files a saved credential store has replaced."""
+    if _CREDENTIAL_STORE in saved_paths:
+        return _LEGACY_SIGN_IN_FILES
+    return frozenset()
 
 
 def _is_imported_legacy_state(relative: str) -> bool:
@@ -2460,7 +2477,10 @@ def pull_workspace(
     listed_sizes = snapshot.sizes
     listed_last_modified = snapshot.last_modified
     skipped = 0
-    exact_restore_paths = set(listed_paths)
+    # The first upgrade still restores the sign-in files, because the saved
+    # workspace has no credential store until OpenClaw has imported them.
+    imported_sign_in = _imported_sign_in_files(listed_paths)
+    exact_restore_paths = set(listed_paths) - imported_sign_in
     if prefix in _force_exact_workspace_restores:
         # Prune before any marker/object download so an uncommitted local
         # file/symlink cannot block a committed remote descendant.
@@ -2565,6 +2585,9 @@ def pull_workspace(
     to_download: list[tuple[str, Optional[int]]] = []
     for relative in listed_paths:
         if relative == OPENCLAW_MIGRATION_MARKER and marker_restored:
+            continue
+        if relative in imported_sign_in:
+            skipped += 1
             continue
         if migration_complete and _is_imported_legacy_state(relative):
             skipped += 1
@@ -3271,11 +3294,13 @@ def _remote_mutable_paths_to_delete(
     migration_complete: bool,
 ) -> list[str]:
     """Return only absent mutable paths; archives and router state survive."""
+    imported_sign_in = _imported_sign_in_files(remote_paths)
     return sorted(
         relative
         for relative in remote_paths
         if (
             relative not in local_mutable_paths
+            and relative not in imported_sign_in
             and relative != "attachments"
             and not relative.startswith("attachments/")
             and not _should_skip_relative(relative)

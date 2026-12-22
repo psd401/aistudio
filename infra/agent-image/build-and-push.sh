@@ -403,7 +403,7 @@ else
     /app/probe_workspace_state_contract.py
   echo "  Restored host-state contract probe PASSED."
   echo ""
-  echo "Upgrade probe: starting the gateway on the previous release's databases..."
+  echo "Upgrade probe: starting the gateway on the previous release's workspace, twice..."
   docker run --rm --platform linux/arm64 --user root \
     -v "${SCRIPT_DIR}/upgrade_probe:/upgrade_probe:ro" \
     --entrypoint python3 "${ECR_URI}:${TAG}" \
