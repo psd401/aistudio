@@ -23,6 +23,7 @@ const MIN_UPDATE_INTERVAL_MS = 1_100;
 const STOP_POLL_INTERVAL_MS = 2_000;
 const MAX_STATUS_CHARS = 250;
 const MAX_STEPS = 40;
+const MAX_LABEL_CHARS = 120;
 const MAX_RATE_LIMIT_RETRIES = 3;
 const MAX_STOP_ATTEMPTS = 3;
 
@@ -44,6 +45,8 @@ export interface LiveProgressDependencies {
   isStopRequested(streamName: string): Promise<boolean>;
   /** Ends the running turn. False when there was no such turn to end. */
   stopTurn(): Promise<boolean>;
+  /** Only the person who asked can read this conversation. */
+  isPrivate?: boolean;
   /** Whether the reply will be Markdown for Chat to render itself. */
   markdown?: boolean;
   log: LiveProgressLog;
@@ -104,10 +107,17 @@ function lookup(
 }
 
 /**
- * Plain words for a tool start. Only ever fixed text: in a shared space every
+ * Plain words for a tool start. In a private conversation the agent's own label
+ * is used when it sent one. Everywhere else it is only ever fixed text: every
  * member can read the steps, so nothing the model or a file supplied goes in.
  */
-export function progressStepTitle(event: AgentStreamEvent): string {
+export function progressStepTitle(
+  event: AgentStreamEvent,
+  isPrivate = false
+): string {
+  const label =
+    isPrivate && typeof event.label === 'string' ? event.label.trim() : '';
+  if (label) return label.slice(0, MAX_LABEL_CHARS);
   return (
     lookup(SKILL_STEPS, event.skill) ??
     lookup(TOOL_STEPS, event.tool) ??
@@ -160,7 +170,9 @@ export class LiveProgress {
 
   private status = 'Getting ready…';
   private sentStatus = this.status;
-  private pendingSteps: string[] = [];
+  // Chat was seen to offer Stop only once a message had a step in it, so there
+  // is one from the start.
+  private pendingSteps: string[] = ['Getting ready'];
   private lastStep: string | undefined;
   private stepCount = 0;
 
@@ -186,7 +198,7 @@ export class LiveProgress {
       this.stoppable = event.stoppable === true;
       this.setStatus('Thinking…');
     } else if (event.type === 'progress') {
-      this.addStep(progressStepTitle(event));
+      this.addStep(progressStepTitle(event, this.dependencies.isPrivate));
     } else if (event.type === 'heartbeat') {
       this.setStatus(
         elapsedStatus(

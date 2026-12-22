@@ -2772,6 +2772,7 @@ function startLiveProgress(
       isStopRequestedBy(streamName, human.senderEmail),
     stopTurn: () =>
       stopAgentTurn(human.senderEmail, turn.sessionId, turn.turnId, log),
+    isPrivate: human.chatEvent.space.type === 'DM' && !human.isSharedSpace,
     markdown: CHAT_NATIVE_MARKDOWN,
     log,
   });

@@ -90,6 +90,7 @@ describe("live message", () => {
       body: {
         chunkToken: "t1",
         streamContentChunks: [
+          { step: { title: "Getting ready" } },
           { step: { title: "Searching the web" } },
           { text: "The answer" },
           { card },
@@ -114,6 +115,7 @@ describe("live message", () => {
       chunkToken: "t1",
       progressText: "Working in Google Workspace…",
       streamContentChunks: [
+        { step: { title: "Getting ready" } },
         { step: { title: "Reading a file" } },
         { step: { title: "Working in Google Workspace" } },
       ],
@@ -269,6 +271,24 @@ describe("what people see", () => {
     ]) {
       expect(progressStepTitle(event)).toBe("Working on it")
     }
+  })
+
+  test("the agent's own label shows in a private conversation only", () => {
+    const event = { tool: "exec", label: "Read tomorrow's calendar" }
+    expect(progressStepTitle(event, true)).toBe("Read tomorrow's calendar")
+    expect(progressStepTitle(event)).toBe("Working on it")
+    expect(progressStepTitle({ tool: "read", label: " " }, true)).toBe("Reading a file")
+  })
+
+  test("a step is sent before the agent has done anything", async () => {
+    const chat = new FakeChat()
+    start(chat)
+    await wait(1_300)
+    expect(chat.named(":append")[0].body).toEqual({
+      chunkToken: "t1",
+      progressText: "Getting ready…",
+      streamContentChunks: [{ step: { title: "Getting ready" } }],
+    })
   })
 
   test("a card click has no message to reply to", () => {
