@@ -22,6 +22,15 @@ class ChatSourcesTests(unittest.TestCase):
             "Lunch moves.[1]\n\nSources:\n1. [Bell schedule](https://example.org/bells)",
         )
 
+    def test_sources_are_numbered_in_reading_order(self):
+        text = list_sources(
+            "B.[^2] A.[^1]\n[^1]: [A](https://a.test)\n[^2]: [B](https://b.test)"
+        )
+        self.assertEqual(
+            text,
+            "B.[1] A.[2]\n\nSources:\n1. [B](https://b.test)\n2. [A](https://a.test)",
+        )
+
     def test_code_and_ordinary_replies_are_unchanged(self):
         self.assertEqual(list_sources("Try `[^b]`."), "Try `[^b]`.")
         code = list_sources("`[^b]`\n```\n[^b]\n```\n" + REPLY)

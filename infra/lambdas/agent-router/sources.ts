@@ -140,6 +140,23 @@ export function citeSources(text: string): CitedText {
   };
 }
 
+/**
+ * Sources read back from a reply's envelope. The agent writes that text too, so
+ * they get the same `https` rule as a footnote.
+ */
+export function safeElements(
+  elements: MessageElements | undefined
+): MessageElements | undefined {
+  const citations = Array.isArray(elements?.citations) ? elements.citations : [];
+  const groups = [elements, ...citations].map(group => group?.citedSources);
+  const safe = groups.every(
+    sources =>
+      Array.isArray(sources) &&
+      sources.every(source => String(source?.uri).startsWith('https://'))
+  );
+  return safe ? elements : undefined;
+}
+
 /** The same text with plain `[1]` marks, for when the tags can't be sent. */
 export function withoutCitationTags(text: string): string {
   return text.replace(CITATION_TAG, '$1');

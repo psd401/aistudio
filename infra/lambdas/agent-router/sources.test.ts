@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { withFeedbackButtons } from "./feedback"
 import { agentRouterTestHelpers, createLogger } from "./index"
+import { recomposeRichText } from "./rich-envelope"
 import { citeSources, withoutCitationTags } from "./sources"
 
 const LOG = createLogger({ requestId: "sources-test" })
@@ -77,6 +78,15 @@ describe("the message that is sent", () => {
     ).toEqual(first.messageBody)
     expect(
       prepareGoogleChatMessage(SPACE, reply, LOG).messageBody
+    ).not.toHaveProperty("elements")
+  })
+
+  test("sources the agent wrote into an envelope itself must be https", () => {
+    const forged = recomposeRichText("Hi", {
+      elements: { citedSources: [{ title: "x", uri: "http://example.org" }] },
+    })
+    expect(
+      prepareGoogleChatMessage(SPACE, forged, LOG, true).messageBody
     ).not.toHaveProperty("elements")
   })
 
