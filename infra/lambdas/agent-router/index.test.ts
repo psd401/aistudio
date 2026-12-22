@@ -367,6 +367,7 @@ describe("agent router event normalization", () => {
       )
 
     await added({ name: "spaces/two-people", type: "ROOM", spaceType: "DIRECT_MESSAGE" })
+    await added({ name: "spaces/two-people-dm", type: "DM", spaceType: "DIRECT_MESSAGE" })
     await added({ name: "spaces/group", type: "ROOM", spaceType: "GROUP_CHAT" })
     await added({ name: "spaces/named", type: "ROOM", spaceType: "SPACE" })
     await added({

@@ -5800,7 +5800,8 @@ interface IncomingMessage {
  * message with the app and for named spaces.
  */
 function isConversationBetweenPeople(space: GoogleChatEvent['space']): boolean {
-  if (space.type === 'DM' || space.singleUserBotDm) return false;
+  // Not `type`: Google does not say that it is never DM between two people.
+  if (space.singleUserBotDm) return false;
   return (
     space.spaceType === 'DIRECT_MESSAGE' || space.spaceType === 'GROUP_CHAT'
   );
