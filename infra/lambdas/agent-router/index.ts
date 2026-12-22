@@ -109,6 +109,7 @@ import {
 } from './chat-files';
 import {
   citeSources,
+  safeElements,
   withoutCitationTags,
   type MessageElements,
 } from './sources';
@@ -4152,7 +4153,7 @@ function fitCitedText(
   queued: MessageElements | undefined
 ): ReturnType<typeof fitChatMessageText> {
   const cited = citeSources(prose);
-  const elements = cited.elements ?? queued;
+  const elements = cited.elements ?? safeElements(queued);
   if (!elements) return fitChatMessageText(prose, richParts);
   richParts.elements = elements;
   const fitted = fitChatMessageText(cited.text, richParts);
@@ -7090,9 +7091,10 @@ async function handleOwnerTurn(
       ...(markdown ? { markdown } : {}),
     });
   }
+  // First, because a thumbs up or down is saved against this row.
+  await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
   await attachReplyFiles(human, prepared.user, turn.result.chatFiles, log);
   await titleChatSession(human, turn.result.sessionTitle, log);
-  await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
 }
 
 /**

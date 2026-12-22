@@ -115,8 +115,10 @@ describe("a vote", () => {
   })
 
   test("never starts a turn, even when it can't be saved", async () => {
+    let requests = 0
     const request = async () => {
-      throw new Error("not expected")
+      requests += 1
+      return {}
     }
     const unmatched = database([[], []])
     expect(
@@ -135,6 +137,7 @@ describe("a vote", () => {
         retryDelayMs: 0,
       })
     ).toBe(true)
+    expect(requests).toBe(0)
   })
 
   test("leaves every other click to the agent", async () => {

@@ -43,11 +43,14 @@ def list_sources(text: str) -> str:
             body.append(line)
     if not links:
         return text
-    numbers = {name: number for number, name in enumerate(links, start=1)}
+    # Numbered in reading order, like the router's Markdown version.
+    numbers: Dict[str, int] = {}
 
     def mark(match: re.Match) -> str:
-        number = numbers.get(match.group(1))
-        return f"[{number}]" if number else match.group(0)
+        name = match.group(1)
+        if name not in links:
+            return match.group(0)
+        return f"[{numbers.setdefault(name, len(numbers) + 1)}]"
 
     in_fence = False
     for index, line in enumerate(body):
@@ -57,5 +60,7 @@ def list_sources(text: str) -> str:
             pieces = re.split(r"(`[^`\n]+`)", line)
             pieces[::2] = [_REFERENCE.sub(mark, piece) for piece in pieces[::2]]
             body[index] = "".join(pieces)
-    listed = "\n".join(f"{numbers[name]}. {link}" for name, link in links.items())
+    for name in links:
+        numbers.setdefault(name, len(numbers) + 1)
+    listed = "\n".join(f"{numbers[name]}. {links[name]}" for name in numbers)
     return "\n".join(body).rstrip() + f"\n\nSources:\n{listed}"
