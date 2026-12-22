@@ -3457,6 +3457,9 @@ export class AgentPlatformStack extends cdk.Stack {
         // Live message with a Stop button while a turn runs. Dev only until it
         // has been used there; add an environment here to turn it on.
         CHAT_LIVE_PROGRESS: String(environment === 'dev'),
+        // Replies Chat renders as Markdown itself, tables included. Dev only,
+        // for the same reason.
+        CHAT_NATIVE_MARKDOWN: String(environment === 'dev'),
         // Read-only here: the router resolves a reply in a scheduled post's
         // thread to that run's conversation (#1891). Cron owns the writes.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,

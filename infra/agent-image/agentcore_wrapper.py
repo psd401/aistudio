@@ -1585,6 +1585,9 @@ def main():
             invocation_request_proof_key
                                       — root-relay-only derived signing key
             model                     — optional model override
+            markdown                  — true when the caller can post a reply as
+                                        Markdown; metadata.markdown says
+                                        whether this one is
             turn_id                   — router-minted id: turns on progress
                                         events and makes the turn stoppable
             invoked_by_email          — cross-user: email of the person consulting this agent
@@ -2038,6 +2041,8 @@ def main():
         # baseline must be fully read before process_task is scheduled.
         usage_baseline = await loop.run_in_executor(None, read_proxy_usage)
         process_options: dict = {"allow_silent": allow_silent}
+        if payload.get("markdown") is True:
+            process_options["markdown"] = True
         if turn_id:
             control = TurnControl(
                 lambda event: loop.call_soon_threadsafe(
@@ -2228,6 +2233,8 @@ def main():
                 "silent": bool(getattr(result, "silent", False)),
                 # The person pressed Stop; not a failure.
                 "stopped": bool(getattr(result, "stopped", False)),
+                # The reply is Markdown for Google Chat to render itself.
+                "markdown": bool(getattr(result, "markdown", False)),
             }
 
         # Zero-usage successful turn: emit the metric the AgentPlatform stack

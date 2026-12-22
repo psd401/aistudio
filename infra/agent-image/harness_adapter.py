@@ -27,7 +27,7 @@ from typing import (
 )
 
 from agent_failures import emit_agent_metric, record_failure
-from chat_format import markdown_to_chat
+from chat_format import markdown_to_chat, to_native_markdown
 from turn_control import TurnControl
 
 logger = logging.getLogger("harness_adapter")
@@ -292,6 +292,9 @@ class TurnResult:
     # True when the person pressed Stop and the run ended because of it. NOT a
     # failure: no agent_failures row, no nudge and no retry.
     stopped: bool = False
+    # True when `text` is Markdown for Google Chat to render itself. The sender
+    # must then post it with markupSyntax MARKUP_SYNTAX_MARKDOWN.
+    markdown: bool = False
     # A failure this ATTEMPT hit that has not been written to agent_failures
     # yet, because `process()` may still recover the turn by retrying it (see
     # `_should_retry_upstream`). `process()` is the only reader: it flushes the
@@ -958,6 +961,7 @@ class OpenClawAdapter(HarnessAdapter):
     def __init__(self) -> None:
         # Set per turn by process(); None when the caller cannot stop it.
         self._turn_control: Optional[TurnControl] = None
+        self._reply_markdown = False
         self._gateway_port: int = 3100
         self._process: Optional[subprocess.Popen] = None
         self._process_group_id: Optional[int] = None
@@ -1756,6 +1760,45 @@ class OpenClawAdapter(HarnessAdapter):
         *,
         allow_silent: bool = False,
         control: Optional[TurnControl] = None,
+        markdown: bool = False,
+    ) -> TurnResult:
+        """Run one turn; `markdown` asks for a reply Chat renders itself.
+
+        See `_process_with_retry` for the turn.
+        """
+        # Set for every top-level turn, so a turn can never inherit the previous
+        # turn's Stop or format. The nudge leg keeps those of its own turn.
+        if not _is_nudge:
+            self._turn_control = control
+            self._reply_markdown = markdown
+        result = self._process_with_retry(
+            message, session_id, model_override, deadline_s, _is_nudge,
+            allow_silent=allow_silent,
+        )
+        result.markdown = self._reply_markdown
+        return result
+
+    def _format_reply(self, text: str) -> str:
+        """Format a reply for Chat, as Markdown when the caller asked for it.
+
+        A reply only Chat's own syntax can carry settles the whole turn on it.
+        """
+        if self._reply_markdown:
+            native = to_native_markdown(text)
+            if native is not None:
+                return native
+            self._reply_markdown = False
+        return _format_for_chat(text)
+
+    def _process_with_retry(
+        self,
+        message: str,
+        session_id: str,
+        model_override: Optional[str] = None,
+        deadline_s: Optional[int] = None,
+        _is_nudge: bool = False,
+        *,
+        allow_silent: bool = False,
     ) -> TurnResult:
         """Run one turn, retrying once when the UPSTREAM model call fails
         before any work happened.
@@ -1772,11 +1815,6 @@ class OpenClawAdapter(HarnessAdapter):
         provably side-effect-free, so this never re-runs work: a turn that
         already created a Doc is not retried, whatever it failed with.
         """
-        # Unconditional for a top-level turn, so a turn without a control can
-        # never inherit the previous turn's Stop. The nudge leg keeps the
-        # control of the turn it belongs to.
-        if not _is_nudge:
-            self._turn_control = control
         started_at = time.monotonic()
         attempt = self._process_once(
             message, session_id, model_override, deadline_s, _is_nudge,
@@ -3206,7 +3244,7 @@ class OpenClawAdapter(HarnessAdapter):
                             # as if it were the answer — frame it as a failed
                             # partial (issue #1138 F4).
                             err_text = _frame_failed_partial(
-                                _format_for_chat(visible_response)
+                                self._format_reply(visible_response)
                                 if visible_response
                                 else "",
                                 tool_calls,
@@ -3564,7 +3602,7 @@ class OpenClawAdapter(HarnessAdapter):
             )
             return _result(
                 _stopped_reply(
-                    _format_for_chat(partial.strip()), tool_calls, tool_starts
+                    self._format_reply(partial.strip()), tool_calls, tool_starts
                 ),
                 stopped=True,
             )
@@ -3621,7 +3659,7 @@ class OpenClawAdapter(HarnessAdapter):
             )
             return _result(
                 _frame_failed_partial(
-                    _format_for_chat(response_text.strip()), tool_calls, tool_starts
+                    self._format_reply(response_text.strip()), tool_calls, tool_starts
                 ),
                 failed=True,
                 error_class=error_class,
@@ -3671,7 +3709,7 @@ class OpenClawAdapter(HarnessAdapter):
                 # answer (issue #1138 F4).
                 return _result(
                     _frame_failed_partial(
-                        _format_for_chat(response_text.strip()),
+                        self._format_reply(response_text.strip()),
                         tool_calls,
                         tool_starts,
                     ),
@@ -3744,7 +3782,7 @@ class OpenClawAdapter(HarnessAdapter):
                 )
 
         if response_text.strip():
-            return _result(_format_for_chat(response_text.strip()))
+            return _result(self._format_reply(response_text.strip()))
         if allow_silent and turn_usage.get("final_silent"):
             # The model chose silence on purpose (e.g. a watcher with nothing
             # new). Not an empty response: no nudge — it would only coax out

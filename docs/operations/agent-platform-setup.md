@@ -1154,6 +1154,30 @@ such as a sent email, is not undone.
 An agent image from before this feature never says it is `stoppable`. The router
 then shows progress as a status line only, and Stop has no effect.
 
+## Native Markdown in replies
+
+Google Chat can render Markdown itself, including tables and headings, when a
+message sets `markupSyntax: MARKUP_SYNTAX_MARKDOWN`. Without it, a reply uses
+Chat's older syntax, where a table becomes flat text with `|` between cells.
+
+**Where it is on.** `CHAT_NATIVE_MARKDOWN` on the router Lambda, set in
+`agent-platform-stack.ts`. Only `dev` has it, and only for an owner's own turns.
+`/ask` turns, scheduled posts and background jobs still use the older syntax. To
+switch it off, set the variable to `false` on the Lambda.
+
+**How it works.** The router asks for Markdown with `markdown: true`. The agent
+image converts the reply (`to_native_markdown` in `chat_format.py`) and says in
+`metadata.markdown` whether this reply really is Markdown. The router sends the
+matching syntax, also when a reply is queued and retried. An older agent image
+ignores the request and answers in the older syntax, which still displays
+correctly.
+
+**What stays in the older syntax.** A reply with a `<url|label>` link, a
+`<users/123>` mention or a very long bare URL. Consent links must arrive exactly
+as written, and that path is proven. If a live message was already open, it is
+removed and the reply is posted as an ordinary message, because a live message
+can't change syntax.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

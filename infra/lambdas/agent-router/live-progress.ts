@@ -44,6 +44,8 @@ export interface LiveProgressDependencies {
   isStopRequested(streamName: string): Promise<boolean>;
   /** Ends the running turn. False when there was no such turn to end. */
   stopTurn(): Promise<boolean>;
+  /** Whether the reply will be Markdown for Chat to render itself. */
+  markdown?: boolean;
   log: LiveProgressLog;
   now?: () => number;
 }
@@ -143,6 +145,8 @@ export function isRealChatMessageName(name: string | undefined): boolean {
 }
 
 export class LiveProgress {
+  /** Fixed for the life of the stream. */
+  readonly markdown: boolean;
   private streamName: string | undefined;
   private token: string | undefined;
   private ended = false;
@@ -170,6 +174,7 @@ export class LiveProgress {
     referencedMessage: string,
     private readonly dependencies: LiveProgressDependencies
   ) {
+    this.markdown = dependencies.markdown === true;
     this.lastSentAt = this.now();
     this.started = this.create(referencedMessage);
   }
@@ -246,9 +251,10 @@ export class LiveProgress {
         body: {
           referencedMessage,
           progressText: this.sentStatus,
-          // The runtime already wrote the reply in Chat's own syntax. Left
-          // out, Chat uses the app's console setting, which may be Markdown.
-          markupSyntax: 'MARKUP_SYNTAX_CHAT',
+          // Always said outright: left out, Chat uses the app's own setting.
+          markupSyntax: this.markdown
+            ? 'MARKUP_SYNTAX_MARKDOWN'
+            : 'MARKUP_SYNTAX_CHAT',
         },
       });
       if (typeof stream.name !== 'string') {

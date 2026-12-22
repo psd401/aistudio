@@ -202,7 +202,7 @@ Google Chat is the primary surface and renders a **subset** of Markdown. Output 
 | Bare URLs (auto-linked) | Avoid `[text](url)` (messier) |
 | `## Headers` (auto-converted to `*Headers*`) | Avoid HTML, nested `<details>`, MathJax |
 
-**Tables:** OK for ≤3 columns (rendered as flat pipe text). For long calendar/inbox listings, prefer headers + bullets.
+**Tables:** OK for ≤4 short columns, always with the `| --- |` row under the header (a real table where Chat renders it, flat pipe text elsewhere). For long calendar/inbox listings, prefer headers + bullets.
 
 ### 6a — One Chat message holds 32,000 bytes; past that the transport cuts it
 
