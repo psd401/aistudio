@@ -42,8 +42,8 @@ Say first that it takes several minutes. Then run:
     <the brief>
     BRIEF
 
-Run it once and wait for it. If it moves to the background, wait with `process`.
-Don't start a second run: each one is paid for.
+Run it once, in the foreground, without `&`. The command returns when the page is
+finished. Don't start a second run: each one is paid for.
 
 To change a page this skill built, describe only the change:
 

@@ -78,6 +78,7 @@
       "plugins",
       "portal",
       "presence",
+      "process",
       "progress_card",
       "screen",
       "secrets",

@@ -75,6 +75,21 @@ class AskUserIsDenied(unittest.TestCase):
             deny,
         )
 
+    def test_long_commands_finish_inside_the_turn(self):
+        # While `process` is available, exec hands back a running command after
+        # at most two minutes and tells the model "Its exit wakes this
+        # conversation ... end this turn now; do not poll it". Nothing can wake
+        # it here: the gateway stops with the turn and takes the command with
+        # it. On 2026-12-22 that cancelled a paid learning simulation. With
+        # `process` denied, exec waits for the command instead.
+        tools = _load_config()["tools"]
+        self.assertIn("process", tools["deny"])
+        # exec's own limit must outlast the longest skill command: 25 minutes
+        # of psd-deep-research. OpenClaw's default is 30.
+        self.assertGreaterEqual(
+            tools.get("exec", {}).get("timeoutSeconds", 1800), 1800
+        )
+
     def test_new_2026_12_tools_that_bypass_our_skills_are_denied(self):
         # OpenClaw 2026.12 turned these on by default. GitHub and secrets have
         # our own approval-gated skills, and skills_read/skills_search hide the

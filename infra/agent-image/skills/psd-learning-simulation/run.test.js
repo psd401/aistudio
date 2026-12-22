@@ -131,6 +131,7 @@ test.each([
   ['an empty brief', { stdin: '  ' }],
   ['no output file', { args: [] }],
   ['an oversized brief', { stdin: 'x'.repeat(150001) }],
+  ['a page path that cannot be written', { args: ['--out', '/etc/psd-learning-simulation/sim.html'] }],
 ])('%s never reaches the model', async (_name, options) => {
   const { code, out } = await run({ reply: '', ...options });
   expect(out.error).toBe('bad_args');
