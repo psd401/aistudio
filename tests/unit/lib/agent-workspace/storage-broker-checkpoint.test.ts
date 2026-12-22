@@ -145,6 +145,35 @@ class VersionedS3 {
     }
   }
 
+  list(input: Record<string, unknown>): unknown {
+    // Like S3: byte order, MaxKeys per page, and a token that takes
+    // precedence over StartAfter.
+    const prefix = String(input.Prefix ?? "")
+    const after = Buffer.from(
+      String(input.ContinuationToken ?? input.StartAfter ?? ""),
+    )
+    const matching = [...this.objects.entries()]
+      .filter(([candidate, versions]) =>
+        candidate.startsWith(prefix) &&
+        !versions[0]?.deleteMarker &&
+        Buffer.compare(Buffer.from(candidate), after) > 0
+      )
+      .sort(([left], [right]) =>
+        Buffer.compare(Buffer.from(left), Buffer.from(right)),
+      )
+    const page = matching.slice(0, Number(input.MaxKeys ?? 1_000))
+    const truncated = page.length < matching.length
+    return {
+      Contents: page.map(([candidate, versions]) => ({
+        Key: candidate,
+        Size: versions[0]!.size,
+        ETag: versions[0]!.eTag,
+      })),
+      IsTruncated: truncated,
+      ...(truncated ? { NextContinuationToken: page.at(-1)![0] } : {}),
+    }
+  }
+
   // The emulator deliberately dispatches every S3 command in one state machine.
   // eslint-disable-next-line complexity
   async send(command: unknown): Promise<unknown> {
@@ -159,19 +188,7 @@ class VersionedS3 {
     const key = String(input.Key ?? "")
 
     if (name === "ListObjectsV2Command") {
-      const prefix = String(input.Prefix ?? "")
-      return {
-        Contents: [...this.objects.entries()]
-          .filter(([candidate, versions]) =>
-            candidate.startsWith(prefix) &&
-            !versions[0]?.deleteMarker
-          )
-          .map(([candidate, versions]) => ({
-            Key: candidate,
-            Size: versions[0]!.size,
-            ETag: versions[0]!.eTag,
-          })),
-      }
+      return this.list(input)
     }
     if (name === "HeadObjectCommand") {
       const version = this.version(
@@ -625,6 +642,108 @@ describe("durable workspace checkpoints", () => {
       ),
     ).toHaveLength(0)
     expect(store.current(manifestKey())?.scope).toBe("Scope=checkpoint")
+  })
+
+  it("lists a large workspace in parallel ranges without missing a path", async () => {
+    const addFile = (path: string) =>
+      store.add(`${PREFIX}/${path}`, {
+        size: 1,
+        eTag: `"${path}"`,
+        body: "x",
+        scope: "Scope=private",
+      })
+    const listings = (from: number) =>
+      store.commands
+        .slice(from)
+        .filter((command) => command.name === "ListObjectsV2Command")
+    for (let index = 0; index < 1_100; index += 1) {
+      addFile(`notes/${String(index).padStart(5, "0")}.md`)
+    }
+    // Sorts after ASCII only in byte order.
+    addFile("notes/é.md")
+
+    const first = await ensureWorkspaceCheckpoint(PREFIX)
+    const beforeSecond = store.commands.length
+    const second = await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(second.workspaceGeneration).toBe(first.workspaceGeneration)
+    const starts = listings(beforeSecond).map(
+      (command) => command.input.StartAfter,
+    )
+    expect(starts).toHaveLength(5)
+    expect(new Set(starts).size).toBe(5)
+
+    // Uncommitted paths before, inside and after the ranges, with more than a
+    // page of them in one range, plus a committed path that went missing.
+    const uncommitted = [
+      "a-first.md",
+      "zz-last.md",
+      ...Array.from(
+        { length: 700 },
+        (_, index) => `notes/00300-extra-${String(index).padStart(4, "0")}.md`,
+      ),
+    ]
+    for (const path of uncommitted) addFile(path)
+    // 00500 ends one range and starts the next.
+    await store.send({
+      constructor: { name: "DeleteObjectCommand" },
+      input: { Key: `${PREFIX}/notes/00500.md` },
+    })
+
+    const recovered = await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(
+      uncommitted.filter((path) => store.current(`${PREFIX}/${path}`)),
+    ).toEqual([])
+    expect(store.current(`${PREFIX}/notes/00500.md`)).toBeDefined()
+    expect(manifest().entries).toHaveLength(1_101)
+    expect(recovered.workspaceGeneration).toBe(manifest().workspaceGeneration)
+  })
+
+  it("stops every range once the whole workspace passes the object limit", async () => {
+    for (let index = 0; index < 300; index += 1) {
+      const path = `notes/${String(index).padStart(5, "0")}.md`
+      store.add(`${PREFIX}/${path}`, {
+        size: 1,
+        eTag: `"${path}"`,
+        body: "x",
+        scope: "Scope=private",
+      })
+    }
+    await ensureWorkspaceCheckpoint(PREFIX)
+    const before = store.commands.length
+
+    // Both ranges list full pages forever; neither reaches the limit alone
+    // before the two together do.
+    jest.spyOn(store, "list").mockImplementation((input) => {
+      const folder = input.StartAfter ? "z" : "a"
+      const page = Number(
+        String(input.ContinuationToken ?? `${folder}:0`).split(":")[1],
+      )
+      const contents = []
+      for (let index = page * 1_000; index < (page + 1) * 1_000; index += 1) {
+        contents.push({
+          Key: `${PREFIX}/${folder}/${String(index).padStart(7, "0")}`,
+          Size: 1,
+          ETag: '"x"',
+        })
+      }
+      return {
+        Contents: contents,
+        IsTruncated: true,
+        NextContinuationToken: `${folder}:${page + 1}`,
+      }
+    })
+
+    await expect(ensureWorkspaceCheckpoint(PREFIX)).rejects.toThrow(
+      "Workspace generation object backstop reached",
+    )
+    // Let the other range finish the page it was reading.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const pages = store.commands
+      .slice(before)
+      .filter((command) => command.name === "ListObjectsV2Command")
+    expect(pages.length).toBeLessThanOrEqual(253)
   })
 
   it("accepts legacy punctuation and excludes regenerable trees from the checkpoint", async () => {
