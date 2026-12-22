@@ -196,7 +196,7 @@ class StopTheRunTest(unittest.TestCase):
         self.assertIn("started or finished: Running a command.", result.text)
         self.assertNotIn("Let me look", result.text)
 
-    def test_the_stop_reply_uses_titles_only_in_private(self):
+    def test_the_stop_reply_leaves_out_lookups_and_uses_titles_only_in_private(self):
         def tool(item_id, name, meta):
             return agent_event("item", {
                 "itemId": item_id, "kind": "tool", "phase": "start",
@@ -204,8 +204,8 @@ class StopTheRunTest(unittest.TestCase):
             })
 
         for private, expected in (
-            (True, "Read tomorrow's calendar; Reading a file; Running a command."),
-            (False, "Running a command; Reading a file."),
+            (True, "Read tomorrow's calendar; Running a command."),
+            (False, "Running a command."),
         ):
             starts = []
 
