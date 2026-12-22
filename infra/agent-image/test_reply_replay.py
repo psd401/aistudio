@@ -13,7 +13,8 @@ replays a scripted event sequence, so the real `_process_once` runs unmodified
 and the assertion is on its returned text.
 
 The event shapes are copied from what the dev runtime actually emits, captured
-from the adapter's own `openclaw_event_sample` diagnostic in CloudWatch
+from the adapter's own `openclaw_event_sample` diagnostic in CloudWatch,
+which has since been cut down to field names and types
 (2026-08-14, log group /aws/bedrock-agentcore/runtimes/psd_agent_dev-
 xzL5Pg90OH-DEFAULT). Two details matter and are easy to get wrong from the
 protocol docs alone:
@@ -24,8 +25,8 @@ protocol docs alone:
     not as the protocol-v3 `tool_call` / `tool_result` streams.
 
 If OpenClaw changes either shape, these tests keep passing while production
-breaks. Re-capture from the same diagnostic before trusting them after a
-gateway upgrade.
+breaks. Compare the field names in `openclaw_event_shape` before trusting them
+after a gateway upgrade.
 
 Run:
     uv run --python 3.12 --no-project python3 -m unittest infra/agent-image/test_reply_replay.py
@@ -106,7 +107,7 @@ def uses_tool(name="exec"):
 def thinks(text):
     """A `thinking` delta — reasoning, dropped from the reply but real activity.
 
-    Shape from the live dev runtime (openclaw_event_sample stream=thinking,
+    Shape from the live dev runtime (then logged as openclaw_event_sample stream=thinking,
     2026-08-16). 22 of these sat between the assistant fragments of the fused
     Artondale turn.
     """
@@ -594,6 +595,36 @@ class ForeignRunsCannotAnswerThisTurn(unittest.TestCase):
             ]
         )
         self.assertEqual(text, "The sheet has 20 entries.")
+
+    def test_event_diagnostics_log_no_content(self):
+        with self.assertLogs(level="INFO") as logs:
+            replay([says("Sample private reply.")])
+        output = "\n".join(logs.output)
+        self.assertIn("openclaw_event_shape stream=assistant", output)
+        self.assertNotIn("Sample private reply", output)
+
+    def test_an_unknown_stream_name_is_not_logged(self):
+        unknown = {
+            "type": "event",
+            "event": "agent",
+            "payload": {"runId": TURN_RUN_ID, "stream": "sexample", "data": {}},
+        }
+        own_error = {
+            "type": "event",
+            "event": "chat",
+            "payload": {
+                "state": "error",
+                "runId": TURN_RUN_ID,
+                "errorMessage": "LLM request failed.",
+            },
+        }
+        for frames in ([unknown, says("Done.")], [unknown, own_error]):
+            with self.subTest(last=frames[-1]["event"]):
+                with self.assertLogs(level="INFO") as logs:
+                    replay(frames)
+                output = "\n".join(logs.output)
+                self.assertIn("_seen_stream::other", output)
+                self.assertNotIn("sexample", output)
 
     def test_a_subagents_failure_does_not_abort_the_parent_turn(self):
         # A chat event with state:"error" aborts the turn. A subagent's failure

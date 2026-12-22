@@ -154,6 +154,10 @@ before any memory or unrelated tool call.
 
 ## Google Chat transport boundary
 
+Every conversation here is in Google Chat, even when the runtime calls the
+channel "webchat". Cards, Chat formatting and the rest of this section always
+apply.
+
 The external PSD Agent Router receives Chat events, invokes this runtime, and
 posts each result to its exact origin.
 

@@ -16,9 +16,12 @@ from __future__ import annotations
 
 import collections
 import json
+import logging
 import re
 import threading
 from typing import Any, Callable, Dict, Optional
+
+logger = logging.getLogger(__name__)
 
 # Skills live here in the image; a tool call that touches one names it.
 _SKILL_PATH = re.compile(r"/psd-skills/([a-z0-9][a-z0-9-]{0,63})(?:/|\b)")
@@ -139,6 +142,13 @@ class TurnControl:
         try:
             event = progress_event(name, args, self._private)
             if event is not None:
+                # Only whether there was a label: its words can be personal.
+                logger.info(
+                    "progress step: tool=%s skill=%s labelled=%s",
+                    event["tool"],
+                    event.get("skill"),
+                    "label" in event,
+                )
                 self._on_progress(event)
         except Exception:  # noqa: BLE001
             return

@@ -116,6 +116,14 @@ class ProgressEventTest(unittest.TestCase):
         TurnControl(seen.append, private=True).tool_started("exec", title)
         self.assertEqual([event.get("label") for event in seen], [None, title])
 
+    def test_a_step_is_logged_without_its_words(self):
+        with self.assertLogs("turn_control", level="INFO") as logs:
+            TurnControl(lambda event: None, private=True).tool_started(
+                "exec", "Read tomorrow's calendar"
+            )
+        self.assertIn("tool=exec skill=None labelled=True", logs.output[0])
+        self.assertNotIn("calendar", logs.output[0])
+
     def test_a_command_or_file_name_is_never_a_label(self):
         # The untitled forms are what OpenClaw 2026.12.17 really reports.
         for name, meta in (

@@ -2850,13 +2850,21 @@ function startsChatSession(human: HumanMessage): boolean {
 
 /** Best effort: without it Chat shows the first message as the title. */
 async function titleChatSession(
-  threadName: string | undefined,
+  human: HumanMessage,
   title: ChatSessionTitle | undefined,
   log: ReturnType<typeof createLogger>
 ): Promise<void> {
+  const { threadName } = human;
+  // Only whether there was a title: its words can be personal.
+  log.info('Chat session', {
+    sessionState: human.chatEvent.space.sessionState ?? 'absent',
+    titleRequested: startsChatSession(human),
+    titleReceived: title !== undefined,
+  });
   if (!threadName || !title) return;
   try {
     await requestChatApi(sessionTitleUpdate(threadName, title));
+    log.info('Chat session titled');
   } catch (error) {
     log.warn('Chat session could not be titled', {
       error: sanitizeDiagnostic(errorMessage(error)),
@@ -6739,7 +6747,7 @@ async function handleOwnerTurn(
       ...(markdown ? { markdown } : {}),
     });
   }
-  await titleChatSession(human.threadName, turn.result.sessionTitle, log);
+  await titleChatSession(human, turn.result.sessionTitle, log);
   await recordOwnerResult(human, prepared, turn, startTime, log);
 }
 
