@@ -27,12 +27,28 @@ const UPSTREAM = "https://bedrock-runtime.us-east-1.amazonaws.com/anthropic/v1/m
 // field itself.
 const BEDROCK_ANTHROPIC_VERSION = "bedrock-2023-05-31"
 // Sonnet 5.6 is the summarize model in the current agent image. The older ones
-// stay allowed until no environment runs an image that sends them. All three
-// carry the same per-token price, so the SONNET_* cost constants cover them.
-const ALLOWED_MODELS = new Set([
-  "us.anthropic.claude-sonnet-5-6",
-  "us.anthropic.claude-sonnet-5-5",
-  "us.anthropic.claude-sonnet-5",
+// stay allowed until no environment runs an image that sends them. Opus 5.6 is
+// here for one skill, psd-learning-simulation.
+//
+// Prices size the cost reservation only; billing telemetry uses ai_models. A Map,
+// not an object: the model id comes from the request body.
+type ModelPrice = {
+  inputMicrocentsPerToken: number
+  outputMicrocentsPerToken: number
+}
+const SONNET_PRICE: ModelPrice = {
+  inputMicrocentsPerToken: 300,
+  outputMicrocentsPerToken: 1_500,
+}
+const OPUS_PRICE: ModelPrice = {
+  inputMicrocentsPerToken: 400,
+  outputMicrocentsPerToken: 2_000,
+}
+const ALLOWED_MODEL_PRICES: ReadonlyMap<string, ModelPrice> = new Map([
+  ["us.anthropic.claude-opus-5-6", OPUS_PRICE],
+  ["us.anthropic.claude-sonnet-5-6", SONNET_PRICE],
+  ["us.anthropic.claude-sonnet-5-5", SONNET_PRICE],
+  ["us.anthropic.claude-sonnet-5", SONNET_PRICE],
 ])
 const MAX_INPUT_TOKEN_UPPER_BOUND = 200_000
 const MAX_OUTPUT_TOKENS = 32_768
@@ -63,8 +79,6 @@ const MODEL_PROXY_COST_LIMITS = {
   globalHourlyUnits: 5_000_000_000,
   leaseMs: 5 * 60 * 1000,
 } as const
-const SONNET_INPUT_COST_MICROCENTS_PER_TOKEN = 300
-const SONNET_OUTPUT_COST_MICROCENTS_PER_TOKEN = 1_500
 
 type ModelRequest = {
   anthropic_version?: unknown
@@ -92,6 +106,7 @@ interface BudgetAdmissionInput {
   callAdmission: Admission
   body: Uint8Array
   maxTokens: number
+  price: ModelPrice
 }
 
 function releaseAdmission(admission: Admission): Promise<void> {
@@ -141,7 +156,7 @@ function isAllowedModelRequest(
 ): parsed is ValidatedModelRequest {
   return (
     typeof parsed.model === "string" &&
-    ALLOWED_MODELS.has(parsed.model) &&
+    ALLOWED_MODEL_PRICES.has(parsed.model) &&
     typeof parsed.max_tokens === "number" &&
     Number.isInteger(parsed.max_tokens) &&
     parsed.max_tokens >= 1 &&
@@ -227,6 +242,7 @@ async function acquireTokenAndCostAdmissions({
   callAdmission,
   body,
   maxTokens,
+  price,
 }: BudgetAdmissionInput): Promise<
   PreparationResult<{
     leaseIds: string[]
@@ -237,8 +253,8 @@ async function acquireTokenAndCostAdmissions({
   const bodyDigest = createHash("sha256").update(body).digest("hex")
   const reservedTokens = body.byteLength + maxTokens
   const reservedCostMicrocents =
-    body.byteLength * SONNET_INPUT_COST_MICROCENTS_PER_TOKEN +
-    maxTokens * SONNET_OUTPUT_COST_MICROCENTS_PER_TOKEN
+    body.byteLength * price.inputMicrocentsPerToken +
+    maxTokens * price.outputMicrocentsPerToken
   const tokenAdmission = await acquireResourceAdmission({
     kind: "model-proxy-total-tokens",
     ownerKey: context.ownerEmail,
@@ -368,6 +384,8 @@ export async function POST(
     callAdmission,
     body,
     maxTokens: parsed.max_tokens,
+    // Always present: prepareModelRequest refused any model without a price.
+    price: ALLOWED_MODEL_PRICES.get(parsed.model) ?? OPUS_PRICE,
   })
   if (!budgetResult.ok) return budgetResult.response
   const { leaseIds: activeLeaseIds } = budgetResult.value

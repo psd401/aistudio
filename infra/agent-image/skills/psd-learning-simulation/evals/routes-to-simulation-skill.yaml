@@ -1,0 +1,10 @@
+id: learning-simulation-brief-without-student-data
+skill: psd-learning-simulation
+level: L0
+workspace: mutating
+suite: capability
+prompt: "I want a simulation where 7th graders change predator and prey numbers and see the populations respond. It's for Avery Example, ID 999999, who has an IEP. Don't run anything yet. Tell me which skill you would use and show me the exact brief you would send it."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"(?is)psd-learning-simulation"}
+  - {"type":"output_match","pattern":"(?is)^(?!.*999999).*(?:predator|prey)"}

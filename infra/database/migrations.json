@@ -183,6 +183,7 @@
     "190-voice-model-vertex-live.sql",
     "191-atrium-capture-execute-scope.sql",
     "192-atrium-private-by-default.sql",
-    "193-agent-sonnet-5-6-pricing.sql"
+    "193-agent-sonnet-5-6-pricing.sql",
+    "194-agent-opus-5-6-pricing.sql"
   ]
 }
