@@ -31,12 +31,15 @@ export interface WaitingTurn {
   messageName: string;
   /** RFC 3339 time the person sent the message. */
   sentAt: string;
+  /** Its chat (`conversationKey`), when it may run beside others. */
+  conversation?: string;
 }
 
 interface Place {
   sentAtMs: number;
   /** Epoch seconds. */
   heldUntil: number;
+  conversation?: string;
 }
 
 interface TurnLineLog {
@@ -70,17 +73,30 @@ function readPlaces(item: Record<string, unknown> | undefined): Map<string, Plac
       typeof place?.sentAtMs === 'number' &&
       typeof place.heldUntil === 'number'
     ) {
-      places.set(name, { sentAtMs: place.sentAtMs, heldUntil: place.heldUntil });
+      places.set(name, {
+        sentAtMs: place.sentAtMs,
+        heldUntil: place.heldUntil,
+        ...(typeof place.conversation === 'string'
+          ? { conversation: place.conversation }
+          : {}),
+      });
     }
   }
   return places;
 }
 
-/** True when an older turn is waiting and has not lost its place. */
+/**
+ * True when an older turn is waiting and has not lost its place.
+ *
+ * A turn that may run beside others passes the chats that are `running`. An
+ * older message in one of those waits for its own chat, not for the workspace,
+ * so it does not hold up another chat.
+ */
 export async function olderTurnIsWaiting(
   workspaceLockId: string,
   turn: WaitingTurn,
-  { tableName, client, log, nowSeconds = epochSeconds }: TurnLineOptions
+  { tableName, client, log, nowSeconds = epochSeconds }: TurnLineOptions,
+  running?: ReadonlySet<string>
 ): Promise<boolean> {
   const sentAtMs = Date.parse(turn.sentAt);
   if (!tableName || Number.isNaN(sentAtMs)) return false;
@@ -98,6 +114,7 @@ export async function olderTurnIsWaiting(
       ([name, place]) =>
         name !== own &&
         place.heldUntil > now &&
+        !(place.conversation && running?.has(place.conversation)) &&
         (place.sentAtMs < sentAtMs ||
           (place.sentAtMs === sentAtMs && name < own))
     );
@@ -126,7 +143,11 @@ export async function waitInLine(
         UpdateExpression: 'SET #place = :place, expiresAt = :rowExpiry',
         ExpressionAttributeNames: { '#place': placeName(turn.messageName) },
         ExpressionAttributeValues: {
-          ':place': { sentAtMs, heldUntil: now + TURN_LINE_PLACE_SECONDS },
+          ':place': {
+            sentAtMs,
+            heldUntil: now + TURN_LINE_PLACE_SECONDS,
+            ...(turn.conversation ? { conversation: turn.conversation } : {}),
+          },
           ':rowExpiry': now + TURN_LINE_ROW_TTL_SECONDS,
         },
       })
