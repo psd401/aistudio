@@ -119,6 +119,13 @@ import {
   resolveThreadConversationSessionId,
 } from './thread-session-map';
 import {
+  leaveLine,
+  olderTurnIsWaiting,
+  type TurnLineOptions,
+  waitInLine,
+  type WaitingTurn,
+} from './turn-line';
+import {
   sanitizeDiagnostic,
   sanitizeEmailForLog,
 } from './log-sanitization';
@@ -5748,13 +5755,12 @@ async function invokeCrossUserAgent(
   const sessionId = ownerSessionId(human, targetUser);
   const conversationSessionId = crossUserSessionId(human, targetUser);
   const workspaceLockId = ownerWorkspaceLockId(targetUser);
-  const lockToken = await tryAcquireSessionLock(workspaceLockId, log);
-  if (!lockToken) {
-    throw new WorkspaceTurnDeferredError(
-      human.message.name,
-      'workspace-contended'
-    );
-  }
+  const lockToken = await acquireWorkspaceInTurn(
+    workspaceLockId,
+    human.message,
+    log,
+    { turnLine, tryAcquireSessionLock }
+  );
   const result = await invokeWithSessionLockLease(
     {
       sessionId: workspaceLockId,
@@ -6026,7 +6032,82 @@ interface OwnerAgentTurn {
   live?: LiveProgress;
 }
 
+interface TurnLine {
+  olderTurnIsWaiting: (
+    workspaceLockId: string,
+    turn: WaitingTurn,
+    log: ReturnType<typeof createLogger>
+  ) => Promise<boolean>;
+  waitInLine: (
+    workspaceLockId: string,
+    turn: WaitingTurn,
+    log: ReturnType<typeof createLogger>
+  ) => Promise<void>;
+  leaveLine: (
+    workspaceLockId: string,
+    turn: WaitingTurn,
+    log: ReturnType<typeof createLogger>
+  ) => Promise<void>;
+}
+
+function turnLineOptions(
+  log: ReturnType<typeof createLogger>
+): TurnLineOptions {
+  return {
+    tableName: process.env.SESSION_LOCKS_TABLE,
+    client: dynamoClient,
+    log,
+  };
+}
+
+const turnLine: TurnLine = {
+  olderTurnIsWaiting: (lockId, turn, log) =>
+    olderTurnIsWaiting(lockId, turn, turnLineOptions(log)),
+  waitInLine: (lockId, turn, log) =>
+    waitInLine(lockId, turn, turnLineOptions(log)),
+  leaveLine: (lockId, turn, log) =>
+    leaveLine(lockId, turn, turnLineOptions(log)),
+};
+
+/**
+ * Take the workspace lock when it is this turn's place in the line. Otherwise
+ * keep the turn's place and defer it.
+ */
+async function acquireWorkspaceInTurn(
+  workspaceLockId: string,
+  message: Pick<HumanMessage['message'], 'name' | 'createTime'>,
+  log: ReturnType<typeof createLogger>,
+  dependencies: {
+    turnLine: TurnLine;
+    tryAcquireSessionLock: typeof tryAcquireSessionLock;
+  }
+): Promise<string> {
+  const { turnLine: line } = dependencies;
+  const turn: WaitingTurn = {
+    messageName: message.name,
+    sentAt: message.createTime,
+  };
+  const olderWaiting = await line.olderTurnIsWaiting(
+    workspaceLockId,
+    turn,
+    log
+  );
+  const lockToken = olderWaiting
+    ? null
+    : await dependencies.tryAcquireSessionLock(workspaceLockId, log);
+  if (!lockToken) {
+    if (olderWaiting) {
+      log.info('Turn deferred behind an older waiting turn');
+    }
+    await line.waitInLine(workspaceLockId, turn, log);
+    throw new WorkspaceTurnDeferredError(message.name, 'workspace-contended');
+  }
+  await line.leaveLine(workspaceLockId, turn, log);
+  return lockToken;
+}
+
 interface OwnerInvocationDependencies {
+  turnLine: TurnLine;
   fetchChatUploads: typeof fetchChatUploads;
   activeJobLockIdentity: typeof activeJobLockIdentity;
   isDuplicateMessage: typeof isDuplicateMessage;
@@ -6041,6 +6122,7 @@ interface OwnerInvocationDependencies {
 }
 
 const ownerInvocationDependencies: OwnerInvocationDependencies = {
+  turnLine,
   fetchChatUploads,
   activeJobLockIdentity,
   isDuplicateMessage,
@@ -6211,22 +6293,23 @@ async function invokeOwnerAgentWithDependencies(
       log,
       dependencies
     );
+    await dependencies.turnLine.waitInLine(
+      workspaceLockId,
+      { messageName: human.message.name, sentAt: human.message.createTime },
+      log
+    );
     throw new WorkspaceTurnDeferredError(
       human.message.name,
       'background-job-active'
     );
   }
 
-  const lockToken = await dependencies.tryAcquireSessionLock(
+  const lockToken = await acquireWorkspaceInTurn(
     workspaceLockId,
-    log
+    human.message,
+    log,
+    dependencies
   );
-  if (!lockToken) {
-    throw new WorkspaceTurnDeferredError(
-      human.message.name,
-      'workspace-contended'
-    );
-  }
   const turnId = crypto.randomUUID();
   let live: LiveProgress | undefined;
   const result = await invokeWithSessionLockLease(
