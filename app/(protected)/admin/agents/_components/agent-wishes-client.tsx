@@ -159,7 +159,7 @@ export function AgentWishesClient() {
 
   useEffect(() => {
     let cancelled = false
-    getAgentWishes()
+    getAgentWishes(filter === "all" ? undefined : filter)
       .then((result) => {
         if (cancelled) return
         if (result.isSuccess) setWishes(result.data)
@@ -171,7 +171,13 @@ export function AgentWishesClient() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [filter])
+
+  const changeFilter = (next: Filter) => {
+    setWishes(null)
+    setError(null)
+    setFilter(next)
+  }
 
   const save = useCallback(
     async (id: number, status: Status, adminNotes: string) => {
@@ -197,6 +203,7 @@ export function AgentWishesClient() {
     [toast]
   )
 
+  // A wish whose status was just changed leaves the list it no longer fits.
   const shown = (wishes ?? []).filter(
     (wish) => filter === "all" || wish.status === filter
   )
@@ -215,7 +222,7 @@ export function AgentWishesClient() {
           label="Show"
           value={filter}
           options={FILTERS}
-          onChange={setFilter}
+          onChange={changeFilter}
         />
       </CardHeader>
       <CardContent>
