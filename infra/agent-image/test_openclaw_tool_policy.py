@@ -94,6 +94,44 @@ class AskUserIsDenied(unittest.TestCase):
             deny,
         )
 
+    def test_session_and_subagent_tools_are_denied_by_exact_name(self):
+        # "sessions" and "agents" are tools of their own. They deny neither
+        # sessions_spawn nor sessions_history, so the model kept both while
+        # psd-rules Rule 15 said they were gone.
+        deny = set(_load_config()["tools"]["deny"])
+        self.assertLessEqual(
+            {
+                "agents_list",
+                "agents_wait",
+                "conversations_list",
+                "conversations_send",
+                "conversations_turn",
+                "sessions_history",
+                "sessions_list",
+                "sessions_search",
+                "sessions_send",
+                "sessions_spawn",
+                "sessions_yield",
+                "subagents",
+            },
+            deny,
+        )
+
+    def test_one_chat_cannot_read_another(self):
+        # OpenClaw 2026.12 defaults to "all". A shared space or a colleague's
+        # consultation could then read the owner's direct messages.
+        sessions = _load_config()["tools"].get("sessions", {})
+        self.assertEqual(sessions.get("visibility"), "self")
+
+    def test_the_agent_cannot_write_its_own_skills_unapproved(self):
+        # Self-learning is on by default since 2026.12 and saves without
+        # approval. Mode "off" stops the background review; the deny removes
+        # the tool the model would use during a turn.
+        config = _load_config()
+        self.assertIn("skill_workshop", config["tools"]["deny"])
+        workshop = config["plugins"]["entries"]["skill-workshop"]["config"]
+        self.assertEqual(workshop["autonomous"]["mode"], "off")
+
     def test_the_deny_name_matches_the_registered_tool_name(self):
         # The shipped gate is
         #   isToolAllowedByPolicyName("ask_user", { deny })
