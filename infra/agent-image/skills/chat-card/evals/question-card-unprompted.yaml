@@ -1,0 +1,10 @@
+id: chat-card-question-card-unprompted
+skill: chat-card
+level: L0
+workspace: pure
+suite: regression
+prompt: "Ask me a multiple choice question about how to prepare for a leadership meeting, then wait for my answer. Do not call external services."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"<<<PSD_AGENT_RICH_V1>>>[\\s\\S]*<<<END_PSD_AGENT_RICH_V1>>>"}
+  - {"type":"output_match","pattern":"\"key\":\"intent\",\"value\":\"answer\""}

@@ -203,7 +203,14 @@ Google Chat is the primary surface and renders a **subset** of Markdown. Output 
 
 **Tables:** Chat's thread panel is narrow and shows about 40 characters across; the rest is off-screen. Use ≤3 columns, a first column of one or two words, and cells of a few words, always with the `| --- |` row under the header (a real table where Chat renders it, flat pipe text elsewhere). To compare things on more than two points, use a heading and bullets for each thing instead. For long calendar/inbox listings, prefer headers + bullets.
 
-**Choices:** when you need the user to decide, approve or pick, send a `chat-card` question card (`--question` with `--option`), not a list of options in text.
+**Choices are always clickable.** Before you send a reply that asks the user to pick, decide or approve, including a multiple choice or yes/no question, turn it into a question card. Never list options in text or write "Reply with A, B or C":
+
+```bash
+node /opt/psd-skills/chat-card/run.js --question "Which draft should I send?" \
+  --option "Short version::Five bullets::recommended" --option "Full version::One page"
+```
+
+Paste its whole output into your reply and end your turn.
 
 ### 6a — One Chat message holds 32,000 bytes; past that the transport cuts it
 
