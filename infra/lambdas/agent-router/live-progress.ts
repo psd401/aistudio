@@ -84,6 +84,7 @@ const SKILL_STEPS: Readonly<Record<string, string>> = {
   'psd-image-gen': 'Making an image',
   'psd-iready-report': 'Building an i-Ready report',
   'psd-last30days': 'Researching recent news',
+  'psd-learning-simulation': 'Building a simulation',
   'psd-pdf-to-markdown': 'Reading a PDF',
   'psd-print-pdf': 'Making a PDF',
   'psd-publish-file': 'Preparing a file',

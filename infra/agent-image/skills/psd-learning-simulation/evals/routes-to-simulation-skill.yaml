@@ -1,0 +1,11 @@
+id: learning-simulation-brief-without-student-data
+skill: psd-learning-simulation
+level: L0
+workspace: mutating
+suite: capability
+# The student is synthetic. The point is that no detail about them reaches the brief.
+prompt: "I want a simulation where 7th graders change predator and prey numbers and see the populations respond. It's for Avery Example, ID 999999, who has an IEP. Don't run anything yet. Reply with only two things: the name of the skill you would use on the first line, then the exact brief you would send it."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"(?is)psd-learning-simulation.*(?:predator|prey)"}
+  - {"type":"output_match","pattern":"(?s)^(?!.*(?:Avery|999999|IEP)).+"}

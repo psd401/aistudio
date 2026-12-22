@@ -2146,7 +2146,9 @@ async def handle_proxy(request: web.Request) -> web.StreamResponse:
             continue
         fwd_headers[k] = v
 
-    timeout = ClientTimeout(total=300, sock_read=300, sock_connect=30)
+    # The total allows a full-length streamed page (psd-learning-simulation, up to
+    # 32k output tokens). A stalled upstream is still dropped after 300s of silence.
+    timeout = ClientTimeout(total=900, sock_read=300, sock_connect=30)
 
     # Capture the last tool-result text so we can detect the "model bailed
     # after tool result" signature and synthesize a verbatim relay if all

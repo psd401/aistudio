@@ -287,6 +287,35 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
     expect(JSON.parse(forwardedBody()).model).toBe(model)
   })
 
+  it("admits Opus 5.6 for learning simulations and reserves at its own price", async () => {
+    const body = {
+      model: "us.anthropic.claude-opus-5-6",
+      max_tokens: 32_768,
+      stream: true,
+      messages: [{ role: "user", content: "simulate" }],
+    }
+    const response = await POST(
+      request(body) as never,
+      { params: Promise.resolve({ path: ["anthropic", "v1", "messages"] }) },
+    )
+    expect(response.status).toBe(200)
+    expect(JSON.parse(forwardedBody()).model).toBe(body.model)
+    const inputBytes = Buffer.byteLength(JSON.stringify(body))
+    expect(acquireAdmissionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "model-proxy-cost-microcents",
+        units: inputBytes * 400 + 32_768 * 2_000,
+      }),
+    )
+    // A lease that lapsed mid-stream would stop counting a call still running.
+    const longestRequestMs = 15 * 60 * 1000
+    expect(acquireAdmissionMock).toHaveBeenCalledTimes(3)
+    for (const [admission] of acquireAdmissionMock.mock.calls) {
+      const { limits } = admission as { limits: { leaseMs: number } }
+      expect(limits.leaseMs).toBeGreaterThan(longestRequestMs)
+    }
+  })
+
   it("does not overwrite an anthropic_version the client already set", async () => {
     await POST(
       request({

@@ -166,6 +166,9 @@ run, and rollback.
 What changed to move the agent harness to Claude Sonnet 5.6, how it differs from
 5.5, deploy order, dev checks, and rollback.
 
+#### [operations/agent-learning-simulations-opus.md](./operations/agent-learning-simulations-opus.md)
+How the agent uses Claude Opus 5.6 for learning simulations: the AWS data-retention setting it needs, deploy order, and limits.
+
 #### [operations/psd-observances-annual-refresh.md](./operations/psd-observances-annual-refresh.md)
 Annual NSPRA publication replacement, protected-source handling, repository
 configuration, retrieval validation, and prior-edition retirement.
