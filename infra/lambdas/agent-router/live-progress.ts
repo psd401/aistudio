@@ -174,8 +174,8 @@ export class LiveProgress {
 
   private status = 'Getting ready…';
   private sentStatus = this.status;
-  // Chat was seen to offer Stop only once a message had a step in it, so there
-  // is one from the start.
+  // Chat was seen to offer Stop only after a message's first updates, so it gets
+  // a step at the start.
   private pendingSteps: string[] = ['Getting ready'];
   private lastStep: string | undefined;
   private stepCount = 0;
