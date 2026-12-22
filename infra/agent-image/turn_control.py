@@ -89,7 +89,8 @@ def progress_event(
     if (
         name == "write"
         and isinstance(args, str)
-        and _REQUEST_FILE_META.fullmatch(args[:_MAX_ARGS_SCANNED].strip())
+        and len(args) <= _MAX_ARGS_SCANNED
+        and _REQUEST_FILE_META.fullmatch(args.strip())
     ):
         return None
     event: Dict[str, Any] = {"type": "progress", "tool": name}

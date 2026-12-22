@@ -102,12 +102,13 @@ def restore_in_new_container() -> None:
         for path in (WORKSPACE / folder).iterdir()
         if path.is_file()
     }
+    skipped = {path for path in saved if workspace_sync._should_skip_relative(path)}
     imported = workspace_sync._imported_sign_in_files(saved)
     if not imported:
         raise RuntimeError("the first start saved no credential store")
     for relative in saved:
         path = WORKSPACE / relative
-        if relative in imported:
+        if relative in imported | skipped:
             path.unlink()
             continue
         metadata = path.stat()

@@ -140,6 +140,19 @@ describe("a clicked card", () => {
       `PATCH ${URL}?updateMask=cardsV2`,
     ])
   })
+
+  test("reads the card again when the click carries an empty card list", async () => {
+    const methods: string[] = []
+    const changed = await acknowledgeCardClick(
+      { messageName: NAME, cardsV2: [], action: params({ intent: "answer", answer: "Short" }) },
+      async input => {
+        methods.push(input.method)
+        return input.method === "GET" ? { cardsV2: questionCards } : {}
+      }
+    )
+    expect(changed).toBe(true)
+    expect(methods).toEqual(["GET", "PATCH"])
+  })
 })
 
 describe("showing a click", () => {
