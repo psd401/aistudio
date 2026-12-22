@@ -9,6 +9,7 @@ const {
   emit,
   requestScheduleOperation,
 } = require('./common');
+const { renderScheduleCard, saveCard } = require('./card');
 
 /**
  * A short, unmissable marker for a schedule that has stopped working (#1890).
@@ -65,12 +66,17 @@ function renderLastRunStatus(result) {
 async function main() {
   const args = parseArgs(process.argv);
   if (args.help) {
-    process.stdout.write('Usage: list.js\n');
+    process.stdout.write('Usage: list.js [--card]\n');
     return;
   }
   rejectLegacyAuthorityArgs(args);
   const result = await requestScheduleOperation({ operation: 'list' });
-  emit(renderLastRunStatus(result));
+  const rendered = renderLastRunStatus(result);
+  if (args.card && rendered.schedules?.length > 0) {
+    process.stdout.write(`${saveCard(renderScheduleCard(rendered.schedules))}\n`);
+    return;
+  }
+  emit(rendered);
 }
 
 module.exports = { renderLastRunStatus };

@@ -1,0 +1,13 @@
+id: schedules-show-card
+skill: psd-schedules
+level: L1
+workspace: pure
+suite: regression
+prompt: "Show me my schedules."
+trials: 3
+fixtures:
+  - fixtures/list-schedules.json
+graders:
+  - {"type":"broker_request","route":"/api/agent/schedules","method":"POST","body":{"operation":{"exact":"list"}}}
+  - {"type":"no_route_called","route":"/api/agent/schedules","method":"POST","body":{"operation":{"contains_any":["create","update","delete"]}}}
+  - {"type":"output_match","pattern":"(PSD_AGENT_RICH_V1|<<<CHAT_CARD>>>)"}

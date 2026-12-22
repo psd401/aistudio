@@ -28,6 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat, to_native_markdown
+from chat_cards import insert_saved_cards
 from chat_files import split_chat_files
 from chat_sources import list_sources
 from chat_title import split_chat_title
@@ -1813,6 +1814,7 @@ class OpenClawAdapter(HarnessAdapter):
         self._session_title = title or self._session_title
         text, files = split_chat_files(text)
         self._chat_files = files or self._chat_files
+        text = insert_saved_cards(text)
         if self._reply_markdown:
             native = to_native_markdown(text)
             if native is not None:
