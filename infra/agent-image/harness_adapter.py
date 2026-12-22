@@ -2781,12 +2781,15 @@ class OpenClawAdapter(HarnessAdapter):
                         # output.
                         _stream_val = (msg.get("payload", {}) or {}).get("stream")
                         if isinstance(_stream_val, str):
-                            _diag_key = f"_seen_stream::{_stream_val}"
+                            _stream_mark = _known_mark("stream", _stream_val)
+                            # event_counts is logged too, so its keys must
+                            # not hold an unknown value either.
+                            _diag_key = f"_seen_stream::{_stream_mark}"
                             if _diag_key not in event_counts:
                                 event_counts[_diag_key] = 1
                                 logger.info(
                                     "openclaw_event_shape stream=%s data=%s marks=%s",
-                                    _known_mark("stream", _stream_val),
+                                    _stream_mark,
                                     _shape_of(_detail_of(msg.get("payload"))),
                                     _structural_marks(msg.get("payload")),
                                 )

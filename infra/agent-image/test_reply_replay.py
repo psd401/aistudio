@@ -603,6 +603,29 @@ class ForeignRunsCannotAnswerThisTurn(unittest.TestCase):
         self.assertIn("openclaw_event_shape stream=assistant", output)
         self.assertNotIn("Sample private reply", output)
 
+    def test_an_unknown_stream_name_is_not_logged(self):
+        unknown = {
+            "type": "event",
+            "event": "agent",
+            "payload": {"runId": TURN_RUN_ID, "stream": "sexample", "data": {}},
+        }
+        own_error = {
+            "type": "event",
+            "event": "chat",
+            "payload": {
+                "state": "error",
+                "runId": TURN_RUN_ID,
+                "errorMessage": "LLM request failed.",
+            },
+        }
+        for frames in ([unknown, says("Done.")], [unknown, own_error]):
+            with self.subTest(last=frames[-1]["event"]):
+                with self.assertLogs(level="INFO") as logs:
+                    replay(frames)
+                output = "\n".join(logs.output)
+                self.assertIn("_seen_stream::other", output)
+                self.assertNotIn("sexample", output)
+
     def test_a_subagents_failure_does_not_abort_the_parent_turn(self):
         # A chat event with state:"error" aborts the turn. A subagent's failure
         # arrives on that channel under its own announce: run id, so one
