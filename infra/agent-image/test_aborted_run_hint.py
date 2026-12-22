@@ -386,8 +386,10 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
     """Runs the shipped patch script against a miniature /app/dist."""
 
     BUNDLE = TheRewriteRunsOnARealisticBundle.BUNDLE
+    # The part of the Bedrock plugin's 1-hour cache check that names Sonnet.
+    PLUGIN = "/^claude-(?:sonnet-(?:4-[56]|5(?:-5)?))(?:$|-v\\d)/"
 
-    def _patch(self, bundles, version="2026.12.17"):
+    def _patch(self, bundles, version="2026.12.17", plugin=PLUGIN):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
         dist = os.path.join(root, "dist")
@@ -397,8 +399,11 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
         for name, source in bundles.items():
             with open(os.path.join(dist, name), "w", encoding="utf-8") as fh:
                 fh.write(source)
+        options = os.path.join(root, "bedrock-options.js")
+        with open(options, "w", encoding="utf-8") as fh:
+            fh.write(plugin)
         completed = subprocess.run(
-            [_js_runtime(), PATCH_SCRIPT, dist],
+            [_js_runtime(), PATCH_SCRIPT, dist, options],
             capture_output=True,
             text=True,
             timeout=120,
@@ -407,6 +412,8 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
         for name in bundles:
             with open(os.path.join(dist, name), encoding="utf-8") as fh:
                 written[name] = fh.read()
+        with open(options, encoding="utf-8") as fh:
+            self.patched_plugin = fh.read()
         return completed, written
 
     def test_it_rewrites_only_the_reply_body_bundle(self):
@@ -420,6 +427,21 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
         self.assertIn("get-reply-a.mjs", completed.stdout)
         self.assertIn("cut off by the platform", written["get-reply-a.mjs"])
         self.assertEqual(written["ui-b.mjs"], other)
+
+    def test_sonnet_5_6_gets_the_one_hour_cache(self):
+        completed, _ = self._patch({"get-reply-a.mjs": self.BUNDLE})
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        pattern = re.compile(self.patched_plugin.strip("/"))
+        for model in ("4-6", "5", "5-5", "5-6"):
+            self.assertRegex(f"claude-sonnet-{model}", pattern)
+        self.assertNotRegex("claude-sonnet-5-7", pattern)
+
+    def test_a_plugin_that_changed_fails_the_build(self):
+        completed, _ = self._patch(
+            {"get-reply-a.mjs": self.BUNDLE}, plugin="something else"
+        )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn("Sonnet 5.6 one-hour prompt cache", completed.stderr)
 
     def test_it_fails_closed(self):
         cases = {

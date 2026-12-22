@@ -587,7 +587,8 @@ ENV TZ=America/Los_Angeles
 # OpenClaw is explicitly dropped to node by harness_adapter.py. The wrapper
 # and local relay remain root so model-launched processes cannot read request
 # signing authority under /run/psd-agent-authority.
-RUN node /app/openclaw_runtime_patch.mjs /app/dist && \
+RUN node /app/openclaw_runtime_patch.mjs /app/dist \
+      /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
     rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs \
        /app/openclaw_patch_text.mjs && \
     chown -R node:node /home/node/.openclaw && \

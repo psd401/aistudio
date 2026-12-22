@@ -26,10 +26,11 @@ const UPSTREAM = "https://bedrock-runtime.us-east-1.amazonaws.com/anthropic/v1/m
 // on EVERY call. The proxy forwards the body verbatim, so it has to supply the
 // field itself.
 const BEDROCK_ANTHROPIC_VERSION = "bedrock-2023-05-31"
-// Sonnet 5.5 is the summarize model in the current agent image; Sonnet 5 stays
-// allowed until every environment runs that image (prod still sends 5). Both
-// carry the same per-token price, so the SONNET_* cost constants cover both.
+// Sonnet 5.6 is the summarize model in the current agent image. The older ones
+// stay allowed until no environment runs an image that sends them. All three
+// carry the same per-token price, so the SONNET_* cost constants cover them.
 const ALLOWED_MODELS = new Set([
+  "us.anthropic.claude-sonnet-5-6",
   "us.anthropic.claude-sonnet-5-5",
   "us.anthropic.claude-sonnet-5",
 ])
