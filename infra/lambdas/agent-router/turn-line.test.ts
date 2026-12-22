@@ -10,8 +10,11 @@ import {
   type WaitingTurn,
 } from "./turn-line"
 
-const { invokeOwnerAgentWithDependencies, workspaceRetryDelaySeconds } =
-  agentRouterTestHelpers
+const {
+  acquireWorkspaceInTurn,
+  invokeOwnerAgentWithDependencies,
+  workspaceRetryDelaySeconds,
+} = agentRouterTestHelpers
 const LOG = createLogger({ requestId: "turn-line-test" })
 const LOCK_ID = "agent-workspace-test"
 
@@ -149,6 +152,41 @@ describe("turn line", () => {
     ).toBe(false)
     await waitInLine(LOCK_ID, turn("b", 2), table.options())
     await leaveLine(LOCK_ID, turn("b", 2), table.options())
+  })
+})
+
+describe("taking the workspace", () => {
+  test("gives the lock back when an older turn joins meanwhile", async () => {
+    const table = new FakeTable()
+    const [older, newer] = [turn("a", 1), turn("b", 2)]
+    const released: string[] = []
+    const acquire = acquireWorkspaceInTurn(
+      LOCK_ID,
+      { name: newer.messageName, createTime: newer.sentAt },
+      LOG,
+      {
+        turnLine: {
+          olderTurnIsWaiting: (id, each) =>
+            olderTurnIsWaiting(id, each, table.options()),
+          waitInLine: (id, each) => waitInLine(id, each, table.options()),
+          leaveLine: (id, each) => leaveLine(id, each, table.options()),
+        },
+        tryAcquireSessionLock: async () => {
+          await waitInLine(LOCK_ID, older, table.options())
+          return "newer-lock"
+        },
+        releaseSessionLock: async (_id, token) => {
+          released.push(token)
+        },
+      }
+    )
+    await expect(acquire).rejects.toThrow("another turn")
+    expect(released).toEqual(["newer-lock"])
+    // It kept its own place, so a still newer turn waits behind both.
+    await leaveLine(LOCK_ID, older, table.options())
+    expect(
+      await olderTurnIsWaiting(LOCK_ID, turn("c", 3), table.options())
+    ).toBe(true)
   })
 })
 

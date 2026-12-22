@@ -5759,7 +5759,7 @@ async function invokeCrossUserAgent(
     workspaceLockId,
     human.message,
     log,
-    { turnLine, tryAcquireSessionLock }
+    { turnLine, tryAcquireSessionLock, releaseSessionLock }
   );
   const result = await invokeWithSessionLockLease(
     {
@@ -6080,6 +6080,7 @@ async function acquireWorkspaceInTurn(
   dependencies: {
     turnLine: TurnLine;
     tryAcquireSessionLock: typeof tryAcquireSessionLock;
+    releaseSessionLock: typeof releaseSessionLock;
   }
 ): Promise<string> {
   const { turnLine: line } = dependencies;
@@ -6087,23 +6088,25 @@ async function acquireWorkspaceInTurn(
     messageName: message.name,
     sentAt: message.createTime,
   };
-  const olderWaiting = await line.olderTurnIsWaiting(
-    workspaceLockId,
-    turn,
-    log
-  );
-  const lockToken = olderWaiting
-    ? null
-    : await dependencies.tryAcquireSessionLock(workspaceLockId, log);
-  if (!lockToken) {
-    if (olderWaiting) {
-      log.info('Turn deferred behind an older waiting turn');
+  const isBehindOlderTurn = () =>
+    line.olderTurnIsWaiting(workspaceLockId, turn, log);
+
+  if (!(await isBehindOlderTurn())) {
+    const lockToken = await dependencies.tryAcquireSessionLock(
+      workspaceLockId,
+      log
+    );
+    // An older turn can take its place between the first look and the lock.
+    if (lockToken && !(await isBehindOlderTurn())) {
+      await line.leaveLine(workspaceLockId, turn, log);
+      return lockToken;
     }
-    await line.waitInLine(workspaceLockId, turn, log);
-    throw new WorkspaceTurnDeferredError(message.name, 'workspace-contended');
+    if (lockToken) {
+      await dependencies.releaseSessionLock(workspaceLockId, lockToken, log);
+    }
   }
-  await line.leaveLine(workspaceLockId, turn, log);
-  return lockToken;
+  await line.waitInLine(workspaceLockId, turn, log);
+  throw new WorkspaceTurnDeferredError(message.name, 'workspace-contended');
 }
 
 interface OwnerInvocationDependencies {
@@ -6745,6 +6748,7 @@ export const agentRouterTestHelpers = {
   ownerWorkspaceLockId,
   asideSessionId,
   invokeOwnerAgentWithDependencies,
+  acquireWorkspaceInTurn,
   consumeAgentCoreStream,
   finishLiveReply,
   saveStopRequest,
