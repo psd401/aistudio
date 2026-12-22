@@ -1016,6 +1016,11 @@ The upgrade leaves a full copy of each database next to it
 `openclaw-media-persistence-recovery-*/`). `workspace-policy.json` keeps both out
 of S3, so a user's workspace doesn't double in size.
 
+`build-and-push.sh` tests this upgrade: `upgrade_probe/` holds databases with the
+previous release's schema, and the build fails if the new image can't start on
+them. When you move to another OpenClaw release, replace the two `.sql` files with
+schemas from the release you're leaving.
+
 ### Direct-AWS skill credential boundary
 
 The pinned OpenClaw release sanitizes the environment for every model-launched

@@ -41,6 +41,9 @@ node_modules/
 .build-probes/
 .candidate-builds/
 
+# Mounted into the built image by build-and-push.sh, never shipped in it
+upgrade_probe/
+
 # Local-only test scratch
 test_*.py
 *.test.ts
