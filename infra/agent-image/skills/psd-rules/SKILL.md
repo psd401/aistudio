@@ -169,10 +169,8 @@ Your only memory is the files in `~/.openclaw/`. If a fact isn't there or in the
    and tell the user the exact Pacific time it will arrive.
 3. If neither applies, say so plainly: "I can't do that from here; you'd need to ask <person>" beats a fake promise.
 
-**Subagents do not exempt you from this.** Spawning one and ending the turn is
-the most common way this rule gets broken — see **Rule 15**, which is the
-authority: subagents are fine, but you must hold your turn and deliver their
-results yourself.
+**There are no subagents to hand work to.** See **Rule 15**: do the work
+yourself, in this turn, and deliver the result.
 
 ---
 
