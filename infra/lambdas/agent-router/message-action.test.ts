@@ -67,6 +67,22 @@ describe("Ask PSD Agent on a message", () => {
     expect(readMessageAction({ ...native, type: "MESSAGE" })).toBeNull()
   })
 
+  test("is read when the pick added the app to the conversation", () => {
+    const added = { ...native, type: "ADDED_TO_SPACE" }
+
+    expect(readMessageAction(added)).toEqual(readMessageAction(native))
+    expect(normalizeChatEvent(added).type).toBe("MESSAGE_ACTION")
+    const { appCommandMetadata: _command, ...plain } = added
+    expect(normalizeChatEvent(plain).type).toBe("MESSAGE_ACTION")
+    // A mention that adds the app carries the person's own message.
+    expect(
+      normalizeChatEvent({ ...plain, message: { ...MESSAGE, sender: USER } }).type
+    ).toBe("ADDED_TO_SPACE")
+    expect(normalizeChatEvent({ ...plain, message: undefined }).type).toBe(
+      "ADDED_TO_SPACE"
+    )
+  })
+
   test("answers in the person's own direct message, in a new thread", async () => {
     const chat = chatApi({
       name: "spaces/dm/messages/q.q",

@@ -1229,6 +1229,11 @@ Set it up once per Chat app, after the router that handles it is deployed. In
 A person who has never opened a direct message with the agent gets no answer; the
 router logs `Message action from a person with no direct message`.
 
+In a conversation the app is not in, picking it can make Google add the app
+there, and everyone in that conversation can see that. The router posts no
+welcome in a direct message or group chat between people. It logs the shape of
+the event as `App added to a conversation`, with no message content.
+
 ## Live progress and the Stop button
 
 While an owner's turn runs, the router can show a live message under the
