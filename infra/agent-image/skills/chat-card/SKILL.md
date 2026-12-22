@@ -1,7 +1,7 @@
 ---
 name: chat-card
-summary: Send a rich Google Chat card (header, sections, buttons) instead of plain text.
-description: Builds a Google Chat cardsV2 payload wrapped in the PSD_AGENT_RICH_V1 envelope. The Router Lambda detects the envelope and renders the card inline in Chat. Use this for structured replies — morning brief sections, key/value summaries, confirmations with buttons. The skill produces only stdout JSON; it does not call the Chat API directly.
+summary: Send a rich Google Chat card (header, sections, buttons), or ask the user to choose between options.
+description: Builds a Google Chat cardsV2 payload wrapped in the PSD_AGENT_RICH_V1 envelope. The Router Lambda detects the envelope and renders the card inline in Chat. Use this for structured replies — morning brief sections, key/value summaries, confirmations with buttons — and for asking the user to choose between options (--question), with an explanation and a button for each. The skill produces only stdout JSON; it does not call the Chat API directly.
 allowed-tools: Bash(node:*)
 ---
 
@@ -16,12 +16,40 @@ Emit a rich Google Chat card. The skill prints a `<<<PSD_AGENT_RICH_V1>>>` envel
 - Replies that benefit from buttons (e.g. "View in FreshService", "Mark resolved", "Try again").
 - Whenever you would otherwise type a bulleted list of labels and values.
 
+- Whenever you need the user to decide between options. Use `--question` below.
+
 **Do NOT use** for:
 - A single short sentence reply.
 - Verbatim relay of someone else's text where the formatting matters and adding a card would distort the message.
 - Anything sensitive enough that you'd want plain text (cards can be screenshot just like text — but skip when in doubt).
 
-## Two interfaces — pick whichever fits
+## Asking the user to choose
+
+```bash
+node /opt/psd-skills/chat-card/run.js \
+  --question "Which note-taking tool should we pilot?" \
+  --paragraph "All three record Zoom and Google Meet." \
+  --option "Fathom (recommended)::Free for one person. Easiest to try this week." \
+  --option "Otter::Paid plan needed for more than 300 minutes a month." \
+  --option "Fireflies::Best search across old meetings, but needs admin setup."
+```
+
+- Give 2 to 10 options. After `::`, say what choosing it means: the result, the cost or the catch. The user should be able to decide from the card alone.
+- Put the option you recommend first and add "(recommended)" to its label.
+- `--paragraph` and `--kv` add background under the question. `--title` replaces the default heading.
+- `--multi` lets the user tick several options.
+- The card always has a box for a different answer, so don't add an "Other" option.
+- Ask one question per card, then end your turn. Don't use `--button` here.
+
+The answer arrives as your next message:
+- A listed option: `[button] intent=answer choice=Otter`
+- A typed answer: `[button] intent=answer`, then `[input] other="…"`
+- Ticked options: `[button] intent=answer`, then `[input] choices=[…]`, or a plain string for one
+- If `[button] intent=answer` comes with no input, nothing was picked. Ask again in plain words.
+
+Act on the answer and say what you did. The card already shows what they chose.
+
+## Two interfaces for other cards — pick whichever fits
 
 ### High-level (preferred)
 

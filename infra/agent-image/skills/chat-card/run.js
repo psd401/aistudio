@@ -7,10 +7,12 @@
  * final reply and lift the structured payload into the Chat messages.create
  * request — so this skill never touches the Chat API itself.
  *
- * The interface is intentionally two-layered:
+ * The interface is intentionally layered:
  *   - High-level flags (--title, --paragraph, --kv, --button, ...) build
  *     widgets in declaration order. Covers ~90% of card layouts agents
  *     will reach for.
+ *   - --question lays out a decision for the user: the options with an
+ *     explanation and a button each, and a box for a different answer.
  *   - --card-json is the escape hatch for widget types the high-level
  *     interface doesn't expose (selectionInput, columns, etc).
  *
@@ -41,6 +43,9 @@ function parseArgs(argv) {
     '--divider',
     '--image',
     '--button',
+    '--question',
+    '--option',
+    '--multi',
     '--card-json',
     '--text-fallback',
     '--card-id',
@@ -57,7 +62,7 @@ function parseArgs(argv) {
       throw new Error(`unknown flag: ${tok}`);
     }
     // Flags with no value.
-    if (tok === '--divider' || tok === '--help' || tok === '-h') {
+    if (tok === '--divider' || tok === '--multi' || tok === '--help' || tok === '-h') {
       args[tok] = true;
       args._order.push({ flag: tok, value: true });
       continue;
@@ -118,6 +123,88 @@ function parseButtonSpec(spec) {
         parameters,
       },
     },
+  };
+}
+
+const MAX_OPTIONS = 10;
+
+function escapeText(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Parse an `--option` spec: "Label[::What it means]" */
+function parseOptionSpec(spec) {
+  const [rawLabel, ...rest] = spec.split('::');
+  const label = rawLabel.replace(/\s+/g, ' ').trim();
+  if (!label) {
+    throw new Error(`invalid --option "${spec}" — expected "Label::What it means"`);
+  }
+  return { label, detail: rest.join('::').trim() };
+}
+
+/** A button that answers the question. `choice` is left out when the answer is typed or ticked. */
+function answerButton(text, choice) {
+  const parameters = [{ key: 'intent', value: 'answer' }];
+  if (choice) parameters.push({ key: 'choice', value: choice });
+  return { text, onClick: { action: { function: 'psd-agent', parameters } } };
+}
+
+/**
+ * A decision for the user. One row per option with its explanation underneath
+ * and its own button, or checkboxes when several can apply, then a box for an
+ * answer that is not listed.
+ */
+function buildQuestionCard(args) {
+  const question = args['--question'];
+  if (Array.isArray(question)) {
+    throw new TypeError('ask one --question per card');
+  }
+  if (args['--button'] || args['--card-json']) {
+    throw new Error('--question makes its own buttons; use --option instead of --button or --card-json');
+  }
+  const options = args._order
+    .filter(({ flag }) => flag === '--option')
+    .map(({ value }) => parseOptionSpec(value));
+  if (options.length < 2 || options.length > MAX_OPTIONS) {
+    throw new Error(`--question needs 2 to ${MAX_OPTIONS} --option flags`);
+  }
+  if (new Set(options.map(({ label }) => label)).size !== options.length) {
+    throw new Error('each --option needs a different label');
+  }
+
+  const multi = args['--multi'] === true;
+  const { sections } = buildHighLevelCard(args);
+  const intro = [
+    { textParagraph: { text: `<b>${escapeText(question)}</b>` } },
+    ...(sections ? sections[0].widgets : []),
+  ];
+  const rows = options
+    .filter(({ detail }) => !multi || detail)
+    .map(({ label, detail }) => ({
+      decoratedText: {
+        text: `<b>${escapeText(label)}</b>`,
+        wrapText: true,
+        ...(detail ? { bottomLabel: escapeText(detail) } : {}),
+        ...(multi ? {} : { button: answerButton('Choose', label) }),
+      },
+    }));
+  if (multi) {
+    rows.push({
+      selectionInput: {
+        name: 'choices',
+        label: 'Pick any that apply',
+        type: 'CHECK_BOX',
+        items: options.map(({ label }) => ({ text: label, value: label, selected: false })),
+      },
+    });
+  }
+  const other = [
+    { textInput: { name: 'other', label: multi ? 'Anything else' : 'Or type a different answer' } },
+    { buttonList: { buttons: [answerButton('Send')] } },
+  ];
+  return {
+    header: { title: args['--title'] || 'Question for you' },
+    sections: [{ widgets: intro }, { widgets: rows }, { widgets: other }],
   };
 }
 
@@ -184,6 +271,51 @@ function buildHighLevelCard(args) {
   return card;
 }
 
+function parseCardJson(json) {
+  let card;
+  try {
+    card = JSON.parse(json);
+  } catch (err) {
+    throw new Error(`--card-json is not valid JSON: ${err.message}`);
+  }
+  if (typeof card !== 'object' || card === null || Array.isArray(card)) {
+    throw new TypeError(
+      '--card-json must be a JSON object (the "card" field of a cardsV2 entry)',
+    );
+  }
+  return card;
+}
+
+function buildCard(args) {
+  if (args['--question']) return buildQuestionCard(args);
+  if (args['--option'] || args['--multi']) {
+    throw new Error('--option and --multi need a --question');
+  }
+  if (args['--card-json']) return parseCardJson(args['--card-json']);
+  const card = buildHighLevelCard(args);
+  if (Object.keys(card).length === 0) {
+    throw new Error(
+      'nothing to render — pass at least --title, --paragraph, --kv, --image, or --card-json',
+    );
+  }
+  return card;
+}
+
+/** The router settles a card whose id starts with `ask-` once it is answered. */
+function cardIdFor(args) {
+  if (args['--question']) return `ask-${randomUUID()}`;
+  return args['--card-id'] || `c-${randomUUID()}`;
+}
+
+/**
+ * What Chat uses for notification previews and text-only renderings. Always
+ * set, so the Router never falls back to its generic "Rich response"
+ * placeholder.
+ */
+function textFallbackFor(args, card) {
+  return args['--text-fallback'] || args['--question'] || card.header?.title || 'Card';
+}
+
 function main() {
   let args;
   try {
@@ -197,54 +329,31 @@ function main() {
     process.stdout.write(
       'Usage: chat-card --title T [--paragraph P]... [--kv K::V]... ' +
         '[--divider] [--image URL]... [--button "label::intent[::k=v;k=v]"]... ' +
-        '[--text-fallback F] [--card-json JSON]\n',
+        '[--text-fallback F] [--card-json JSON]\n' +
+        '       chat-card --question Q --option "Label::What it means"... [--multi] ' +
+        '[--title T] [--paragraph P]...\n',
     );
     process.exit(0);
   }
 
   let card;
-  if (args['--card-json']) {
-    try {
-      card = JSON.parse(args['--card-json']);
-    } catch (err) {
-      process.stderr.write(`chat-card: --card-json is not valid JSON: ${err.message}\n`);
-      process.exit(2);
-    }
-    if (typeof card !== 'object' || card === null || Array.isArray(card)) {
-      process.stderr.write(
-        'chat-card: --card-json must be a JSON object (the "card" field of a cardsV2 entry)\n',
-      );
-      process.exit(2);
-    }
-  } else {
-    try {
-      card = buildHighLevelCard(args);
-    } catch (err) {
-      process.stderr.write(`chat-card: ${err.message}\n`);
-      process.exit(2);
-    }
-    if (Object.keys(card).length === 0) {
-      process.stderr.write(
-        'chat-card: nothing to render — pass at least --title, --paragraph, --kv, --image, or --card-json\n',
-      );
-      process.exit(2);
-    }
+  try {
+    card = buildCard(args);
+  } catch (err) {
+    process.stderr.write(`chat-card: ${err.message}\n`);
+    process.exit(2);
   }
 
-  const cardId = args['--card-id'] || `c-${randomUUID()}`;
   const envelope = {
-    cardsV2: [{ cardId, card }],
+    cardsV2: [{ cardId: cardIdFor(args), card }],
   };
-  // textFallback is what Chat uses for notification previews and
-  // text-only renderings. Always populate it so the Router never falls
-  // back to its generic "Rich response" placeholder. Prefer the agent's
-  // explicit fallback, then the card title, then a generic last resort.
-  envelope.textFallback =
-    args['--text-fallback'] || (card.header && card.header.title) || 'Card';
+  envelope.textFallback = textFallbackFor(args, card);
 
   process.stdout.write(
     `${RICH_ENVELOPE_OPEN}\n${JSON.stringify(envelope)}\n${RICH_ENVELOPE_CLOSE}\n`,
   );
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { parseArgs, buildQuestionCard };

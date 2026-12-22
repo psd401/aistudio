@@ -366,6 +366,7 @@ jobs:
           # needs --to public AND --public-confirmed. Shared by psd-publish-file,
           # psd-image-gen and psd-hyperframes.
           infra/agent-image/skills/_shared/delivery-choice.test.js
+          infra/agent-image/skills/chat-card/run.test.js
           infra/agent-image/skills/chat-chart/run.test.js
           infra/agent-image/skills/psd-aistudio/common.test.js
           infra/agent-image/skills/psd-aistudio/run.test.js

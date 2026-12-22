@@ -1088,6 +1088,9 @@ Router and Cron Lambdas detect it and lift the payload into the
 - `infra/agent-image/skills/chat-card` — high-level flags (`--title`,
   `--paragraph`, `--kv`, `--button`, `--image`, `--divider`) plus a
   `--card-json` escape hatch for widget types not exposed by flags.
+  `--question` with `--option "Label::What it means"` asks the user to choose:
+  a row and button per option, or checkboxes with `--multi`, and a box for a
+  different answer.
 - `infra/agent-image/skills/chat-chart` — chart renderer. `--engine auto`
   (the default) rasterises the PNG on-host in pure Node
   (`render_local.js`) and uploads it through the workspace broker, so
@@ -1116,6 +1119,12 @@ normalises it into a synthesised user MESSAGE of the form
 normal agent pipeline — same auth, same allowlist, same thread session
 continuity. The agent decides what to do based on the intent name; we
 don't dispatch on `intent` Lambda-side.
+
+Before the turn starts, the router updates the card to show the press ("You
+chose Approve"). See `card-ack.ts`. Buttons stay usable, because a card can hold
+several separate actions. The exception is a question in the owner's own DM
+(card ID `ask-…`), which loses its buttons once answered. If the card can't be
+updated, the router posts "Got it: Approve. Working on it…" instead.
 
 If the card has input widgets, each filled one follows on its own line as
 `[input] <widget name>=<JSON value>`. Several selections become a JSON list,

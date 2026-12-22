@@ -80,6 +80,7 @@ import {
 import { Agent as UndiciAgent, fetch as undiciFetch } from 'undici';
 import { classifyTopic, isPrivateMessage, isoWeek, type Topic } from './topic-classifier';
 import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
+import { acknowledgeCards, describeChoice } from './card-ack';
 import {
   cardClickMessageName,
   cardClickMessageText,
@@ -340,6 +341,8 @@ interface GoogleChatEvent {
      * (`type: 'RICH_LINK'`). Their driveFileId is surfaced to the agent.
      */
     annotations?: ChatAnnotation[];
+    /** The cards on the message. Set on a click, for the card's own message. */
+    cardsV2?: unknown[];
     createTime: string;
   };
   /**
@@ -6686,6 +6689,70 @@ async function processScheduledRunSettlement(
   }
 }
 
+interface CardClickAckDependencies {
+  request: typeof requestChatApi;
+  sendResponse: typeof sendGoogleChatResponse;
+}
+
+/**
+ * Show straight away that a button press arrived, on the card if possible and
+ * otherwise as a short message. Never allowed to stop the turn itself.
+ */
+async function acknowledgeCardClick(
+  click: GoogleChatEvent,
+  human: HumanMessage,
+  log: ReturnType<typeof createLogger>,
+  dependencies: CardClickAckDependencies = {
+    request: requestChatApi,
+    sendResponse: sendGoogleChatResponse,
+  }
+): Promise<void> {
+  const cardMessageName = click.message?.name;
+  if (click.type !== 'CARD_CLICKED') return;
+  let cards = click.message?.cardsV2;
+  let choice = describeChoice(cards, click.action ?? {}, click.formInputs);
+  try {
+    if (!isRealChatMessageName(cardMessageName)) {
+      throw new Error('the click names no message');
+    }
+    const url = `https://chat.googleapis.com/v1/${cardMessageName}`;
+    if (!cards?.length) {
+      const message = await dependencies.request({ method: 'GET', url });
+      cards = message.cardsV2 as unknown[] | undefined;
+      choice = describeChoice(cards, click.action ?? {}, click.formInputs);
+    }
+    const who = human.isSharedSpace ? human.senderDisplayName : 'You';
+    const cardsV2 = acknowledgeCards(
+      cards,
+      `${who} chose ${choice}`,
+      isOwnerDm(human)
+    );
+    if (!cardsV2) throw new Error('the message has no cards');
+    await dependencies.request({
+      method: 'PATCH',
+      url: `${url}?updateMask=cardsV2`,
+      body: { cardsV2 },
+    });
+  } catch (error) {
+    log.warn('Could not show the button press on its card', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+    try {
+      await dependencies.sendResponse(
+        human.spaceName,
+        human.threadName,
+        `Got it: ${choice}. Working on it…`,
+        log,
+        humanChatDeliveryContext(human)
+      );
+    } catch (sendError) {
+      log.warn('Could not acknowledge the button press', {
+        error: sanitizeDiagnostic(errorMessage(sendError)),
+      });
+    }
+  }
+}
+
 async function processRecord(
   record: SQSRecord,
   log: ReturnType<typeof createLogger>
@@ -6714,6 +6781,7 @@ async function processRecord(
   if (await handleBotMessage(incoming, log)) return;
   const human = createHumanMessage(incoming);
   if (!(await admitHumanMessage(human, log))) return;
+  await acknowledgeCardClick(parsedEvent, human, log);
   const prepared = await prepareHumanTurn(human, log);
   const route = await handleCrossUserInvocation(
     human,
@@ -6732,6 +6800,7 @@ async function processRecord(
 }
 
 export const agentRouterTestHelpers = {
+  acknowledgeCardClick,
   isOwnerDm,
   agentCoreHttpFailure,
   dmSpaceForUserRecord,

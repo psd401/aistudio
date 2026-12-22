@@ -32,7 +32,7 @@ const MAX_RATE_LIMIT_RETRIES = 3;
 const MAX_STOP_ATTEMPTS = 3;
 
 export interface StreamRequest {
-  method: 'POST' | 'PATCH' | 'DELETE';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   url: string;
   body?: Record<string, unknown>;
 }
