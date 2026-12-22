@@ -161,6 +161,17 @@ import {
   resolveThreadConversationSessionId,
 } from './thread-session-map';
 import {
+  closeWorkspaceToJoins,
+  conversationKey,
+  isSharedLockToken,
+  joinWorkspace,
+  leaveWorkspace,
+  renewWorkspace,
+  runningConversations,
+  type SharedWorkspaceOptions,
+  type SharingChat,
+} from './shared-workspace';
+import {
   leaveLine,
   olderTurnIsWaiting,
   type TurnLineOptions,
@@ -864,6 +875,18 @@ async function tryAcquireSessionLock(
   }
 }
 
+/** For the chats that share a workspace (see shared-workspace.ts). */
+function sharedWorkspaceOptions(
+  log: ReturnType<typeof createLogger>
+): SharedWorkspaceOptions {
+  return {
+    tableName: process.env.SESSION_LOCKS_TABLE,
+    client: dynamoClient,
+    log,
+    leaseSeconds: SESSION_LOCK_TTL_SECONDS,
+  };
+}
+
 /**
  * Release the per-session lock. Uses a conditional delete on `lockToken` so
  * only the current owner can release — prevents a stale holder from deleting
@@ -879,6 +902,10 @@ async function releaseSessionLock(
 ): Promise<void> {
   const tableName = process.env.SESSION_LOCKS_TABLE;
   if (!tableName || lockToken === LOCK_PASS_THROUGH) return;
+  if (isSharedLockToken(lockToken)) {
+    await leaveWorkspace(sessionId, lockToken, sharedWorkspaceOptions(log));
+    return;
+  }
   try {
     await dynamoClient.send(
       new DeleteCommand({
@@ -920,6 +947,9 @@ async function renewSessionLock(
 ): Promise<boolean> {
   const tableName = process.env.SESSION_LOCKS_TABLE;
   if (!tableName || lockToken === LOCK_PASS_THROUGH) return true;
+  if (isSharedLockToken(lockToken)) {
+    return renewWorkspace(sessionId, lockToken, sharedWorkspaceOptions(log));
+  }
   try {
     await dynamoClient.send(
       new UpdateCommand({
@@ -2140,6 +2170,8 @@ interface AgentInvocationContext {
   sources?: boolean;
   /** Let the agent attach files to its reply. */
   chatFiles?: boolean;
+  /** Lets the turn run beside the same person's other chats. */
+  shared?: boolean;
   /** Ask the agent to title the chat this turn starts. */
   sessionTitle?: boolean;
   /** Receives the runtime's start, progress and heartbeat events. */
@@ -2410,6 +2442,7 @@ function addOptionalAgentContext(
   if (context.markdown) payload.markdown = true;
   if (context.sources) payload.sources = true;
   if (context.chatFiles) payload.chat_files = true;
+  if (context.shared) payload.shared = true;
   if (context.sessionTitle) payload.session_title = true;
 }
 
@@ -3367,17 +3400,48 @@ interface JobPromotionDependencies {
   sendResponse: typeof sendGoogleChatResponse;
 }
 
+/**
+ * How long a job waits for the person's other chats to finish. The turn it
+ * replaces has used up to 550 of the router's 900 seconds by then.
+ */
+const JOB_WAIT_FOR_CHATS_MS = 120_000;
+const JOB_WAIT_POLL_MS = 5_000;
+
+/**
+ * Take the workspace for a background job. Other chats may still be running:
+ * then let no more join, and wait for them.
+ */
+async function acquireWorkspaceForJob(
+  acquire: () => Promise<string | null>,
+  closeToJoins: () => Promise<boolean>,
+  wait: (ms: number) => Promise<unknown> = ms =>
+    new Promise(resolve => setTimeout(resolve, ms))
+): Promise<string | null> {
+  for (let waited = 0; ; waited += JOB_WAIT_POLL_MS) {
+    const lockToken = await acquire();
+    if (lockToken !== null || waited >= JOB_WAIT_FOR_CHATS_MS) return lockToken;
+    // Each time, because a new group of chats can take a workspace that came
+    // free between two tries.
+    if (!(await closeToJoins())) return acquire();
+    await wait(JOB_WAIT_POLL_MS);
+  }
+}
+
 const jobPromotionDependencies: JobPromotionDependencies = {
   getConfig: getJobPromotionConfig,
   getRuntimeId: () =>
     process.env.AGENTCORE_RUNTIME_ID || cachedRuntimeId || '',
   acquireLock: (workspaceLockId, requestedLockToken, log) =>
-    tryAcquireSessionLock(
-      workspaceLockId,
-      log,
-      'job',
-      undefined,
-      requestedLockToken
+    acquireWorkspaceForJob(
+      () =>
+        tryAcquireSessionLock(
+          workspaceLockId,
+          log,
+          'job',
+          undefined,
+          requestedLockToken
+        ),
+      () => closeWorkspaceToJoins(workspaceLockId, sharedWorkspaceOptions(log))
     ),
   releaseLock: releaseSessionLock,
   runJob: runPromotedJob,
@@ -6590,11 +6654,34 @@ interface OwnerAgentTurn {
   live?: LiveProgress;
 }
 
+/** Off unless the stack turns it on. Needs an agent image that supports it. */
+const CHATS_SIDE_BY_SIDE = process.env.CHATS_SIDE_BY_SIDE === 'true';
+
+interface SharedWorkspace {
+  running: (
+    workspaceLockId: string,
+    log: ReturnType<typeof createLogger>
+  ) => Promise<ReadonlySet<string>>;
+  join: (
+    workspaceLockId: string,
+    chat: SharingChat,
+    log: ReturnType<typeof createLogger>
+  ) => Promise<string | null>;
+}
+
+const sharedWorkspace: SharedWorkspace = {
+  running: (lockId, log) =>
+    runningConversations(lockId, sharedWorkspaceOptions(log)),
+  join: (lockId, chat, log) =>
+    joinWorkspace(lockId, chat, sharedWorkspaceOptions(log)),
+};
+
 interface TurnLine {
   olderTurnIsWaiting: (
     workspaceLockId: string,
     turn: WaitingTurn,
-    log: ReturnType<typeof createLogger>
+    log: ReturnType<typeof createLogger>,
+    running?: ReadonlySet<string>
   ) => Promise<boolean>;
   waitInLine: (
     workspaceLockId: string,
@@ -6619,8 +6706,8 @@ function turnLineOptions(
 }
 
 const turnLine: TurnLine = {
-  olderTurnIsWaiting: (lockId, turn, log) =>
-    olderTurnIsWaiting(lockId, turn, turnLineOptions(log)),
+  olderTurnIsWaiting: (lockId, turn, log, running) =>
+    olderTurnIsWaiting(lockId, turn, turnLineOptions(log), running),
   waitInLine: (lockId, turn, log) =>
     waitInLine(lockId, turn, turnLineOptions(log)),
   leaveLine: (lockId, turn, log) =>
@@ -6639,21 +6726,30 @@ async function acquireWorkspaceInTurn(
     turnLine: TurnLine;
     tryAcquireSessionLock: typeof tryAcquireSessionLock;
     releaseSessionLock: typeof releaseSessionLock;
-  }
+    sharedWorkspace?: SharedWorkspace;
+  },
+  /** Set for a turn that may run beside the same person's other chats. */
+  chat?: SharingChat
 ): Promise<string> {
   const { turnLine: line } = dependencies;
+  const shared = chat && dependencies.sharedWorkspace;
   const turn: WaitingTurn = {
     messageName: message.name,
     sentAt: message.createTime,
+    ...(shared ? { conversation: conversationKey(chat.conversationId) } : {}),
   };
-  const isBehindOlderTurn = () =>
-    line.olderTurnIsWaiting(workspaceLockId, turn, log);
+  const isBehindOlderTurn = async () =>
+    line.olderTurnIsWaiting(
+      workspaceLockId,
+      turn,
+      log,
+      shared ? await shared.running(workspaceLockId, log) : undefined
+    );
 
   if (!(await isBehindOlderTurn())) {
-    const lockToken = await dependencies.tryAcquireSessionLock(
-      workspaceLockId,
-      log
-    );
+    const lockToken = await (shared
+      ? shared.join(workspaceLockId, chat, log)
+      : dependencies.tryAcquireSessionLock(workspaceLockId, log));
     // An older turn can take its place between the first look and the lock.
     if (lockToken && !(await isBehindOlderTurn())) {
       await line.leaveLine(workspaceLockId, turn, log);
@@ -6681,6 +6777,8 @@ interface OwnerInvocationDependencies {
   sendGoogleChatResponse: typeof sendGoogleChatResponse;
   startLiveProgress?: typeof startLiveProgress;
   showWaiting?: typeof showWaiting;
+  /** Absent when the person's chats run one at a time. */
+  sharedWorkspace?: SharedWorkspace;
 }
 
 const ownerInvocationDependencies: OwnerInvocationDependencies = {
@@ -6697,6 +6795,9 @@ const ownerInvocationDependencies: OwnerInvocationDependencies = {
   sendGoogleChatResponse,
   startLiveProgress,
   showWaiting,
+  ...(CHATS_SIDE_BY_SIDE && process.env.SESSION_LOCKS_TABLE
+    ? { sharedWorkspace }
+    : {}),
 };
 
 /**
@@ -6871,7 +6972,8 @@ async function invokeOwnerAgentWithDependencies(
     workspaceLockId,
     human.message,
     log,
-    dependencies
+    dependencies,
+    { conversationId: conversationSessionId, runtimeSessionId: sessionId }
   ).catch(async (error: unknown) => {
     if (error instanceof WorkspaceTurnDeferredError) {
       await dependencies.showWaiting?.(human, log);
@@ -6914,6 +7016,7 @@ async function invokeOwnerAgentWithDependencies(
           ...(CHAT_NATIVE_MARKDOWN ? { markdown: true, sources: true } : {}),
           ...(human.chatEvent.space.type === 'DM' ? { chatFiles: true } : {}),
           ...(startsChatSession(human) ? { sessionTitle: true } : {}),
+          ...(isSharedLockToken(lockToken) ? { shared: true } : {}),
           ...(live
             ? { turnId, onEvent: event => live?.onAgentEvent(event) }
             : {}),
@@ -7342,6 +7445,7 @@ export const agentRouterTestHelpers = {
   ownerWorkspaceLockId,
   asideSessionId,
   invokeOwnerAgentWithDependencies,
+  acquireWorkspaceForJob,
   acquireWorkspaceInTurn,
   consumeAgentCoreStream,
   finishLiveReply,

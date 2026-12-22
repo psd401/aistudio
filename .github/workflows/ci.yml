@@ -117,6 +117,7 @@ jobs:
           infra/agent-image/test_reply_replay.py \
           infra/agent-image/test_agentcore_wrapper.py \
           infra/agent-image/test_turn_control.py \
+          infra/agent-image/test_turn_group.py \
           infra/agent-image/test_chat_title.py \
           infra/agent-image/test_chat_sources.py \
           infra/agent-image/test_chat_files.py \

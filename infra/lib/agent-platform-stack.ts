@@ -3479,6 +3479,9 @@ export class AgentPlatformStack extends cdk.Stack {
         // Replies Chat renders as Markdown itself, tables included. Dev only,
         // for the same reason.
         CHAT_NATIVE_MARKDOWN: String(environment === 'dev'),
+        // Up to three of a person's chats at once. Dev only, for the same
+        // reason. The agent image must support it (turn_group.py).
+        CHATS_SIDE_BY_SIDE: String(environment === 'dev'),
         // Read-only here: the router resolves a reply in a scheduled post's
         // thread to that run's conversation (#1891). Cron owns the writes.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,

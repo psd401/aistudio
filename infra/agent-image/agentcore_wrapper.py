@@ -21,7 +21,10 @@ cross signed, owner-bound broker boundaries in the trusted web tier.
 """
 
 import asyncio
+import contextlib
+import fcntl
 import functools
+import inspect
 import json
 import logging
 import os
@@ -54,6 +57,7 @@ from chat_files import FILES_REQUEST
 from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
+from turn_group import Seat, TurnGroup, sharing_key
 
 # Runtime path OpenClaw reads its credential-free config and bootstrap files from.
 OPENCLAW_CONFIG_PATH = "/home/node/.openclaw/openclaw.json"
@@ -189,16 +193,18 @@ _INVOCATION_CONTEXT_RE = re.compile(
     r"^v1\.[A-Za-z0-9_-]{40,3500}\.[A-Za-z0-9_-]{43}$"
 )
 _REQUEST_PROOF_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
-# Serializes every turn in this container, and is LOAD-BEARING beyond this
-# file: `adapter` below is a module-level singleton shared by every user, and
-# harness_adapter's `_pending_questions` / `_gateway_token` are plain
-# unsynchronized attributes on it that rely on this lock for their safety.
-# Narrowing its scope, or moving to multiple workers, needs those to grow
-# their own synchronization first — the interleaving is only ever sequential
-# today, so no test would catch it. Cross-referenced in
-# harness_adapter._remember_pending_question so a grep for either name finds
-# both halves.
-_invocation_lock = asyncio.Lock()
+# The relay reads the context and its key while another turn may be replacing
+# them. Both sides hold this lock, so it never pairs one turn's context with
+# another's key (mantle_proxy._read_authority).
+_AUTHORITY_LOCK_NAME = "authority.lock"
+# Decides which turns may run at the same time: one person's own chats when the
+# router asks for it, and nothing else. `adapter` is shared by all of them, so
+# what it keeps for one turn is per thread, and `_pending_questions` has its own
+# lock (see harness_adapter).
+_turn_group = TurnGroup()
+# Starting OpenClaw is a no-op while it runs. If it died, only one of the turns
+# that notice may start it again.
+_gateway_start_lock = asyncio.Lock()
 _active_turns = ActiveTurns()
 _stopped_conversations = StoppedConversations()
 FINAL_WORKSPACE_FLUSH_SECONDS = 120
@@ -242,8 +248,25 @@ def _resolve_proxy_finalization_drain_seconds(payload: object) -> int:
     return INTERACTIVE_PROXY_FINALIZATION_DRAIN_SECONDS
 
 
-def _install_invocation_authority(token, request_proof_key) -> bool:
+@contextlib.contextmanager
+def _authority_lock():
+    path = os.path.join(_AUTHORITY_DIRECTORY, _AUTHORITY_LOCK_NAME)
+    descriptor = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def _install_invocation_authority(
+    token, request_proof_key, joining: bool = False
+) -> bool:
     """Install authority for the root-owned local relay.
+
+    A turn that is `joining` others replaces their context with its own, which
+    names the same person and expires later. The workspace token stays, because
+    one of them may be fetching an attachment with it.
 
     OpenClaw and every model-launched skill run as the unprivileged ``node``
     user. They can call fixed relay operations, but cannot read either the
@@ -255,6 +278,9 @@ def _install_invocation_authority(token, request_proof_key) -> bool:
         or not isinstance(request_proof_key, str)
         or not _REQUEST_PROOF_KEY_RE.fullmatch(request_proof_key)
     ):
+        if joining:
+            # The turns already running still need what is installed.
+            return False
         for path in (
             _INVOCATION_CONTEXT_PATH,
             _REQUEST_PROOF_KEY_PATH,
@@ -268,17 +294,20 @@ def _install_invocation_authority(token, request_proof_key) -> bool:
 
     os.makedirs(_AUTHORITY_DIRECTORY, mode=0o700, exist_ok=True)
     os.chmod(_AUTHORITY_DIRECTORY, 0o700)
-    for path, value in (
+    values = [
         (_INVOCATION_CONTEXT_PATH, token),
         (_REQUEST_PROOF_KEY_PATH, request_proof_key),
-        (_WORKSPACE_SYNC_TOKEN_PATH, secrets.token_urlsafe(32)),
-    ):
-        temporary_path = f"{path}.{os.getpid()}.tmp"
-        with open(temporary_path, "w", encoding="ascii") as handle:
-            handle.write(value)
-            handle.write("\n")
-        os.chmod(temporary_path, 0o600)
-        os.replace(temporary_path, path)
+    ]
+    if not joining:
+        values.append((_WORKSPACE_SYNC_TOKEN_PATH, secrets.token_urlsafe(32)))
+    with _authority_lock():
+        for path, value in values:
+            temporary_path = f"{path}.{os.getpid()}.tmp"
+            with open(temporary_path, "w", encoding="ascii") as handle:
+                handle.write(value)
+                handle.write("\n")
+            os.chmod(temporary_path, 0o600)
+            os.replace(temporary_path, path)
     return True
 
 
@@ -636,8 +665,36 @@ async def _relay_turn_events(
         next_event.cancel()
 
 
+ABANDONED_TURN_STOP_SECONDS = 30
+
+
+async def _stop_abandoned_turn(
+    process_task: asyncio.Future, control: TurnControl, others_running: bool
+) -> None:
+    """End a turn whose caller went away, before it gives up its place.
+
+    A turn that ran alone is ended by the save that follows, which stops
+    OpenClaw. Beside other chats nothing else would end it, and its late abort
+    could reach the next turn in the same chat, so wait until it is over.
+    """
+    control.request_stop()
+    if not others_running:
+        return
+    done, _ = await asyncio.wait(
+        {process_task}, timeout=ABANDONED_TURN_STOP_SECONDS
+    )
+    if not done:
+        logger.warning("abandoned turn did not stop in time")
+
+
 def _serialize_invocations(function):
-    """Hold one owner's authority and revoke it before the terminal result."""
+    """Give each turn a place in the group; the last one out saves.
+
+    A turn that leaves others running reports `workspace_save_pending`: its work
+    is on disk here, and the last turn's save will carry it.
+    """
+    signature = inspect.signature(function)
+    takes_seat = "seat" in signature.parameters
 
     # functools.wraps is LOAD-BEARING, not cosmetic. BedrockAgentCoreApp
     # decides whether to pass `context` to the entrypoint by inspecting its
@@ -656,8 +713,8 @@ def _serialize_invocations(function):
         finalized = False
         payload = args[0] if args else kwargs.get("payload")
         if isinstance(payload, dict) and payload.get("control") == "stop":
-            # Handled before the lock on purpose: the turn to stop is the one
-            # holding it. This path touches no workspace and no authority; it
+            # Handled before the group on purpose: the turn to stop is in it,
+            # and a stop must never wait for a place. This path touches no workspace and no authority; it
             # can only end a turn whose unguessable id the caller already has.
             stopped = _active_turns.stop(payload.get("turn_id"))
             logger.info("stop request: matched_running_turn=%s", stopped)
@@ -666,26 +723,43 @@ def _serialize_invocations(function):
         proxy_drain_seconds = _resolve_proxy_finalization_drain_seconds(
             payload
         )
-        async with _invocation_lock:
+        seat = await _turn_group.enter(
+            sharing_key(payload, _INVOCATION_CONTEXT_RE.fullmatch)
+        )
+        logger.info("turn admitted: leads=%s", seat.leads)
+
+        async def leave_group() -> bool | None:
+            """Save when nobody else is running. None: left to a later turn."""
+            if not await _turn_group.leave(seat):
+                return None
             try:
-                async for event in function(*args, **kwargs):
+                return await _finalize_invocation_authority(proxy_drain_seconds)
+            finally:
+                await _turn_group.closed()
+
+        if takes_seat:
+            kwargs["seat"] = seat
+        # Closed explicitly, so a turn whose caller went away stops its own work
+        # before it gives up its place.
+        async with contextlib.aclosing(function(*args, **kwargs)) as events:
+            try:
+                async for event in events:
                     if (
                         not finalized
                         and isinstance(event, dict)
                         and "result" in event
                     ):
-                        finalization_confirmed = (
-                            await _finalize_invocation_authority(
-                                proxy_drain_seconds
-                            )
-                        )
                         finalized = True
+                        finalization_confirmed = await leave_group()
                         metadata = event.get("metadata")
                         terminal_metadata = (
                             dict(metadata)
                             if isinstance(metadata, dict)
                             else {}
                         )
+                        if finalization_confirmed is None:
+                            terminal_metadata["workspace_save_pending"] = True
+                            finalization_confirmed = True
                         terminal_metadata[
                             "workspace_finalization_confirmed"
                         ] = finalization_confirmed
@@ -734,9 +808,18 @@ def _serialize_invocations(function):
                 # Async-generator finalization also runs this path when the
                 # streaming client disconnects or the invocation raises.
                 if not finalized:
-                    await _finalize_invocation_authority(
-                        proxy_drain_seconds
-                    )
+                    await events.aclose()
+                    await leave_group()
+
+    if takes_seat:
+        # The SDK reads the parameters to decide what to pass. This one is ours.
+        serialized.__signature__ = signature.replace(
+            parameters=[
+                parameter
+                for name, parameter in signature.parameters.items()
+                if name != "seat"
+            ]
+        )
     return serialized
 
 
@@ -1054,7 +1137,9 @@ def proxy_turn_model(usage: dict, proxy_model_calls: int) -> str | None:
 
     The proxy remembers its last model for as long as it runs. Without this
     check, every turn after a simulation (Opus, through the proxy) was recorded
-    as Opus although Sonnet answered it.
+    as Opus although Sonnet answered it. A failed read, before or after the
+    turn, leaves the call count at 0 and so gives None here too: the harness
+    knows its own model, and a guess from the proxy could name another turn's.
     """
     return usage.get("model") if proxy_model_calls > 0 else None
 
@@ -1549,7 +1634,7 @@ def main():
 
     @app.entrypoint
     @_serialize_invocations
-    async def agent_invocation(payload, context):
+    async def agent_invocation(payload, context, seat: Seat):
         """
         Handle an agent invocation from AgentCore.
 
@@ -1599,6 +1684,8 @@ def main():
             session_title             — true when this turn starts a Chat session
                                         that needs a title; it comes back as
                                         metadata.session_title
+            shared                    — true when this turn may run beside the
+                                        same person's other chats
             turn_id                   — router-minted id: turns on progress
                                         events and makes the turn stoppable
             invoked_by_email          — cross-user: email of the person consulting this agent
@@ -1669,6 +1756,7 @@ def main():
         if not _install_invocation_authority(
             invocation_context,
             invocation_request_proof_key,
+            joining=not seat.leads,
         ):
             logger.error(
                 "Invocation rejected: missing or malformed signed context "
@@ -1759,8 +1847,9 @@ def main():
         # writer, then compare the complete authoritative S3 generation after
         # the router acquired the deployment-stable owner lock. A warm runtime
         # skips downloads only when the remote generation is exactly unchanged;
-        # otherwise it rehydrates before OpenClaw can reopen SQLite.
-        if workspace_prefix:
+        # otherwise it rehydrates before OpenClaw can reopen SQLite. A turn that
+        # joins others skips this: they are using the restored workspace.
+        if workspace_prefix and seat.leads:
             try:
                 await asyncio.get_running_loop().run_in_executor(
                     None,
@@ -1945,13 +2034,16 @@ def main():
             if workspace_prefix:
                 _workspace_local_clean = False
                 _workspace_turn_writable = True
-            await asyncio.get_running_loop().run_in_executor(
-                None,
-                adapter.configure,
-                {"gateway_port": 3100},
-            )
+            async with _gateway_start_lock:
+                await asyncio.get_running_loop().run_in_executor(
+                    None,
+                    adapter.configure,
+                    {"gateway_port": 3100},
+                )
             if workspace_prefix:
                 _workspace_prefix_hydrated = True
+            if seat.leads:
+                await _turn_group.open()
         except Exception as exc:  # noqa: BLE001
             logger.error("OpenClaw gateway start FAILED: %s", exc)
             # Distinct from the restore failure above: the workspace came back
@@ -2063,6 +2155,7 @@ def main():
         process_options: dict = {"allow_silent": allow_silent}
         if payload.get("markdown") is True:
             process_options["markdown"] = True
+        control: TurnControl | None = None
         if turn_id:
             control = TurnControl(
                 lambda event: loop.call_soon_threadsafe(
@@ -2070,8 +2163,13 @@ def main():
                 ),
                 private=audience != "shared-space" and not invoked_by_email,
             )
-            process_options["control"] = control
             _active_turns.register(turn_id, control)
+        elif payload.get("shared") is True:
+            # Nobody can press Stop on it, but it still has to end if its caller
+            # goes away while other chats keep OpenClaw running.
+            control = TurnControl()
+        if control is not None:
+            process_options["control"] = control
         process_task = loop.run_in_executor(
             None,
             functools.partial(
@@ -2088,6 +2186,10 @@ def main():
             result = process_task.result()
         finally:
             _active_turns.release(turn_id)
+            if control is not None and not process_task.done():
+                await _stop_abandoned_turn(
+                    process_task, control, others_running=seat.overlapped
+                )
         if getattr(result, "stopped", False):
             _stopped_conversations.add(conversation_session_id)
 
@@ -2109,7 +2211,14 @@ def main():
         # BASELINE read failed (ok=False), `final − 0` would over-count every
         # prior turn in this microVM, so we discard the proxy delta.
         usage_final = await loop.run_in_executor(None, read_proxy_usage)
-        proxy_reads_ok = usage_baseline.get("ok") and usage_final.get("ok")
+        #
+        # The proxy counts for the whole container, so its delta also means
+        # nothing when another chat ran at any point during this turn.
+        proxy_reads_ok = (
+            usage_baseline.get("ok")
+            and usage_final.get("ok")
+            and not seat.overlapped
+        )
         if proxy_reads_ok:
             proxy_in = max(0, usage_final["input_tokens"] - usage_baseline["input_tokens"])
             proxy_out = max(0, usage_final["output_tokens"] - usage_baseline["output_tokens"])
@@ -2136,8 +2245,9 @@ def main():
             # Without this, a lost read looks identical to real-zero usage.
             logger.warning(
                 "proxy usage read degraded — falling back to harness tokens "
-                "(baseline_ok=%s final_ok=%s session=%s)",
-                usage_baseline.get("ok"), usage_final.get("ok"), session_id,
+                "(baseline_ok=%s final_ok=%s overlapped=%s session=%s)",
+                usage_baseline.get("ok"), usage_final.get("ok"),
+                seat.overlapped, session_id,
             )
         # The proxy delta is only ADOPTED when it actually measured something.
         # A genuinely 0-token turn loses nothing — the harness reports 0 for it

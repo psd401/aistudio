@@ -1865,6 +1865,12 @@ class TestProxyTurnModel(unittest.TestCase):
         )
         self.assertIsNone(agentcore_wrapper.proxy_turn_model(usage, 0))
 
+    def test_no_model_is_named_when_the_baseline_read_failed(self):
+        # The wrapper then passes a call count of 0, although the final read
+        # worked and still has the model of whichever turn used the proxy last.
+        final = {"ok": True, "usage_events": 5, "model": "claude-opus-5-6"}
+        self.assertIsNone(agentcore_wrapper.proxy_turn_model(final, 0))
+
 
 if __name__ == "__main__":
     unittest.main()
