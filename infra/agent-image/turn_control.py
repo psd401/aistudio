@@ -76,6 +76,11 @@ _PLAIN_TOOL_NAMES = {
     "write": "Writing a file",
 }
 
+# Tools that only look something up, so nothing is left changed after a Stop.
+LOOKUP_TOOLS = frozenset(
+    {"memory_get", "memory_search", "read", "web_fetch", "web_search"}
+)
+
 
 def step_name(name: str, meta: object, private: bool = False) -> str:
     """What to call a step in a reply: the agent's title, else plain words."""

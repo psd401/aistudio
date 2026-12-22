@@ -1049,6 +1049,16 @@ def hydrate_configured_provider_api_keys(
     return relay_environment
 
 
+def proxy_turn_model(usage: dict, proxy_model_calls: int) -> str | None:
+    """The model the proxy served in this turn, or None if it served none.
+
+    The proxy remembers its last model for as long as it runs. Without this
+    check, every turn after a simulation (Opus, through the proxy) was recorded
+    as Opus although Sonnet answered it.
+    """
+    return usage.get("model") if proxy_model_calls > 0 else None
+
+
 def resolve_model_call_count(proxy_model_calls: int, tool_call_count: int) -> int:
     """Resolve a per-turn model-call count from broker telemetry or events."""
     if proxy_model_calls > 0:
@@ -2097,8 +2107,7 @@ def main():
         #
         # The delta is only meaningful when BOTH reads succeeded — if the
         # BASELINE read failed (ok=False), `final − 0` would over-count every
-        # prior turn in this microVM, so we discard the proxy delta. The model
-        # id is still usable from a successful final read regardless.
+        # prior turn in this microVM, so we discard the proxy delta.
         usage_final = await loop.run_in_executor(None, read_proxy_usage)
         proxy_reads_ok = usage_baseline.get("ok") and usage_final.get("ok")
         if proxy_reads_ok:
@@ -2136,7 +2145,7 @@ def main():
         proxy_measured = proxy_delta_is_authoritative(
             proxy_reads_ok, proxy_in, proxy_out,
         )
-        proxy_model = usage_final.get("model") if usage_final.get("ok") else None
+        proxy_model = proxy_turn_model(usage_final, proxy_model_calls)
 
         # Adapter contract: TurnResult preferred; legacy str still
         # accepted so older adapters keep working during a phased rollout.

@@ -649,10 +649,13 @@ const SLASH_COMMAND_NAMES: Record<string, string> = {
 
 const ASIDE_RESPONSE_PREFIX = '[aside] ';
 const WORKSPACE_RETRY_FIRST_DELAY_MAX_SECONDS = 5;
+const WORKSPACE_RETRY_SOON_DELAY_MAX_SECONDS = 10;
+const WORKSPACE_RETRY_SOON_ATTEMPTS = 30;
 const WORKSPACE_RETRY_MAX_DELAY_SECONDS = 60;
 const CHAT_DELIVERY_RETRY_VISIBILITY_SECONDS = 60;
 const WORKSPACE_DEFER_ATTRIBUTE = 'PsdWorkspaceDeferV1';
-const WORKSPACE_DEFER_MAX_ATTEMPTS = 180;
+/** Enough for the retries above to reach the three-hour limit below. */
+const WORKSPACE_DEFER_MAX_ATTEMPTS = 210;
 const WORKSPACE_DEFER_MAX_AGE_SECONDS = 3 * 60 * 60;
 const MESSAGE_DEDUP_TTL_SECONDS = 60 * 60;
 /**
@@ -1147,29 +1150,24 @@ type WorkspaceDeferState = {
 };
 
 /**
- * Assign each logical Chat message a stable delay inside non-overlapping,
- * exponentially growing bands: 1-5s, 6-10s, 11-20s, 21-40s, 41-60s,
- * then 60s. Persisted attempt state makes the schedule survive SQS copies;
- * hashing the logical message identity spreads contending turns without
- * introducing nondeterministic retry behavior.
+ * Assign each logical Chat message a stable delay: 1-5s, then 6-10s for about
+ * the first four minutes, then 60s. The short delays matter because nothing
+ * wakes a waiting turn when the one before it ends. Persisted attempt state
+ * makes the schedule survive SQS copies; hashing the logical message identity
+ * spreads contending turns without introducing nondeterministic retry behavior.
  */
 function workspaceRetryDelaySeconds(
   state: WorkspaceDeferState,
   messageIdentity: string
 ): number {
-  const ceilingForAttempt = (attempt: number): number =>
-    Math.min(
-      WORKSPACE_RETRY_MAX_DELAY_SECONDS,
-      WORKSPACE_RETRY_FIRST_DELAY_MAX_SECONDS *
-        2 ** Math.min(Math.max(attempt - 1, 0), 4)
-    );
-  const upperBound = ceilingForAttempt(state.attempt);
-  const previousUpperBound =
-    state.attempt === 1 ? 0 : ceilingForAttempt(state.attempt - 1);
-  const lowerBound =
-    previousUpperBound === WORKSPACE_RETRY_MAX_DELAY_SECONDS
-      ? WORKSPACE_RETRY_MAX_DELAY_SECONDS
-      : previousUpperBound + 1;
+  if (state.attempt > WORKSPACE_RETRY_SOON_ATTEMPTS) {
+    return WORKSPACE_RETRY_MAX_DELAY_SECONDS;
+  }
+  const isFirst = state.attempt === 1;
+  const lowerBound = isFirst ? 1 : WORKSPACE_RETRY_FIRST_DELAY_MAX_SECONDS + 1;
+  const upperBound = isFirst
+    ? WORKSPACE_RETRY_FIRST_DELAY_MAX_SECONDS
+    : WORKSPACE_RETRY_SOON_DELAY_MAX_SECONDS;
   const bandSize = upperBound - lowerBound + 1;
   const sample = crypto
     .createHash('sha256')

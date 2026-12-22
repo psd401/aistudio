@@ -22,7 +22,9 @@ const MAX_SNIPPET_CHARS = 500;
 /** The start of a footnote, up to the first space after its address. */
 const DEFINITION =
   /^\[\^([\w-]{1,30})\]:\s*\[([^\]\n]+)\]\((https:\/\/\S+)/;
-const REFERENCE = /\[\^([\w-]{1,30})\]/g;
+/** A footnote mark, with the end of the word before it. */
+const REFERENCE =
+  /([\p{L}\p{N}.,;:!?%$'"’”-]{0,40})\[\^([\w-]{1,30})\]/gu;
 const INLINE_CODE = /(`[^`\n]+`)/;
 const FENCE = /^\s*(?:```|~~~)/;
 const CITATION_TAG = /<chat-citation data-id="[^"]*">([^<]*)<\/chat-citation>/g;
@@ -110,11 +112,13 @@ export function citeSources(text: string): CitedText {
 
   // Numbered in reading order, whatever the agent called them.
   const numbers = new Map<string, number>();
-  const tag = (reference: string, id: string): string => {
+  // Chat puts an icon after the tagged words, so the word before the mark is
+  // tagged. A number shows only where there is no plain word, as after bold.
+  const tag = (reference: string, word: string, id: string): string => {
     if (!sources.has(id)) return reference;
     const number = numbers.get(id) ?? numbers.size + 1;
     numbers.set(id, number);
-    return `<chat-citation data-id="s${number}">[${number}]</chat-citation>`;
+    return `<chat-citation data-id="s${number}">${word || `[${number}]`}</chat-citation>`;
   };
   const body = lines
     .map(line =>

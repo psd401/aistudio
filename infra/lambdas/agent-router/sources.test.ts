@@ -12,12 +12,13 @@ const {
 } = agentRouterTestHelpers
 const SPACE = "spaces/one"
 const BELLS = '[^b]: [Bell schedule](https://example.org/bells) "Lunch 11:40"'
-const cited = (n: number) => `<chat-citation data-id="s${n}">[${n}]</chat-citation>`
+const cited = (n: number, word = `[${n}]`) =>
+  `<chat-citation data-id="s${n}">${word}</chat-citation>`
 
 describe("footnotes become Chat citations", () => {
   test("a marked fact gets a hover card and a link under the message", () => {
     expect(citeSources(`Lunch moves.[^b] Again.[^b]\n\n${BELLS}`)).toEqual({
-      text: `Lunch moves.${cited(1)} Again.${cited(1)}`,
+      text: `Lunch ${cited(1, "moves.")} ${cited(1, "Again.")}`,
       elements: {
         citations: [
           {
@@ -48,13 +49,23 @@ describe("footnotes become Chat citations", () => {
         "[^4]: [Never marked](https://example.org/four)",
       ].join("\n")
     )
-    expect(text).toBe(`Second.${cited(1)} First.${cited(2)} Same page.${cited(3)}`)
+    expect(text).toBe(`${cited(1, "Second.")} ${cited(2, "First.")} Same ${cited(3, "page.")}`)
     expect(elements?.citations).toHaveLength(3)
     expect(elements?.citedSources.map(source => source.uri)).toEqual([
       "https://example.org/two",
       "https://example.org/a_(b)",
       "https://example.org/four",
     ])
+  })
+
+  test("a number shows only where there is no plain word to tag", () => {
+    const sources = "\n[^1]: [A](https://a.example)\n[^2]: [B](https://b.example)"
+    expect(citeSources(`**1,080**[^1] or **1,027**.[^2]${sources}`).text).toBe(
+      `**1,080**${cited(1)} or **1,027**${cited(2, ".")}`
+    )
+    expect(citeSources(`Hours.[^1][^2]${sources}`).text).toBe(
+      `${cited(1, "Hours.")}${cited(2)}`
+    )
   })
 
   test("code, unknown marks and unsafe addresses are left as they are", () => {
@@ -71,7 +82,7 @@ describe("the message that is sent", () => {
 
   test("carries sources only as Markdown, and the same ones on a retry", () => {
     const first = prepareGoogleChatMessage(SPACE, reply, LOG, true)
-    expect(first.messageBody.text).toBe(`Lunch moves.${cited(1)}`)
+    expect(first.messageBody.text).toBe(`Lunch ${cited(1, "moves.")}`)
     expect(first.messageBody.elements).toBeDefined()
     expect(
       prepareGoogleChatMessage(SPACE, first.deliverableText, LOG, true).messageBody
@@ -91,7 +102,7 @@ describe("the message that is sent", () => {
   })
 
   test("never cuts through a tag when the reply is too long", () => {
-    const long = `${"Word.[^b] ".repeat(4_000)}\n${BELLS}`
+    const long = `${"Word.[^b] ".repeat(8_000)}\n${BELLS}`
     const { messageBody, truncated } = prepareGoogleChatMessage(SPACE, long, LOG, true)
     expect(truncated).toBe(true)
     expect(messageBody.text).not.toContain("chat-citation")
@@ -146,7 +157,7 @@ describe("the message that is sent", () => {
       expect.arrayContaining(["elements", "accessoryWidgets"])
     )
     expect(bodies[1]).toEqual({
-      text: "Lunch moves.[1]",
+      text: "Lunch moves.",
       markupSyntax: "MARKUP_SYNTAX_MARKDOWN",
     })
     bodies.length = 0

@@ -32,7 +32,7 @@ from chat_cards import insert_saved_cards
 from chat_files import split_chat_files
 from chat_sources import list_sources
 from chat_title import split_chat_title
-from turn_control import TurnControl, step_name
+from turn_control import LOOKUP_TOOLS, TurnControl, step_name
 
 logger = logging.getLogger("harness_adapter")
 
@@ -817,12 +817,16 @@ def _stopped_reply(
     """The reply for a turn the person stopped.
 
     Work done before the Stop is real, so it is named rather than implied to
-    have been undone.
+    have been undone. Looking things up changes nothing, so it is left out.
     """
     names = []
+    unnamed = False
     for call in [*tool_calls, *tool_starts.values()]:
         name = call.get("name")
         if not isinstance(name, str) or not name or name == "unknown":
+            unnamed = True
+            continue
+        if name in LOOKUP_TOOLS:
             continue
         shown_name = step_name(name, call.get("args"), private)
         if shown_name not in names:
@@ -835,7 +839,7 @@ def _stopped_reply(
             f" Before that I had started or finished: {shown}{more}. "
             "Anything already changed stays changed."
         )
-    elif tool_calls or tool_starts:
+    elif unnamed:
         note += " Some steps had already run, and anything they changed stays changed."
     return f"{partial}\n\n{note}" if partial else note
 
