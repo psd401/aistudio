@@ -1282,14 +1282,46 @@ such as a sent email, is not undone.
 An agent image from before this feature never says it is `stoppable`. The router
 then shows progress as a status line only, and Stop has no effect.
 
+### Chats side by side
+
+With `CHATS_SIDE_BY_SIDE` on (dev only, set in `agent-platform-stack.ts`), up to
+three of a person's chats can run at once. Two messages in the same chat still
+run one after the other. `/ask`, scheduled runs and background jobs still have
+the workspace to themselves.
+
+All of them run in the person's one container. The first chat restores the
+workspace and starts OpenClaw, the others join it, and the last one to finish
+saves (`infra/agent-image/turn_group.py`). In the session-locks table they hold
+the workspace lock together, as `members` of one row
+(`infra/lambdas/agent-router/shared-workspace.ts`).
+
+- **A chat can join for 10 minutes** after the first one started. After that, new
+  messages wait until the running chats finish and the workspace is saved.
+- **An answer can arrive before it is saved.** A chat that finishes while others
+  run is saved with the last one. If the container dies first, that answer stays
+  in Google Chat, but the agent does not remember it. Its result carries
+  `workspace_save_pending`.
+- **A failed save is reported only in the last chat to finish**, although it
+  covers all of them.
+- **A turn that becomes a background job** stops more chats from joining, then
+  waits up to two minutes for the running ones. If they take longer, the person
+  is told that the turn failed.
+- **Model use through the proxy is not counted** for a turn that ran beside
+  another, because the proxy counts for the whole container. This affects the
+  Opus part of a simulation. The harness still reports the chat model's tokens.
+
+Deploy the router together with an agent image that has `turn_group.py`. An older
+image runs the chats one after the other inside the container.
+
 ### Order of waiting messages
 
-One turn at a time runs per workspace. Messages that arrive meanwhile go back to
-SQS and retry on their own timers: up to 10 seconds apart at first, then every minute. `turn-line.ts` records
-who is waiting in the session-locks table (`turn-line#<lock id>`), so a message
-that wakes early lets an older one go first. A message that stops retrying loses
-its place after 90 seconds. If the table can't be read, messages run in whatever
-order they wake.
+Messages that find the workspace busy go back to SQS and retry on their own
+timers: up to 10 seconds apart at first, then every minute. `turn-line.ts`
+records who is waiting in the session-locks table (`turn-line#<lock id>`), so a
+message that wakes early lets an older one go first. With chats side by side, an
+older message in a chat that is already running does not hold up other chats. A
+message that stops retrying loses its place after 90 seconds. If the table can't
+be read, messages run in whatever order they wake.
 
 ## Sessions, titles and starter prompts
 
