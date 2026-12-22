@@ -28,7 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat, to_native_markdown
-from turn_control import TurnControl
+from turn_control import TurnControl, step_name
 
 logger = logging.getLogger("harness_adapter")
 
@@ -805,6 +805,7 @@ def _stopped_reply(
     partial: str,
     tool_calls: List[Dict[str, Any]],
     tool_starts: Dict[str, Dict[str, Any]],
+    private: bool = False,
 ) -> str:
     """The reply for a turn the person stopped.
 
@@ -814,11 +815,14 @@ def _stopped_reply(
     names = []
     for call in [*tool_calls, *tool_starts.values()]:
         name = call.get("name")
-        if isinstance(name, str) and name and name != "unknown" and name not in names:
-            names.append(name)
+        if not isinstance(name, str) or not name or name == "unknown":
+            continue
+        shown_name = step_name(name, call.get("args"), private)
+        if shown_name not in names:
+            names.append(shown_name)
     note = "Stopped."
     if names:
-        shown = ", ".join(names[:5])
+        shown = "; ".join(names[:5])
         more = f" (+{len(names) - 5} more)" if len(names) > 5 else ""
         note += (
             f" Before that I had started or finished: {shown}{more}. "
@@ -3611,7 +3615,10 @@ class OpenClawAdapter(HarnessAdapter):
             )
             return _result(
                 _stopped_reply(
-                    self._format_reply(partial.strip()), tool_calls, tool_starts
+                    self._format_reply(partial.strip()),
+                    tool_calls,
+                    tool_starts,
+                    private=control is not None and control.private,
                 ),
                 stopped=True,
             )
