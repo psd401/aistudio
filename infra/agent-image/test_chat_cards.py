@@ -7,6 +7,7 @@ from unittest import mock
 import chat_cards
 from chat_cards import insert_saved_cards
 from chat_format import extract_rich_envelope
+from harness_adapter import OpenClawAdapter
 
 CARD_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
 PAYLOAD = {"cardsV2": [{"cardId": "a", "card": {"header": {"title": "Café"}}}]}
@@ -46,6 +47,17 @@ class ChatCardsTest(unittest.TestCase):
         os.rename(self.path, f"{self.path}.real")
         os.symlink(f"{self.path}.real", self.path)
         self.assertEqual(insert_saved_cards(f"Hi\n<<<CHAT_CARD>>> {CARD_ID}"), "Hi")
+
+    def test_a_card_is_not_formatted_as_prose(self):
+        payload = {"cardsV2": [{"cardId": "**a** [b](https://c.test)"}]}
+        self.save(json.dumps(payload))
+        for markdown in (True, False):
+            adapter = object.__new__(OpenClawAdapter)
+            adapter._reply_markdown = markdown
+            adapter._session_title = None
+            adapter._chat_files = []
+            reply = adapter._format_reply(f"**Hi**\n<<<CHAT_CARD>>> {CARD_ID}")
+            self.assertEqual(extract_rich_envelope(reply)[0], payload)
 
 
 if __name__ == "__main__":

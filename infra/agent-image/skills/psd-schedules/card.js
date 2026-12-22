@@ -16,6 +16,7 @@ const { randomUUID } = require('node:crypto');
 /** Keeps the card well inside Chat's limits on size and widgets. */
 const MAX_SCHEDULES = 15;
 const MAX_NAME_CHARS = 100;
+const MAX_DESCRIPTION_CHARS = 200;
 
 const LAST_RUN = {
   success: 'worked',
@@ -33,11 +34,11 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
-function shortName(name) {
-  const characters = Array.from(String(name || 'Untitled'));
+function shorten(text, limit) {
+  const characters = Array.from(String(text));
   return escapeHtml(
-    characters.length > MAX_NAME_CHARS
-      ? `${characters.slice(0, MAX_NAME_CHARS - 1).join('')}…`
+    characters.length > limit
+      ? `${characters.slice(0, limit - 1).join('')}…`
       : characters.join(''),
   );
 }
@@ -102,8 +103,8 @@ function scheduleSection(schedule) {
     widgets: [
       {
         decoratedText: {
-          text: `<b>${shortName(schedule.name)}</b>`,
-          bottomLabel: escapeHtml(schedule.description || ''),
+          text: `<b>${shorten(schedule.name || 'Untitled', MAX_NAME_CHARS)}</b>`,
+          bottomLabel: shorten(schedule.description || '', MAX_DESCRIPTION_CHARS),
           wrapText: true,
         },
       },
@@ -131,7 +132,7 @@ function scheduleSection(schedule) {
 function renderScheduleCard(schedules) {
   // What needs attention first, then what runs, then what is paused.
   const rank = (schedule) =>
-    schedule.failing ? 0 : schedule.enabled === false ? 2 : 1;
+    schedule.enabled === false ? 2 : schedule.failing ? 0 : 1;
   const nextTime = (schedule) => {
     const time = Date.parse(schedule.nextRuns?.[0] ?? '');
     return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;

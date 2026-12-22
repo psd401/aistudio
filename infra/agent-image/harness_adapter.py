@@ -1814,13 +1814,13 @@ class OpenClawAdapter(HarnessAdapter):
         self._session_title = title or self._session_title
         text, files = split_chat_files(text)
         self._chat_files = files or self._chat_files
-        text = insert_saved_cards(text)
         if self._reply_markdown:
             native = to_native_markdown(text)
             if native is not None:
-                return native
+                return insert_saved_cards(native)
             self._reply_markdown = False
-        return _format_for_chat(list_sources(text))
+        # Last, so the card's JSON is never formatted as prose.
+        return insert_saved_cards(_format_for_chat(list_sources(text)))
 
     def _process_with_retry(
         self,

@@ -42,7 +42,7 @@ describe('schedules card', () => {
 
   it('puts failing schedules first and paused ones last', () => {
     const value = card([
-      schedule({ name: 'Paused', enabled: false, nextRuns: [] }),
+      schedule({ name: 'Paused', enabled: false, nextRuns: [], failing: true }),
       schedule({ name: 'Later', nextRuns: ['2026-12-24T06:30:00-08:00'] }),
       schedule({ name: 'Sooner' }),
       schedule({ name: 'Broken', failing: true, lastRunStatus: 'error' }),
@@ -71,7 +71,7 @@ describe('schedules card', () => {
       schedule({
         scheduleId: 'a'.repeat(64),
         name: `<a href="https://example.test">${'é'.repeat(256)}`,
-        description: 'x'.repeat(200),
+        description: 'x'.repeat(2_000),
       }),
     );
     const payload = renderScheduleCard(many);
