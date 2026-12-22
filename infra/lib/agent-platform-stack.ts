@@ -1990,6 +1990,16 @@ export class AgentPlatformStack extends cdk.Stack {
       resources: [`${resources.workspaceBucket.bucketArn}/*/attachments/*`],
     }));
 
+    // Files the agent attaches to a reply (chat-files.ts). Read-only, and only
+    // the scratch folder it delivers from. Same reason as above for not relying
+    // on the factory's tag-conditioned grant.
+    resources.routerLambdaRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'WorkspaceWorkFileRead',
+      effect: iam.Effect.ALLOW,
+      actions: ['s3:GetObject'],
+      resources: [`${resources.workspaceBucket.bucketArn}/*/work/*`],
+    }));
+
     // DB secret — construct the secret from the ARN prop
     resources.dbSecret = secretsmanager.Secret.fromSecretCompleteArn(
       this, 'ImportedDbSecret', props.databaseSecretArn

@@ -56,7 +56,7 @@ import { Sha256 } from '@aws-crypto/sha256-js';
 import { defaultProvider } from '@aws-sdk/credential-provider-node';
 import { HttpRequest } from '@smithy/protocol-http';
 import { ECSClient, RunTaskCommand } from '@aws-sdk/client-ecs';
-import { S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import {
   ChangeMessageVisibilityCommand,
   type MessageAttributeValue,
@@ -101,6 +101,12 @@ import {
   readFeedbackVote,
   withFeedbackButtons,
 } from './feedback';
+import {
+  readChatFiles,
+  sendChatFiles,
+  type ChatFile,
+  type ChatFileDependencies,
+} from './chat-files';
 import {
   citeSources,
   safeElements,
@@ -2129,6 +2135,8 @@ interface AgentInvocationContext {
   markdown?: boolean;
   /** Ask the agent to footnote what it looked up (see sources.ts). */
   sources?: boolean;
+  /** Let the agent attach files to its reply. */
+  chatFiles?: boolean;
   /** Ask the agent to title the chat this turn starts. */
   sessionTitle?: boolean;
   /** Receives the runtime's start, progress and heartbeat events. */
@@ -2165,6 +2173,7 @@ interface AgentCoreResult {
   markdown?: boolean;
   /** The agent's title for a chat this turn started. */
   sessionTitle?: ChatSessionTitle;
+  chatFiles?: ChatFile[];
   errorClass?: string;
   errorSource?: 'harness' | 'router';
   /**
@@ -2397,6 +2406,7 @@ function addOptionalAgentContext(
   if (context.turnId) payload.turn_id = context.turnId;
   if (context.markdown) payload.markdown = true;
   if (context.sources) payload.sources = true;
+  if (context.chatFiles) payload.chat_files = true;
   if (context.sessionTitle) payload.session_title = true;
 }
 
@@ -2654,6 +2664,7 @@ function parseAgentCoreResult(
     failed,
     ...(metadata.markdown === true ? { markdown: true } : {}),
     sessionTitle: readChatSessionTitle(metadata.session_title),
+    chatFiles: readChatFiles(metadata.chat_files),
     errorClass:
       typeof metadata.error_class === 'string'
         ? metadata.error_class
@@ -2957,6 +2968,71 @@ async function finishLiveReply(
     });
   }
   return finished;
+}
+
+async function chatFileDependencies(
+  log: ReturnType<typeof createLogger>
+): Promise<ChatFileDependencies> {
+  const chat = await getChatClient();
+  return {
+    log,
+    open: async key => {
+      const object = await s3Client.send(
+        new GetObjectCommand({ Bucket: process.env.WORKSPACE_BUCKET, Key: key })
+      );
+      return {
+        body: object.Body as Readable,
+        bytes: object.ContentLength ?? Number.POSITIVE_INFINITY,
+      };
+    },
+    upload: async (parent, file, body) => {
+      const { data } = await chat.media.upload({
+        parent,
+        requestBody: { filename: file.name },
+        media: { mimeType: file.contentType, body },
+      });
+      return { ...data };
+    },
+    post: async (parent, requestBody) => {
+      await chat.spaces.messages.create({
+        parent,
+        messageReplyOption: 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD',
+        requestBody,
+      });
+    },
+  };
+}
+
+/** Best effort: the reply already links to the same files in Drive. */
+async function attachReplyFiles(
+  human: HumanMessage,
+  user: AgentUser,
+  files: ChatFile[] | undefined,
+  log: ReturnType<typeof createLogger>
+): Promise<void> {
+  if (
+    !files?.length ||
+    human.chatEvent.space.type !== 'DM' ||
+    !user.workspacePrefix ||
+    !process.env.WORKSPACE_BUCKET
+  ) {
+    return;
+  }
+  try {
+    await sendChatFiles(
+      {
+        spaceName: human.spaceName,
+        threadName: human.threadName,
+        workspacePrefix: user.workspacePrefix,
+      },
+      files,
+      await chatFileDependencies(log)
+    );
+  } catch (error) {
+    log.warn('Files could not be attached', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+  }
 }
 
 /**
@@ -6772,6 +6848,7 @@ async function invokeOwnerAgentWithDependencies(
             conversationSessionId
           ),
           ...(CHAT_NATIVE_MARKDOWN ? { markdown: true, sources: true } : {}),
+          ...(human.chatEvent.space.type === 'DM' ? { chatFiles: true } : {}),
           ...(startsChatSession(human) ? { sessionTitle: true } : {}),
           ...(live
             ? { turnId, onEvent: event => live?.onAgentEvent(event) }
@@ -7016,6 +7093,7 @@ async function handleOwnerTurn(
   }
   // First, because a thumbs up or down is saved against this row.
   await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
+  await attachReplyFiles(human, prepared.user, turn.result.chatFiles, log);
   await titleChatSession(human, turn.result.sessionTitle, log);
 }
 

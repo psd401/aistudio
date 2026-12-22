@@ -1197,6 +1197,17 @@ The router asks for footnotes with `sources: true`, only when it also asks for
 Markdown (`CHAT_NATIVE_MARKDOWN`). A reply that falls back to Chat's own syntax
 gets a plain "Sources" list from the image (`chat_sources.py`).
 
+## Files under an answer
+
+In a direct message the agent can attach up to five files, each under 50 MB, to
+its reply. It still delivers them to Drive first, so the link in the answer works
+even if attaching fails. The agent names files in its `work/` folder
+(`chat_files.py`), and the router reads them from the saved workspace and posts
+each one under the answer (`infra/lambdas/agent-router/chat-files.ts`).
+
+Google lets an app upload files only if it is private to one organization. On a
+failure search the Router logs for `File could not be attached`.
+
 ## "Ask PSD Agent" on any message
 
 A person can pick the agent from a message's menu. The answer goes to their own

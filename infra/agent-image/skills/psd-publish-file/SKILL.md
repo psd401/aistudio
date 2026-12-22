@@ -187,8 +187,9 @@ Put the `url` value **bare, on a line by itself**.
 - ❌ Wrong: `[the deck](url)` or bolding. Chat's renderer corrupts long URLs.
 - ❌ Wrong: describing the file without pasting the URL. The user cannot see the
   tool result; if the link is not in your reply, they got nothing.
-- ❌ Wrong: saying you have "attached" the file. You cannot attach anything —
-  Chat replies carry no attachments. The link is the delivery.
+- ❌ Wrong: saying you have "attached" the file. The link is the delivery. When
+  your turn has a `[files: …]` line you can attach the file as well, the way that
+  line says, but still paste the link.
 
 ## What this is NOT
 

@@ -28,6 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat, to_native_markdown
+from chat_files import split_chat_files
 from chat_sources import list_sources
 from chat_title import split_chat_title
 from turn_control import TurnControl, step_name
@@ -299,6 +300,8 @@ class TurnResult:
     markdown: bool = False
     # {"title", "icon"} the agent gave a chat this turn started, else None.
     session_title: Optional[Dict[str, str]] = None
+    # Workspace paths in work/ the agent wants attached to its reply.
+    chat_files: List[str] = dataclasses.field(default_factory=list)
     # A failure this ATTEMPT hit that has not been written to agent_failures
     # yet, because `process()` may still recover the turn by retrying it (see
     # `_should_retry_upstream`). `process()` is the only reader: it flushes the
@@ -970,6 +973,7 @@ class OpenClawAdapter(HarnessAdapter):
         self._turn_control: Optional[TurnControl] = None
         # The title the agent gave a chat that this turn started.
         self._session_title: Optional[Dict[str, str]] = None
+        self._chat_files: List[str] = []
         self._reply_markdown = False
         self._gateway_port: int = 3100
         self._process: Optional[subprocess.Popen] = None
@@ -1790,12 +1794,14 @@ class OpenClawAdapter(HarnessAdapter):
             self._turn_control = control
             self._reply_markdown = markdown
             self._session_title = None
+            self._chat_files = []
         result = self._process_with_retry(
             message, session_id, model_override, deadline_s, _is_nudge,
             allow_silent=allow_silent,
         )
         result.markdown = self._reply_markdown
         result.session_title = self._session_title
+        result.chat_files = self._chat_files
         return result
 
     def _format_reply(self, text: str) -> str:
@@ -1805,6 +1811,8 @@ class OpenClawAdapter(HarnessAdapter):
         """
         text, title = split_chat_title(text)
         self._session_title = title or self._session_title
+        text, files = split_chat_files(text)
+        self._chat_files = files or self._chat_files
         if self._reply_markdown:
             native = to_native_markdown(text)
             if native is not None:

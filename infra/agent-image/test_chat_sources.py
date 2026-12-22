@@ -39,6 +39,7 @@ class ChatSourcesTests(unittest.TestCase):
     def test_the_adapter_keeps_footnotes_only_in_markdown(self):
         adapter = OpenClawAdapter.__new__(OpenClawAdapter)
         adapter._session_title = None
+        adapter._chat_files = []
         adapter._reply_markdown = True
         self.assertEqual(adapter._format_reply(REPLY), REPLY)
         adapter._reply_markdown = False

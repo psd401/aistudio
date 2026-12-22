@@ -50,6 +50,7 @@ from harness_adapter import OpenClawAdapter
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
+from chat_files import FILES_REQUEST
 from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
@@ -1582,6 +1583,9 @@ def main():
                                         whether this one is
             sources                   — true when the caller can show the
                                         reply's footnotes as sources
+            chat_files                — true when the caller can attach
+                                        files from work/ to the reply; they
+                                        come back as metadata.chat_files
             session_title             — true when this turn starts a Chat session
                                         that needs a title; it comes back as
                                         metadata.session_title
@@ -2004,6 +2008,9 @@ def main():
         if payload.get("sources") is True:
             framed = f"{SOURCES_REQUEST}\n{framed}"
 
+        if payload.get("chat_files") is True:
+            framed = f"{FILES_REQUEST}\n{framed}"
+
         if payload.get("session_title") is True:
             framed = f"{TITLE_REQUEST}\n{framed}"
 
@@ -2241,6 +2248,7 @@ def main():
                 "markdown": bool(getattr(result, "markdown", False)),
                 # {"title", "icon"} for a chat this turn started, else None.
                 "session_title": getattr(result, "session_title", None),
+                "chat_files": getattr(result, "chat_files", []),
             }
 
         # Zero-usage successful turn: emit the metric the AgentPlatform stack
