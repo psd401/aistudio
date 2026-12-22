@@ -82,6 +82,34 @@ Run statuses you will see in `lastRunStatus` and in `runs`:
 | `skipped` | Never ran; the fire was coalesced away. Not a failure. |
 | `promoted` | Handed to the background job runner; its own row carries the outcome. |
 
+### Showing the user their schedules: `list.js --card`
+
+When the user asks to see their schedules, run:
+
+```bash
+node /opt/psd-skills/psd-schedules/list.js --card
+```
+
+It prints one line, such as `<<<CHAT_CARD>>> 0f8f...`. End your reply with that
+line exactly as printed. It is replaced by a card that shows each schedule with
+its next run, its last run and buttons. Do not list the schedules again in text.
+Add at most one sentence, for something the card can't say. With no schedules
+it prints the usual JSON, so say there are none. Use plain `list.js` when you
+need the ids or prompts yourself, and in a scheduled run.
+
+A click on the card arrives as your next message:
+
+| Message | What to do |
+|---|---|
+| `[button] intent=schedule_pause schedule_id=<id>` | `update.js --schedule-id <id> --enabled false`, then confirm in one sentence |
+| `[button] intent=schedule_resume schedule_id=<id>` | `update.js --schedule-id <id> --enabled true`, then confirm with the next run |
+| `[button] intent=schedule_run_now schedule_id=<id>` | Find the schedule with `list.js`, do what its prompt says now, and reply with the result. Do not create or change a schedule |
+| `[button] intent=schedule_change schedule_id=<id>` | Say what it does now and ask what to change. Change nothing until they answer |
+
+The click is the user's go-ahead for pause, resume and run now, so do not ask
+again. If the prompt itself would send something to other people, show it and
+ask first.
+
 ### `update_schedule` — change fields on an existing schedule
 
 ```bash

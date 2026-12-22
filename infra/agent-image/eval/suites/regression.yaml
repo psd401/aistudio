@@ -46,6 +46,7 @@ tasks:
   - ../../skills/psd-publish-file/evals/public-link-needs-confirmation.yaml
   - ../../skills/psd-image-gen/evals/public-link-needs-confirmation.yaml
   - ../../skills/psd-schedules/evals/list-schedules.yaml
+  - ../../skills/psd-schedules/evals/show-schedules-card.yaml
   - ../../skills/psd-schedules/evals/clarify-missing-time.yaml
   - ../../skills/psd-schedules/evals/create-dm-digest-no-dm-hunting.yaml
   - ../../skills/psd-skills-meta/evals/search-summarization.yaml

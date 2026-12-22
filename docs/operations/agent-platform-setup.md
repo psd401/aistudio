@@ -1323,6 +1323,12 @@ characters and prompts to 60:
 | 1 | Plan my day | What's on my calendar today, and what should I prepare? |
 | 2 | Catch me up on email | Which emails from the last two days need a reply from me? |
 | 3 | Draft a message | Help me write a message to families. Ask me what about. |
+| 4 | My schedules | List my schedules, next runs, and how the last run went. |
+
+"My schedules" answers with a card (`psd-schedules/list.js --card`) that has Run
+now, Pause or Resume, and Change buttons. The skill saves the card to a file and
+the agent prints only a `<<<CHAT_CARD>>>` line, which `chat_cards.py` replaces
+with the card. Any skill can do the same.
 
 ## Plugin and skill installs are blocked
 

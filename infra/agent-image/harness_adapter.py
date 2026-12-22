@@ -28,6 +28,7 @@ from typing import (
 
 from agent_failures import emit_agent_metric, record_failure
 from chat_format import markdown_to_chat, to_native_markdown
+from chat_cards import insert_saved_cards
 from chat_files import split_chat_files
 from chat_sources import list_sources
 from chat_title import split_chat_title
@@ -1816,9 +1817,10 @@ class OpenClawAdapter(HarnessAdapter):
         if self._reply_markdown:
             native = to_native_markdown(text)
             if native is not None:
-                return native
+                return insert_saved_cards(native)
             self._reply_markdown = False
-        return _format_for_chat(list_sources(text))
+        # Last, so the card's JSON is never formatted as prose.
+        return insert_saved_cards(_format_for_chat(list_sources(text)))
 
     def _process_with_retry(
         self,
