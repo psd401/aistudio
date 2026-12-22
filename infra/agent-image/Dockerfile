@@ -223,6 +223,8 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   after every turn). Model swaps remain one id string.
 #   tools.deny lists 2026.12's new built-in tools that can't work in Chat or
 #   would bypass our own skills and approvals, which also keeps the prompt small.
+#   telemetry.enabled=false and update.checkOnStart=false: no outbound calls we
+#   did not ask for, and the image pins the version anyway.
 #   tools.toolSearch=false (2026-07-08, #1138): toolSearch is an EXPERIMENTAL
 #   off-by-default mode we enabled for the GLM-5 token diet; with it every
 #   action costs search/describe/call round-trips through a JS sandbox
@@ -399,6 +401,8 @@ COPY skills /opt/psd-skills
 # an invalid provider would otherwise boot successfully and fail only when a
 # user invokes web_search.
 ARG BEDROCK_PLUGIN_VERSION=2026.12.17
+# The plugin matches models with a pattern ("sonnet-(?:4-[56]|5...)"), so the full
+# id no longer appears in it. openclaw_upstream_check.mjs asserts the exact entry.
 ARG BEDROCK_PLUGIN_ASSERTION=sonnet-5
 ARG PARALLEL_PLUGIN_VERSION=2026.12.17
 ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp
@@ -566,6 +570,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   agent_failures.py       — RDS Data API failure logger
 #   agentcore_wrapper.py    — AgentCore HTTP entrypoint
 #   openclaw_runtime_patch.mjs — fail-closed patch for the pinned host
+#   openclaw_upstream_check.mjs — build-only check of fixes we used to carry
 #   openclaw_aborted_hint.mjs — build-only helper for the patch above (#1897)
 #   openclaw_patch_text.mjs — build-only anchor-replace helper for the patch
 #   workspace_sync.py       — S3 ↔ /home/node/.openclaw sync
@@ -587,6 +592,10 @@ ENV TZ=America/Los_Angeles
 # OpenClaw is explicitly dropped to node by harness_adapter.py. The wrapper
 # and local relay remain root so model-launched processes cannot read request
 # signing authority under /run/psd-agent-authority.
+# The fixes we no longer patch in are still there upstream.
+RUN node /app/openclaw_upstream_check.mjs /app/dist \
+      /opt/openclaw-plugins/amazon-bedrock/dist && \
+    rm /app/openclaw_upstream_check.mjs
 RUN node /app/openclaw_runtime_patch.mjs /app/dist && \
     rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs \
        /app/openclaw_patch_text.mjs && \
