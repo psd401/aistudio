@@ -1550,8 +1550,9 @@ def main():
           - first yield: {"type": "start"} — flushes headers immediately
           - heartbeats:  {"type": "heartbeat", "elapsed_s": int} after every
                          ~30s without another event
-          - progress:    {"type": "progress", "tool": str, "skill"?: str} when
-                         a tool starts; only for a caller that sent `turn_id`
+          - progress:    {"type": "progress", "tool": str, "skill"?: str,
+                         "label"?: str} when a tool starts; only for a caller
+                         that sent `turn_id`, and `label` never in a shared space
           - final yield: {"result": "...", "metadata": {...}}
 
         `{"control": "stop", "turn_id": ...}` is a separate request that ends
@@ -2036,7 +2037,8 @@ def main():
             control = TurnControl(
                 lambda event: loop.call_soon_threadsafe(
                     progress_events.put_nowait, event
-                )
+                ),
+                private=audience != "shared-space" and not invoked_by_email,
             )
             process_options["control"] = control
             _active_turns.register(turn_id, control)

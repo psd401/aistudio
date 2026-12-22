@@ -1160,10 +1160,17 @@ the variable to `false` on the Lambda; no image or code change is needed.
 refuses streams, a lost update, a refused finish) removes it, and the reply goes
 out through the normal path with its durable retry.
 
-**What it shows.** Only fixed phrases from `live-progress.ts`. The runtime sends
-the router a tool name and a skill name, never arguments, file names or model
-text, because everyone in a shared space can read the steps. A new skill shows
-as "Working on it" until it gets a phrase in `SKILL_STEPS`.
+**What it shows.** In a person's own DM, the title the agent gave each command
+("Read tomorrow's calendar") and what it searches the web for. In a shared space
+everyone can read the steps, so only fixed phrases from `live-progress.ts`
+appear there. The runtime sends that title as `label`, and only for a DM.
+Commands, file names and output are never sent. A step with neither a label nor
+a phrase shows as "Working on it".
+
+**When Stop appears.** Google doesn't document it. In dev, Chat showed the button
+only once the live message had a step in it, so the router adds a "Getting ready"
+step at the start. A message still waiting its turn has no live message, so it
+has nothing to stop.
 
 **How Stop works.**
 

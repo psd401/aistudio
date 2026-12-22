@@ -5,9 +5,11 @@ it when the person presses Stop in Google Chat. That second request reaches the
 same microVM while the turn is still running, so it must not wait behind the
 invocation lock the turn holds (see `_serialize_invocations`).
 
-Progress carries a tool name and, when one is recognisable, a skill name. It
-never carries arguments, output or model text: those can hold student data, and
-in a shared space the progress steps are visible to everybody.
+Progress carries a tool name and, when one is recognisable, a skill name. In a
+private conversation it also carries a label: the agent's own title for a
+command, or what it is searching the web for. A shared space never gets a label,
+because everybody there can read the steps. Commands, file names and output are
+never sent.
 """
 
 from __future__ import annotations
@@ -22,9 +24,43 @@ from typing import Any, Callable, Dict, Optional
 _SKILL_PATH = re.compile(r"/psd-skills/([a-z0-9][a-z0-9-]{0,63})(?:/|\b)")
 _TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MAX_ARGS_SCANNED = 4000
+_MAX_LABEL_CHARS = 120
+_WEB_SEARCH_META = re.compile(r'for "(.+)"')
+# Shell syntax, a flag, or a path: signs that this is a command, not a title.
+_LOOKS_LIKE_A_COMMAND = re.compile(r"[`=<>|$;{}\\~*]|(?:^|\s)(?:--?\w|\.{0,2}/)")
 
 
-def progress_event(name: object, args: object) -> Optional[Dict[str, Any]]:
+def progress_label(name: str, meta: object) -> Optional[str]:
+    """The agent's own words for a step, or None when there are none to show.
+
+    OpenClaw describes a command by the title the agent gave it. Without a title
+    it falls back to its own summary ("show notes.md", "cd /tmp") or the command
+    itself, and nothing marks which one this is. Its summaries start in lower
+    case, so only text that starts with a capital and has no shell syntax counts
+    as a title. A title that fails this shows as a fixed phrase instead.
+    """
+    if not isinstance(meta, str):
+        return None
+    if name == "exec":
+        label = meta.strip()
+        if not label[:1].isupper() or _LOOKS_LIKE_A_COMMAND.search(label):
+            return None
+    elif name == "web_search":
+        match = _WEB_SEARCH_META.fullmatch(meta.strip())
+        if not match:
+            return None
+        label = f"Searching the web for \"{match.group(1)}\""
+    else:
+        return None
+    label = " ".join(label.split())
+    if len(label) > _MAX_LABEL_CHARS:
+        label = label[: _MAX_LABEL_CHARS - 1].rstrip() + "…"
+    return label or None
+
+
+def progress_event(
+    name: object, args: object, private: bool = False
+) -> Optional[Dict[str, Any]]:
     """Describe a tool start, or None when it has no usable name."""
     if not isinstance(name, str) or not _TOOL_NAME.fullmatch(name):
         return None
@@ -37,6 +73,9 @@ def progress_event(name: object, args: object) -> Optional[Dict[str, Any]]:
         match = _SKILL_PATH.search(text[:_MAX_ARGS_SCANNED])
         if match:
             event["skill"] = match.group(1)
+    label = progress_label(name, args) if private else None
+    if label:
+        event["label"] = label
     return event
 
 
@@ -44,9 +83,12 @@ class TurnControl:
     """Shared between the event loop and the thread that runs the turn."""
 
     def __init__(
-        self, on_progress: Optional[Callable[[Dict[str, Any]], None]] = None
+        self,
+        on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
+        private: bool = False,
     ) -> None:
         self._stop = threading.Event()
+        self._private = private
         self._on_progress = on_progress
 
     def request_stop(self) -> None:
@@ -61,7 +103,7 @@ class TurnControl:
         if self._on_progress is None:
             return
         try:
-            event = progress_event(name, args)
+            event = progress_event(name, args, self._private)
             if event is not None:
                 self._on_progress(event)
         except Exception:  # noqa: BLE001

@@ -26,6 +26,7 @@ from turn_control import (  # noqa: E402
     StoppedConversations,
     TurnControl,
     progress_event,
+    progress_label,
 )
 
 ZERO_USAGE = {
@@ -90,6 +91,44 @@ class ProgressEventTest(unittest.TestCase):
     def test_a_name_that_could_carry_content_is_dropped(self):
         for name in (None, "", "read the file for Pat", "x" * 65, "a\nb"):
             self.assertIsNone(progress_event(name, None))
+
+    def test_the_agents_title_is_sent_only_in_private(self):
+        title = "Read tomorrow's calendar"
+        self.assertEqual(progress_event("exec", title, private=True)["label"], title)
+        self.assertNotIn("label", progress_event("exec", title))
+        seen = []
+        TurnControl(seen.append).tool_started("exec", title)
+        TurnControl(seen.append, private=True).tool_started("exec", title)
+        self.assertEqual([event.get("label") for event in seen], [None, title])
+
+    def test_a_command_or_file_name_is_never_a_label(self):
+        # The untitled forms are what OpenClaw 2026.12.17 really reports.
+        for name, meta in (
+            ("exec", "run node script /opt/x/run.js, `node run.js --to a@example.com`"),
+            ("exec", "show pat.md -> search \"5\", `cat pat.md | grep 5`"),
+            ("exec", "show pat.md"),
+            ("exec", "cd /tmp (in /home/pat)"),
+            ("exec", "Rscript a.R --name Pat"),
+            ("exec", "FOO=Pat"),
+            ("exec", "Get-Item ./pat.md"),
+            ("read", "from /home/node/.openclaw/pat.md"),
+            ("write", "to /tmp/pat.md (6 chars)"),
+            ("memory_search", "Pat"),
+            ("exec", ""),
+            ("exec", {"command": "ls"}),
+            ("exec", None),
+        ):
+            self.assertIsNone(progress_label(name, meta), (name, meta))
+
+    def test_labels_are_one_short_line(self):
+        self.assertEqual(
+            progress_label("web_search", 'for "MTSS and AI"'),
+            'Searching the web for "MTSS and AI"',
+        )
+        self.assertEqual(progress_label("exec", "Read\n  the list"), "Read the list")
+        self.assertEqual(len(progress_label("exec", "X" * 500)), 120)
+        for title in ("Check the 12/22 calendar", "Read Pat's notes - today", "Élan"):
+            self.assertEqual(progress_label("exec", title), title)
 
     def test_a_broken_listener_cannot_fail_the_turn(self):
         def explode(_event):
