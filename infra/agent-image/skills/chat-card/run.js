@@ -276,7 +276,7 @@ function parseCardJson(json) {
   try {
     card = JSON.parse(json);
   } catch (err) {
-    throw new Error(`--card-json is not valid JSON: ${err.message}`);
+    throw new Error(`--card-json is not valid JSON: ${err.message}`, { cause: err });
   }
   if (typeof card !== 'object' || card === null || Array.isArray(card)) {
     throw new TypeError(
