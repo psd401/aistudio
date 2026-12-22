@@ -356,7 +356,7 @@ function ReconciliationPanel({
           Reconciliation only — NOT model cost. This panel reflects AgentCore /
           infrastructure spend tagged{" "}
           <code className="text-[11px]">costCenter=ai-agents</code> on the
-          execution role. The harness model spend (Claude Sonnet 5 as of #1089)
+          execution role. The harness model spend (a Claude Sonnet model)
           runs through Bedrock Mantle under a separate IAM user&apos;s bearer
           token, so it does <span className="font-medium">not</span> carry this
           tag and will not appear here. Use the token×pricing view above for

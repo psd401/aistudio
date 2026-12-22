@@ -162,6 +162,10 @@ What changed to move the agent harness to Claude Sonnet 5.5, why no
 request-shaping change was needed, deploy order, the 10-prompt dev verification
 run, and rollback.
 
+#### [operations/agent-sonnet-5-6-dev-trial.md](./operations/agent-sonnet-5-6-dev-trial.md)
+What changed to move the agent harness to Claude Sonnet 5.6, how it differs from
+5.5, deploy order, dev checks, and rollback.
+
 #### [operations/psd-observances-annual-refresh.md](./operations/psd-observances-annual-refresh.md)
 Annual NSPRA publication replacement, protected-source handling, repository
 configuration, retrieval validation, and prior-edition retirement.

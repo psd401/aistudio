@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * The one change we make to the pinned OpenClaw runtime: the note the model
- * reads after a run was cut off names the platform as the cause (#1897). See
- * openclaw_aborted_hint.mjs.
+ * The two changes we make to the pinned OpenClaw runtime:
+ *
+ * 1. The note the model reads after a run was cut off names the platform as the
+ *    cause (#1897). See openclaw_aborted_hint.mjs.
+ * 2. The Bedrock plugin gives Sonnet 5.6 the 1-hour prompt cache. 2026.12.17
+ *    predates the model, so it recognizes 5.6 as cacheable but falls back to 5
+ *    minutes, ignoring `cacheRetention: "long"`. AWS lists 1 hour as supported.
+ *
+ * Usage: openclaw_runtime_patch.mjs <host dist dir> <bedrock-options.js>
  *
  * The backports this script carried for 2026.7.2-beta.5 (caller-owned session
  * managers, ingress-persisted user turns, and no-op file edits that ended the
@@ -28,6 +34,10 @@ import { fail, replaceOnce } from "./openclaw_patch_text.mjs";
 
 const EXPECTED_OPENCLAW_VERSION = "2026.12.17";
 const distDir = path.resolve(process.argv[2] ?? "/app/dist");
+const bedrockOptionsPath = path.resolve(
+  process.argv[3] ??
+    "/opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js",
+);
 const packagePath = path.join(path.dirname(distDir), "package.json");
 
 // Build-only path: the Dockerfile supplies the immutable /app/dist directory.
@@ -76,6 +86,19 @@ fs.writeFileSync(
   ),
 );
 
+// eslint-disable-next-line security/detect-non-literal-fs-filename
+const bedrockOptions = fs.readFileSync(bedrockOptionsPath, "utf8");
+// eslint-disable-next-line security/detect-non-literal-fs-filename
+fs.writeFileSync(
+  bedrockOptionsPath,
+  replaceOnce(
+    bedrockOptions,
+    "sonnet-(?:4-[56]|5(?:-5)?)",
+    "sonnet-(?:4-[56]|5(?:-[56])?)",
+    "Sonnet 5.6 one-hour prompt cache",
+  ),
+);
+
 process.stdout.write(
-  `Patched OpenClaw ${EXPECTED_OPENCLAW_VERSION}: ${replyBody.name}\n`,
+  `Patched OpenClaw ${EXPECTED_OPENCLAW_VERSION}: ${replyBody.name}, bedrock-options.js\n`,
 );

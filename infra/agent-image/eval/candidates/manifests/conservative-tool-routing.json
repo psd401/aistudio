@@ -5,7 +5,7 @@
   "declaredAxis": "prompt",
   "axes": {
     "model": {
-      "providerTemplate": "../providers/native-bedrock-sonnet-5-5.json"
+      "providerTemplate": "../providers/native-bedrock-sonnet-5-6.json"
     },
     "harness": {
       "baseImage": "ghcr.io/openclaw/openclaw@sha256:8501b748d5711823652a2cd10daec7db758043f1f1ba095cbbcb103fc5953790",

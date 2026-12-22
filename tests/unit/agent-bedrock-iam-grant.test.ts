@@ -87,10 +87,10 @@ describe("agent Bedrock access via execution-role SigV4", () => {
     // The failure this exists to prevent: profile-only grants AccessDeny 100%
     // of calls, and a missing member region fails only on requests routed
     // there — an intermittent, region-dependent outage.
-    // Both Sonnet generations stay granted while 5.5 is trialled, so a
-    // rollback to a Sonnet 5 image digest needs no IAM deploy. The trailing
+    // Older Sonnet generations stay granted while 5.6 is trialled, so moving
+    // back to an older image needs no IAM deploy. The trailing
     // backtick pins the exact ARN (sonnet-5 is a prefix of sonnet-5-5).
-    for (const model of ["claude-sonnet-5", "claude-sonnet-5-5"]) {
+    for (const model of ["claude-sonnet-5", "claude-sonnet-5-5", "claude-sonnet-5-6"]) {
       expect(stackSource).toContain(`inference-profile/us.anthropic.${model}\``)
       expect(stackSource).toContain(`foundation-model/anthropic.${model}\``)
     }
@@ -115,7 +115,7 @@ describe("agent Bedrock access via execution-role SigV4", () => {
     const [provider, modelId] =
       openclaw.agents.defaults.model.primary.split("/")
     expect(provider).toBe("amazon-bedrock")
-    expect(modelId).toBe("us.anthropic.claude-sonnet-5-5")
+    expect(modelId).toBe("us.anthropic.claude-sonnet-5-6")
     expect(stackSource).toContain(`inference-profile/${modelId}\``)
 
     const declared = openclaw.models.providers[provider]?.models?.map(

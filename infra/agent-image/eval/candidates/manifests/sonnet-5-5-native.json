@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "sonnet-5-5-native",
+  "baseline": "baseline.json",
+  "declaredAxis": "model",
+  "axes": {
+    "model": {
+      "providerTemplate": "../providers/native-bedrock-sonnet-5-5.json"
+    },
+    "harness": {
+      "baseImage": "ghcr.io/openclaw/openclaw@sha256:8501b748d5711823652a2cd10daec7db758043f1f1ba095cbbcb103fc5953790",
+      "hostVersion": "2026.12.17",
+      "bedrockPluginVersion": "2026.12.17",
+      "expectedPluginToken": "sonnet-5",
+      "parallelPluginVersion": "2026.12.17",
+      "parallelPluginEndpoint": "https://search.parallel.ai/mcp"
+    },
+    "prompt": {
+      "variant": "default",
+      "soul": "SOUL.md",
+      "rules": "skills/psd-rules/SKILL.md"
+    }
+  }
+}

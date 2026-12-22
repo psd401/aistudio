@@ -30,6 +30,7 @@ The committed model matrix is:
 | `openai-gpt-oss-120b.json` | OpenAI GPT OSS 120B | Mantle OpenAI-compatible | `none` |
 | `kimi-k2-5.json` | Moonshot Kimi K2.5 | Mantle OpenAI-compatible | `none` |
 | `qwen3-coder-next.json` | Qwen3 Coder Next | Mantle OpenAI-compatible | `none` |
+| `sonnet-5-5-native.json` | Claude Sonnet 5.5 | native Bedrock Converse + SigV4 | `long` |
 | `sonnet-5-mantle-anthropic.json` | Claude Sonnet 5 | Mantle Anthropic Messages | `long` |
 
 Issue #1429 adds two non-model calibration arms:
@@ -135,7 +136,7 @@ entry, and validation fails if a field or source is missing.
 
 | Model | Context / max output | Input / output | Cache read / write |
 |---|---:|---:|---:|
-| Claude Sonnet 5 | operational 200K / 32K | $3 / $15 | $0.30 / $6 |
+| Claude Sonnet 5, 5.5, 5.6 | operational 200K / 32K | $3 / $15 | $0.30 / $6 |
 | GLM-5 | 200K / 128K | $1 / $3.20 | $0 / $0 |
 | GPT OSS 120B | 128K / 16K | $0.15 / $0.60 | $0 / $0 |
 | Kimi K2.5 | 256K / 16K | $0.60 / $3 | $0 / $0 |

@@ -597,7 +597,8 @@ ENV TZ=America/Los_Angeles
 RUN node /app/openclaw_upstream_check.mjs /app/dist \
       /opt/openclaw-plugins/amazon-bedrock/dist && \
     rm /app/openclaw_upstream_check.mjs
-RUN node /app/openclaw_runtime_patch.mjs /app/dist && \
+RUN node /app/openclaw_runtime_patch.mjs /app/dist \
+      /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
     rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs \
        /app/openclaw_patch_text.mjs && \
     chown -R node:node /home/node/.openclaw && \

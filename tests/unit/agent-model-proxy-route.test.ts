@@ -265,14 +265,15 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
     expect(forwarded.messages).toEqual([{ role: "user", content: "hello" }])
   })
 
-  // psd-summarize sends whatever its image defaults to: Sonnet 5.5 in the
-  // current image, Sonnet 5 in an environment not yet promoted to it. One test
+  // psd-summarize sends whatever its image defaults to: Sonnet 5.6 in the
+  // current image, an older Sonnet in an environment not yet promoted to it. One test
   // per model: a second call in one test would reuse the signed nonce and be
   // refused as a replay.
   it.each([
+    "us.anthropic.claude-sonnet-5-6",
     "us.anthropic.claude-sonnet-5-5",
     "us.anthropic.claude-sonnet-5",
-  ])("admits %s while images on Sonnet 5 and 5.5 coexist", async (model) => {
+  ])("admits %s while images on different Sonnets coexist", async (model) => {
     const response = await POST(
       request({
         model,
