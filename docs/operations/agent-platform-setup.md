@@ -1205,8 +1205,8 @@ its reply. It still delivers them to Drive first, so the link in the answer work
 even if attaching fails. The agent names files in its `work/` folder
 (`chat_files.py`), and the router reads them from the saved workspace and posts
 each one under the answer (`infra/lambdas/agent-router/chat-files.ts`). It
-attaches nothing when the answer has one file and one Drive link, because Chat
-already previews that link.
+attaches nothing when the answer has one file and that file's Drive link alone on
+a line, because Chat already previews the link.
 
 Google lets an app upload files only if it is private to one organization. On a
 failure search the Router logs for `File could not be attached`.

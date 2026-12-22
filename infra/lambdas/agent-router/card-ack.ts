@@ -124,8 +124,8 @@ function clickedCard(
     }))
     .filter(section => section.widgets.length > 0);
   // A long card has buttons in every section, and its end may be off screen.
-  const end = 1 + sections.findIndex(section => findButtonLabel(section, clicked));
-  const place = end || sections.length;
+  const index = sections.findIndex(section => findButtonLabel(section, clicked));
+  const place = index === -1 ? sections.length : index + 1;
   return {
     ...card,
     sections: [

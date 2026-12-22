@@ -39,12 +39,21 @@ describe("files under an answer", () => {
     const link = (id: string) => `https://drive.google.com/file/d/${id}/view?usp=drivesdk`
     const one = readChatFiles(["work/a.pdf"])
     const two = readChatFiles(["work/a.pdf", "work/b.pdf"])
-    expect(isShownByDriveLink(one, `Done: ${link("a-1")}`)).toBe(true)
-    expect(isShownByDriveLink(one, `[Done](${link("a-1")}) or ${link("a-1")}`)).toBe(true)
+    expect(isShownByDriveLink(one, `It's ready:\n\n${link("a-1")}\n\nEnjoy.`)).toBe(true)
+    expect(
+      isShownByDriveLink(one, "Here:\nhttps://docs.google.com/document/d/a-1/edit?rtpof=true")
+    ).toBe(true)
     expect(isShownByDriveLink(one, "Done.")).toBe(false)
-    expect(isShownByDriveLink(one, `Done.\n\n[^1]: [Plan](${link("source")})`)).toBe(false)
-    expect(isShownByDriveLink(one, `${link("a-1")} ${link("b-2")}`)).toBe(false)
+    expect(isShownByDriveLink(one, `${link("a-1")}\n${link("b-2")}`)).toBe(false)
     expect(isShownByDriveLink(two, link("a-1"))).toBe(false)
+  })
+
+  test("a link to something else does not keep the file from being attached", () => {
+    const one = readChatFiles(["work/a.pdf"])
+    const source = "https://drive.google.com/file/d/source/view"
+    expect(isShownByDriveLink(one, `I used [the plan](${source}).`)).toBe(false)
+    expect(isShownByDriveLink(one, `I used ${source} for this.`)).toBe(false)
+    expect(isShownByDriveLink(one, `Done.\n\n[^1]: [Plan](${source})`)).toBe(false)
   })
 
   test("only deliverable files inside work/ are read", () => {

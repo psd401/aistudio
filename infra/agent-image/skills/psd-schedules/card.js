@@ -128,7 +128,10 @@ function scheduleSection(schedule) {
   };
 }
 
-/** A one-time schedule that ran and will not run again. A failed one stays. */
+/**
+ * A one-time schedule (`at(...)`) that ran and will not run again: the server
+ * then lists no next runs (lib/agent-schedules). A failed one stays.
+ */
 function isFinished(schedule) {
   return (
     schedule.enabled !== false &&

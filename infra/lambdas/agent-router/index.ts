@@ -3050,11 +3050,14 @@ async function attachReplyFiles(
 ): Promise<void> {
   if (
     !files?.length ||
-    isShownByDriveLink(files, reply) ||
     human.chatEvent.space.type !== 'DM' ||
     !user.workspacePrefix ||
     !process.env.WORKSPACE_BUCKET
   ) {
+    return;
+  }
+  if (isShownByDriveLink(files, reply)) {
+    log.info('File not attached: Chat previews its Drive link');
     return;
   }
   try {
