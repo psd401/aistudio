@@ -2163,9 +2163,37 @@ async function recoverWorkspaceCheckpoint(
   }
 }
 
+/**
+ * True when the last write to this workspace was a batch that finished: its
+ * journal is committed and describes exactly the current manifest. A batch that
+ * stopped partway leaves a `pending` or `prepared` journal, and the older
+ * per-file writes publish a manifest the journal does not have.
+ */
+async function lastFinalizationCommitted(
+  signedWorkspacePrefix: string,
+  manifest: WorkspaceCheckpointManifest,
+): Promise<boolean> {
+  const journal = await readWorkspaceFinalizationJournal(signedWorkspacePrefix)
+  return (
+    journal?.state === "committed" &&
+    workspaceCheckpointManifestsEqual(manifest, journal.nextManifest)
+  )
+}
+
+/**
+ * Establish the committed checkpoint, repairing a partial write if there is one.
+ *
+ * Finding a partial write means listing the whole workspace, which takes over
+ * ten seconds in a large one. `heldGeneration` is the checkpoint a warm runtime
+ * already has on disk. When that is still the committed one and the last batch
+ * finished, there is nothing to repair or download, so the listing is skipped.
+ * A runtime that holds nothing never gets that shortcut, so every new container
+ * still checks the workspace in full.
+ */
 export async function ensureWorkspaceCheckpoint(
   signedWorkspacePrefix: string,
   finalizationBinding?: WorkspaceFinalizationBinding,
+  heldGeneration?: string,
 ): Promise<EnsureWorkspaceCheckpointResult> {
   const checkpoint =
     await withWorkspaceGenerationLock<EnsureWorkspaceCheckpointResult>(
@@ -2177,6 +2205,20 @@ export async function ensureWorkspaceCheckpoint(
       let manifest = await readWorkspaceCheckpointManifest(
         signedWorkspacePrefix,
       )
+      if (
+        manifest &&
+        manifest.workspaceGeneration === heldGeneration &&
+        (await lastFinalizationCommitted(signedWorkspacePrefix, manifest))
+      ) {
+        log.info("Workspace checkpoint already held", {
+          objects: manifest.entries.length,
+          manifestMs: Date.now() - startedAt,
+        })
+        return {
+          checkpointReady: true as const,
+          workspaceGeneration: manifest.workspaceGeneration,
+        }
+      }
       const manifestReadAt = Date.now()
       let snapshot = await readWorkspaceGenerationSnapshot(
         signedWorkspacePrefix,
@@ -4687,8 +4729,9 @@ async function recoverWorkspaceFinalizationClaim(
 /**
  * Publish every turn-final workspace mutation behind one generation fence.
  *
- * `ensureWorkspaceCheckpoint` already performed the authoritative full S3
- * scan after the Router acquired the owner-wide lease. Its signed proof lets
+ * `ensureWorkspaceCheckpoint` already established the committed manifest after
+ * the Router acquired the owner-wide lease, with a full S3 scan unless this
+ * runtime holds that exact checkpoint. Its signed proof lets
  * this operation seed the batch from the exact committed manifest instead of
  * repeating that same scan once per changed SQLite file. The manifest Put
  * below remains the single commit point; exact-version anchors are durable

@@ -1119,6 +1119,42 @@ class WorkspaceGenerationFenceTests(unittest.TestCase):
 
         list_snapshot.assert_called_once_with("owner")
 
+    def test_refresh_sends_held_generation_and_trusts_an_unchanged_answer(self):
+        held = workspace_sync._RemoteWorkspaceSnapshot(
+            paths=(),
+            sizes={},
+            e_tags={},
+            generation=workspace_sync._generation_for_entries({}),
+        )
+        workspace_sync._remote_workspace_snapshots["owner"] = held
+        response = {
+            "checkpointReady": True,
+            "workspaceGeneration": held.generation,
+            "atomicCheckpointCommitVersion": 1,
+            "checkpointFinalizationProof": "opaque-proof",
+        }
+
+        with mock.patch.object(
+            workspace_sync, "WORKSPACE_DIR", self.root
+        ), mock.patch.object(
+            workspace_sync, "_broker_request", return_value=response
+        ) as broker, mock.patch.object(
+            workspace_sync, "_list_remote_workspace_snapshot"
+        ) as list_snapshot, mock.patch.object(
+            workspace_sync, "pull_workspace"
+        ) as pull:
+            self.assertEqual(workspace_sync.refresh_workspace("owner"), 0)
+
+        self.assertEqual(
+            broker.call_args.args[0],
+            {
+                "operation": "ensure-checkpoint",
+                "workspaceGeneration": held.generation,
+            },
+        )
+        list_snapshot.assert_not_called()
+        pull.assert_not_called()
+
     def test_refresh_records_atomic_finalization_capability_and_proof(self):
         generation = workspace_sync._generation_for_entries({})
         response = {

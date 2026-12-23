@@ -1414,6 +1414,70 @@ describe("durable workspace checkpoints", () => {
     ).toHaveLength(0)
   })
 
+  it("skips the listing only for a runtime that holds the last finished batch", async () => {
+    store.add(`${PREFIX}/state/a.sqlite`, {
+      size: 4,
+      eTag: '"a-old"',
+      body: "aaaa",
+      scope: "Scope=private",
+    })
+    const expiresAt = Math.floor(Date.now() / 1000) + 60
+    const binding = { invocationNonce: "invocation-next", expiresAt }
+    const base = await ensureFinalizationCheckpoint("invocation-warm", expiresAt)
+    stageWorkspaceUpload(RESERVATION_ONE, "state/a.sqlite", '"a-new"', "nnnn")
+    const { workspaceGeneration: held } = await finalizeWorkspaceCheckpoint(
+      "owner@example.com",
+      PREFIX,
+      base.workspaceGeneration,
+      [RESERVATION_ONE],
+      [],
+      base.proof,
+      "invocation-warm",
+      expiresAt,
+    )
+    const ensure = async (heldGeneration?: string) => {
+      const from = store.commands.length
+      const result = await ensureWorkspaceCheckpoint(
+        PREFIX,
+        binding,
+        heldGeneration,
+      )
+      const listings = store.commands
+        .slice(from)
+        .filter((command) => command.name === "ListObjectsV2Command").length
+      return { result, listings }
+    }
+
+    const warm = await ensure(held)
+    expect(warm.listings).toBe(0)
+    expect(warm.result).toEqual({
+      checkpointReady: true,
+      workspaceGeneration: held,
+      atomicCheckpointCommitVersion: 1,
+      checkpointFinalizationProof: expect.any(String),
+    })
+    // A new container, and one that missed another container's save.
+    expect((await ensure()).listings).toBe(1)
+    expect((await ensure(base.workspaceGeneration)).listings).toBe(1)
+
+    // A batch that stopped partway left a changed file behind: repair it.
+    seedPendingFinalizationJournal(
+      held,
+      String(warm.result.checkpointFinalizationProof),
+      [RESERVATION_TWO],
+    )
+    store.add(`${PREFIX}/state/partial.md`, {
+      size: 1,
+      eTag: '"partial"',
+      body: "p",
+      scope: "Scope=private",
+    })
+    const repaired = await ensure(held)
+    expect(repaired.listings).toBeGreaterThan(0)
+    expect(repaired.result.workspaceGeneration).toBe(held)
+    expect(store.current(`${PREFIX}/state/partial.md`)).toBeUndefined()
+  })
+
   it("reclaims an exact pending batch after a crash midway through reservation claims", async () => {
     const expiresAt = Math.floor(Date.now() / 1000) + 60
     const checkpoint = await ensureFinalizationCheckpoint(
