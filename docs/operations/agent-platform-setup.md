@@ -1405,7 +1405,8 @@ again, and deletes what was picked (`infra/lambdas/agent-router/chat-cleanup.ts`
   uses it, and that route accepts only the router's own `chat-cleanup:` sessions,
   never an agent turn.
 - **What it leaves alone:** the session it is used in, sessions active in the last
-  hour, and any that change after the list is shown.
+  hour, and any that change after the list is shown. A message sent in the
+  moment a session is being deleted can still go with it.
 - **What stays:** the agent's own copy of the chat in its workspace. Any
   Google Vault retention rule the district has for Chat still applies.
 
