@@ -119,6 +119,13 @@ function isNotVisible(error) {
   return /file not found|notFound|insufficientFilePermissions/i.test(text);
 }
 
+/** The user hasn't connected Google, or has to connect it again. */
+function needsConsent(error) {
+  return ['needs-auth', 'token-revoked', 'scope-upgrade-required'].includes(
+    error.responseBody?.status,
+  );
+}
+
 async function lookup(scope, fileId, request) {
   try {
     const result = await request('/api/agent/workspace-execute', {
@@ -143,8 +150,9 @@ async function checkFile({ fileId, userEmail }, request = requestAgentBroker) {
   if (!asAgent) {
     try {
       asUser = await lookup('user', fileId, request);
-    } catch {
-      // The user may not have connected Google. The sharing steps still apply.
+    } catch (error) {
+      if (!needsConsent(error)) throw error;
+      // The sharing steps still apply without the user's own view.
       return {
         status: 'not-shared',
         file_id: fileId,

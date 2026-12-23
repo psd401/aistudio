@@ -1648,6 +1648,37 @@ export class AgentPlatformStack extends cdk.Stack {
     mcpKeyProvisioner.node.addDependency(resources.aistudioMcpApiKeySecret);
   }
 
+  /** AWS services the root-owned loopback relay calls for the agent. */
+  private grantRelayAwsServices(role: iam.Role): void {
+    // Amazon Polly text-to-speech (psd-tts skill). The root-owned loopback
+    // relay authenticates via this execution role's standard SigV4 credential
+    // chain; OpenClaw's model-facing exec subprocess never receives reusable
+    // credentials. The fixed relay uses only the synchronous SynthesizeSpeech
+    // API (the skill chunks long text and concatenates the MP3s), so we grant
+    // exactly that action and nothing else. SynthesizeSpeech does not support
+    // resource-level permissions, so the resource must be '*'. Synthesized
+    // MP3s are published through the owner-bound workspace storage broker;
+    // this role has no S3 permissions.
+    role.addToPolicy(new iam.PolicyStatement({
+      sid: 'PollyTextToSpeech',
+      effect: iam.Effect.ALLOW,
+      actions: ['polly:SynthesizeSpeech'],
+      resources: ['*'],
+    }));
+
+    // Web search (OpenClaw's web_search tool). The root-owned loopback relay
+    // makes the call, so the model-facing process never holds a credential.
+    // Limited to the one search tool AWS manages.
+    role.addToPolicy(new iam.PolicyStatement({
+      sid: 'AgentCoreWebSearch',
+      effect: iam.Effect.ALLOW,
+      actions: ['bedrock-agentcore:InvokeWebSearch'],
+      resources: [
+        `arn:${this.partition}:bedrock-agentcore:${this.region}:aws:tool/web-search.v1`,
+      ],
+    }));
+  }
+
   private createAgentCoreRole(
     props: AgentPlatformStackProps,
     resources: AgentPlatformBuildResources,
@@ -1761,33 +1792,7 @@ export class AgentPlatformStack extends cdk.Stack {
       ],
     }));
 
-    // Amazon Polly text-to-speech (psd-tts skill). The root-owned loopback
-    // relay authenticates via this execution role's standard SigV4 credential
-    // chain; OpenClaw's model-facing exec subprocess never receives reusable
-    // credentials. The fixed relay uses only the synchronous SynthesizeSpeech
-    // API (the skill chunks long text and concatenates the MP3s), so we grant
-    // exactly that action and nothing else. SynthesizeSpeech does not support
-    // resource-level permissions, so the resource must be '*'. Synthesized
-    // MP3s are published through the owner-bound workspace storage broker;
-    // this role has no S3 permissions.
-    resources.agentCoreExecutionRole.addToPolicy(new iam.PolicyStatement({
-      sid: 'PollyTextToSpeech',
-      effect: iam.Effect.ALLOW,
-      actions: ['polly:SynthesizeSpeech'],
-      resources: ['*'],
-    }));
-
-    // Web search (OpenClaw's web_search tool). The root-owned loopback relay
-    // makes the call, so the model-facing process never holds a credential.
-    // Limited to the one search tool AWS manages.
-    resources.agentCoreExecutionRole.addToPolicy(new iam.PolicyStatement({
-      sid: 'AgentCoreWebSearch',
-      effect: iam.Effect.ALLOW,
-      actions: ['bedrock-agentcore:InvokeWebSearch'],
-      resources: [
-        `arn:${this.partition}:bedrock-agentcore:${this.region}:aws:tool/web-search.v1`,
-      ],
-    }));
+    this.grantRelayAwsServices(resources.agentCoreExecutionRole);
 
     // HyperFrames render invocation (psd-hyperframes skill, #1175/#1442).
     // Scoped to the single render function ARN. The root-owned loopback relay

@@ -802,6 +802,7 @@ function isReferenceDataUrl(value: string): boolean {
 
 /** The validated reference images, or null when the input is not acceptable. */
 function validatedReferences(input: OpenAiImageOperationInput): string[] | null {
+  if (input.referenceDataUrls != null && !Array.isArray(input.referenceDataUrls)) return null;
   const raw = Array.isArray(input.referenceDataUrls)
     ? input.referenceDataUrls
     : typeof input.referenceDataUrl === "string"

@@ -433,6 +433,17 @@ describe("POST /api/agent/credentials upstream timeouts", () => {
       code: "image_generation_failed",
     })
   })
+
+  it("keeps the general message for every other operation", async () => {
+    executeFreshserviceOperationMock.mockRejectedValueOnce(new Error("boom"))
+
+    const response = await POST(
+      request({ operation: "freshservice", method: "GET", path: "/tickets" })
+    )
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({ error: "Credential operation failed" })
+  })
 })
 
 describe("POST /api/agent/credentials prr-mcp", () => {

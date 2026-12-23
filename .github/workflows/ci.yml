@@ -198,11 +198,11 @@ jobs:
     # collect a user's secret — had no coverage in any runner. It does now.
     - name: Run psd-credentials skill tests (Bun)
       run: bun run test:skill:credentials
+      env:
+        CI: true
 
     - name: Run agent web-search plugin tests
       run: bun run test:skill:web-search
-      env:
-        CI: true
 
     # Credential-entry consent token (Bun, #1887). Same reason as the Atrium
     # smokes: consent-token.ts imports pure-ESM `jose`, which next/jest cannot

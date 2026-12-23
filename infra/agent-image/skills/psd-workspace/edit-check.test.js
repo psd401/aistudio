@@ -88,7 +88,9 @@ describe('checkFile', () => {
   });
 
   test('sharing steps still come back when the user has not connected Google', async () => {
-    const needsAuth = new Error('Workspace authorization is required');
+    const needsAuth = Object.assign(new Error('Workspace authorization is required'), {
+      responseBody: { status: 'needs-auth' },
+    });
     expect(await check({ user: needsAuth })).toMatchObject({ status: 'not-shared' });
   });
 
@@ -102,5 +104,6 @@ describe('checkFile', () => {
   test('an outage is an error, not "not shared"', async () => {
     const outage = new Error('Agent broker rejected the request (HTTP 502): upstream');
     await expect(check({ agent: outage })).rejects.toThrow('502');
+    await expect(check({ user: outage })).rejects.toThrow('502');
   });
 });

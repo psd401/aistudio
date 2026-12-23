@@ -689,26 +689,25 @@ function clock(seconds) {
  */
 function formatTranscript(results) {
   const plain = String(results?.transcripts?.[0]?.transcript || '');
-  const segments = Array.isArray(results?.audio_segments) ? results.audio_segments : [];
-  const speakers = new Map();
+  const segments = (results?.audio_segments || []).filter((segment) => segment.transcript?.trim());
+  // Words with no speaker to put them under would be lost, so keep plain text.
+  if (segments.some((segment) => !segment.speaker_label)) return { transcript: plain, speakers: 0 };
+
+  const labels = [...new Set(segments.map((segment) => segment.speaker_label))];
+  if (labels.length < 2) return { transcript: plain, speakers: labels.length };
+
   const turns = [];
   for (const segment of segments) {
-    const text = String(segment?.transcript || '').trim();
-    // Some of the words would be lost if a segment had no speaker to put it under.
-    if (text && !segment.speaker_label) return { transcript: plain, speakers: 0 };
-    if (!text) continue;
-    if (!speakers.has(segment.speaker_label)) speakers.set(segment.speaker_label, speakers.size + 1);
-    const speaker = speakers.get(segment.speaker_label);
+    const text = segment.transcript.trim();
     const last = turns.at(-1);
-    if (last?.speaker === speaker) last.text += ` ${text}`;
-    else turns.push({ speaker, start: segment.start_time, text });
+    if (last?.label === segment.speaker_label) last.text += ` ${text}`;
+    else turns.push({ label: segment.speaker_label, start: segment.start_time, text });
   }
-  if (speakers.size < 2) return { transcript: plain, speakers: speakers.size };
   return {
     transcript: turns
-      .map((turn) => `[${clock(turn.start)}] Speaker ${turn.speaker}: ${turn.text}`)
+      .map((turn) => `[${clock(turn.start)}] Speaker ${labels.indexOf(turn.label) + 1}: ${turn.text}`)
       .join('\n'),
-    speakers: speakers.size,
+    speakers: labels.length,
   };
 }
 

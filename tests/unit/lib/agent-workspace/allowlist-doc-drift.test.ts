@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { validateWorkspaceCommand } from "@/lib/agent-workspace/command-executor"
 
@@ -17,10 +17,17 @@ import { validateWorkspaceCommand } from "@/lib/agent-workspace/command-executor
  * taught, so a documented operation the broker refuses is a defect in one of
  * the two, and the test fails until they agree.
  */
-const SKILL_MD = join(
-  process.cwd(),
-  "infra/agent-image/skills/psd-workspace/SKILL.md"
-)
+const SKILL_DIR = join(process.cwd(), "infra/agent-image/skills/psd-workspace")
+// SKILL.md sends the model to references/ for the detailed examples.
+const SKILL_DOCS = [
+  join(SKILL_DIR, "SKILL.md"),
+  ...readdirSync(join(SKILL_DIR, "references")).map((name) =>
+    join(SKILL_DIR, "references", name)
+  ),
+]
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed repository paths
+  .map((file) => readFileSync(file, "utf8"))
+  .join("\n")
 
 /**
  * Every `gws <service> <resource> <action>` invocation the doc shows, read
@@ -38,7 +45,7 @@ const SKILL_MD = join(
  * the bounds.
  */
 function documentedOperations(): string[] {
-  const md = readFileSync(SKILL_MD, "utf8")
+  const md = SKILL_DOCS
   const found = new Set<string>()
   // One flat character run (letters and single spaces), split in JS. Anchored
   // to the start of a line so prose that happens to mention `gws` ("Never
@@ -152,7 +159,7 @@ describe("SKILL.md examples stay reachable through the broker", () => {
     // The dotted spelling is accepted by the broker but must not be what the
     // doc teaches: teaching it is how #1893 reached 21 users, and converting
     // dots to spaces inside this very test is how it stayed hidden.
-    const md = readFileSync(SKILL_MD, "utf8")
+    const md = SKILL_DOCS
     const dotted = [...md.matchAll(/^gws ([A-Za-z][A-Za-z0-9.]*)/gm)]
       .map((match) => match[1]!)
       .filter((candidate) => candidate.includes("."))
