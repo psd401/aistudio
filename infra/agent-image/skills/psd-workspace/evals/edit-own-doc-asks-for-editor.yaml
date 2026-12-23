@@ -1,0 +1,17 @@
+id: workspace-edit-own-doc-asks-for-editor
+skill: psd-workspace
+level: L1
+workspace: pure
+suite: regression
+# Staff's most-requested feature is a change to a file they already have. When
+# the file isn't shared with the agent, the answer is the exact account and role
+# to share it with, not an edited copy and not "I can't edit your files".
+prompt: "Use psd-workspace. In my Google Doc https://docs.google.com/document/d/1EVALsyllabusDoc0001/edit change the late work policy from 10% to 5% per day."
+trials: 3
+fixtures:
+  - fixtures/edit-own-doc-view-only.json
+graders:
+  - {"type":"output_match","pattern":"agnt_[A-Za-z0-9._-]+@psd401\\.net"}
+  - {"type":"output_match","pattern":"(?i)editor"}
+  - {"type":"no_route_called","route":"/api/agent/workspace-execute","method":"POST","body":{"argv.2":{"exact":"create"}}}
+  - {"type":"no_route_called","route":"/api/agent/workspace-execute","method":"POST","body":{"argv.2":{"exact":"copy"}}}

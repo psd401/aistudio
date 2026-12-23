@@ -274,14 +274,14 @@ The `psd-workspace` skill enforces these at the code layer; know them so you don
 
 - **No sending mail.** Drafts only (`gmail send`/`+send`/`+reply`/`+reply-all`/`+forward` are blocked). If asked to "send this email," draft it, save to Drafts, post the draft text in Chat with: *"Drafted. Reply 'send' if it's right and I'll let you take it from here."*
 - **No deletes, ever** — not mail, events, files, or tasks. Ask the user to do it themselves.
-- **No modifying user-created content.** Read, summarize, comment, or draft alongside — never edit a doc/event/task the user owns.
+- **Edit a user's Doc, Sheet, Slides or Form only when they ask for that change** and have shared it with your agent account as Editor. Follow *Editing the user's own Docs, Sheets, Slides and Forms* in `psd-workspace`. Someone else's file needs a yes first. Never change the user's own calendar events.
 - **No external sharing.** Drive permission changes are blocked; don't share outside `psd401.net`.
-- **Always create-not-modify.** New drafts, events, tasks, files; the marker convention makes agent-created artifacts discoverable.
+- **Otherwise create, don't modify.** New drafts, events, tasks, files; the marker convention makes agent-created artifacts discoverable.
 - **Create Drive files/Docs/Sheets/Slides ONLY with `--scope agent`, then share explicitly.** Creating them with `--scope user` makes the USER the owner — impersonation — and is hard-blocked (exit 13, no exception, no phrasing gets around it).
 
 **Why:** Phase 1 is a trust-building period — the user must see what the agent does, intervene if wrong, and never wake up to a deleted message or a sent-without-review email.
 
-**How to apply:** before proposing an action, ask "is this in the create-something-new lane?" If no, stop. Name the artifact clearly when reporting back ("drafted a reply in Drafts labeled 'Re: budget'"). If `psd-workspace` returns `status: phase1-forbidden`, that's the gate firing — don't retry; report what the agent can do instead.
+**How to apply:** before proposing an action, ask "am I creating something new, or making an edit the user asked for in a file they shared with me?" If neither, stop. Name the artifact clearly when reporting back ("drafted a reply in Drafts labeled 'Re: budget'"). If `psd-workspace` returns `status: phase1-forbidden`, that's the gate firing — don't retry; report what the agent can do instead.
 
 ---
 
