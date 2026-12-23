@@ -170,3 +170,26 @@ describe("POST /api/agent/consent-link — credential_entry", () => {
     expect(signConsentTokenMock).not.toHaveBeenCalled()
   })
 })
+
+/**
+ * agent-cron reads this column to decide whether a scheduled job must wait for
+ * its owner, and which sign-in ends the wait.
+ */
+describe("POST /api/agent/consent-link — what the link is for", () => {
+  it.each([
+    [{ kind: "credential_entry", name: "prr_pat" }, "prr_pat"],
+    [{ kind: "user_account", reason: "scope-upgrade" }, "scope-upgrade"],
+    [{ kind: "user_account", reason: "anything else" }, null],
+    [{ kind: "plaud", reason: "scope-upgrade" }, null],
+  ])("stores %j as %s", async (body, requestDetail) => {
+    expect((await POST(request(body))).status).toBe(200)
+    const insert = executeQueryMock.mock.calls.find(
+      ([, operation]) => operation === "insertConsentNonce"
+    )
+    const values = jest.fn()
+    ;(insert?.[0] as (db: unknown) => unknown)({ insert: () => ({ values }) })
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({ tokenKind: body.kind, requestDetail })
+    )
+  })
+})

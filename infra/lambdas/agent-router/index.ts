@@ -1500,11 +1500,12 @@ async function maybeProvisionAgentAccount(
 /** Tell a new person about the wait, in their own direct message only. */
 async function sendAccountSetupNotice(
   human: HumanMessage,
-  log: ReturnType<typeof createLogger>
+  log: ReturnType<typeof createLogger>,
+  send: typeof sendGoogleChatResponse = sendGoogleChatResponse
 ): Promise<void> {
   if (human.isSharedSpace) return;
   try {
-    await sendGoogleChatResponse(
+    await send(
       human.spaceName,
       human.threadName,
       ACCOUNT_SETUP_NOTICE,
@@ -7667,6 +7668,7 @@ export const agentRouterTestHelpers = {
   convertMessageActionToMessage,
   expandShortcutCommand,
   handleFeedbackVote,
+  sendAccountSetupNotice,
   handleSessionCleanup,
   reserveTelemetryMessageId,
   insertTelemetrySummary,

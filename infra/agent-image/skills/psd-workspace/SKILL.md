@@ -89,8 +89,8 @@ and ask them to re-attach the file (or share it via Drive as a fallback).
 
 `drive files get --params '{"fileId":"…","alt":"media"}'` downloads the file in
 the trusted broker. The JSON you get back describes it — `{bytes, mimeType,
-saved_file}` — and now also carries a `media` object telling you where the bytes
-actually are:
+saved_file}` — and also carries a `media` object telling you how to get the
+bytes:
 
 ```json
 {"media": {"workspacePath": "downloads/download.pdf",
@@ -99,14 +99,13 @@ actually are:
            "bytes": 481920, "contentType": "application/pdf"}}
 ```
 
-- **`media.workspacePath`** — the file inside YOUR private workspace. It is not
-  public: nothing here is ever written to the public `public-images/` prefix,
-  because a board agenda or IEP form must not become readable by anyone holding
-  a URL.
-- **`media.downloadUrl`** — a short-lived (about 2 minutes) presigned link to
-  the same object, so you can use it in THIS turn rather than waiting for the
-  next workspace sync. Treat it as a credential: never paste it into chat or
-  into a document.
+- **`media.downloadUrl`** — a short-lived (about 2 minutes) presigned link to a
+  private, temporary copy. Fetch it now, in THIS turn; the copy does not stay.
+  It is never in the public `public-images/` prefix, because a board agenda or
+  IEP form must not become readable by anyone holding a URL. Treat the link as
+  a credential: never paste it into chat or into a document.
+- **`media.workspacePath`** — where to save your copy, under
+  `/home/node/.openclaw/`. Nothing is there until you fetch it.
 - **`media.requiredHeaders` is not optional.** The URL is signed for a bounded
   request with `Range` in the signature, so a plain fetch fails on a
   signature/range mismatch. Send the header exactly as given.
@@ -117,6 +116,7 @@ To get text out of a PDF, hand the local copy to pdf-to-markdown:
 node /opt/psd-skills/psd-workspace/run.js --user <caller> \
   --command "drive files get --params '{\"fileId\":\"<id>\",\"alt\":\"media\"}'"
 # then fetch it WITH the required Range header, and convert the local copy:
+mkdir -p /home/node/.openclaw/downloads
 curl -fsS -H "Range: $(…media.requiredHeaders.Range…)" "$(…media.downloadUrl…)" \
   -o /home/node/.openclaw/downloads/download.pdf
 /opt/agentcore-venv/bin/python3 /opt/psd-skills/psd-pdf-to-markdown/scripts/convert.py \

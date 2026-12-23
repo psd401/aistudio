@@ -76,6 +76,7 @@ import {
 import {
   buildScheduleFailureNoticeText,
   decideScheduleFailureNotice,
+  signInReasonInError,
   type ScheduleFailureNoticeReason,
 } from './schedule-failure-notice';
 import {
@@ -112,6 +113,16 @@ import {
   type RunTelemetry,
 } from './run-telemetry';
 import { runSchedulePreflight } from './schedule-preflight';
+import {
+  buildSignInNoticeText,
+  createScheduleSignIns,
+  decideSignIn,
+  parseSignInState,
+  signInAllowsRun,
+  signInServiceLabel,
+  type ScheduleSignIns,
+  type SignInNeed,
+} from './sign-in-pause';
 import {
   beginScheduleFireExecution,
   claimScheduleFire,
@@ -384,25 +395,33 @@ async function getInternalApiKey(): Promise<string | null> {
 const CONSENT_LINK_ROUTE = '/api/agent/consent-link';
 const CONSENT_LINK_TIMEOUT_MS = 5000;
 
-type OwnerConsentLinkRequest =
-  | { kind: 'user_account' }
-  | { kind: 'credential_entry'; name: 'prr_pat' };
+type OwnerConsentLinkRequest = {
+  kind: SignInNeed['kind'];
+  /** The key to save. Only for `credential_entry`. */
+  name?: string;
+};
 
-/** Which link fixes each auth-type notice reason; `streak` gets none. */
-function consentLinkRequestFor(
+/** Which sign-in each auth-type notice reason needs; `streak` needs none. */
+function signInNeedFor(
   reason: ScheduleFailureNoticeReason,
-): OwnerConsentLinkRequest | null {
+): SignInNeed | null {
   if (reason === 'auth') return { kind: 'user_account' };
   if (reason === 'prr-credential') {
-    return { kind: 'credential_entry', name: 'prr_pat' };
+    return { kind: 'credential_entry', detail: 'prr_pat' };
   }
   return null;
 }
 
+function consentLinkRequestFor(need: SignInNeed): OwnerConsentLinkRequest {
+  return need.kind === 'credential_entry' && need.detail
+    ? { kind: need.kind, name: need.detail }
+    : { kind: need.kind };
+}
+
 /**
  * Mint the owner's fix-it link for a failure DM (#1890): a Google
- * re-authorization link by default, or a one-time credential-entry link for
- * the owner's PSD Public Records token (`prr_pat`).
+ * re-authorization link by default, or the link for whichever service the
+ * run could not sign in to.
  *
  * Deliberately best-effort and `null` on every failure: the owner must still
  * hear that their schedule is broken even if the link cannot be issued (the
@@ -1661,6 +1680,8 @@ interface ScheduledResultContext {
   schedule: AuthorizedSchedule;
   scheduleName: string;
   startTime: number;
+  /** After the owner-wide lock was won; `startTime` includes that wait. */
+  turnStartedAt: number;
   sessionId: string;
   runtimeSessionId: string;
   workspaceLockId: string;
@@ -2036,7 +2057,19 @@ interface ScheduledDeliveryDependencies {
   titleScheduledSession: typeof titleScheduledSession;
   findScheduleChatSession: typeof findScheduleChatSession;
   keepScheduleChatSession: typeof keepScheduleChatSession;
+  signIns: ScheduleSignIns;
 }
+
+const scheduleSignIns = createScheduleSignIns({
+  database: {
+    databaseResourceArn: DATABASE_RESOURCE_ARN,
+    databaseSecretArn: DATABASE_SECRET_ARN,
+    databaseName: DATABASE_NAME,
+  },
+  rds: runTelemetryRdsClient,
+  dynamo: jobLockDynamoClient,
+  schedulesTable: SCHEDULES_TABLE,
+});
 
 const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
   sendPreparedChatMessage,
@@ -2050,6 +2083,7 @@ const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
   titleScheduledSession,
   findScheduleChatSession,
   keepScheduleChatSession,
+  signIns: scheduleSignIns,
 };
 
 function deliverScheduledResult(
@@ -2334,16 +2368,18 @@ interface ScheduleNoticeTarget {
   workspacePrefix: string;
   sessionId: string;
   fireKey?: string;
+  /** When the agent turn began. Absent when the agent never ran. */
+  turnStartedAt?: number;
 }
 
 /**
- * Narrowed to the four fields the target needs, so both the delivery context
+ * Narrowed to the fields the target needs, so both the delivery context
  * and the pre-execution guard context satisfy it without a cast.
  */
 type NoticeContext = Pick<
   ScheduledResultContext,
   'schedule' | 'scheduleName' | 'sessionId' | 'fireIdentity'
->;
+> & { turnStartedAt?: number };
 
 function noticeTargetFromContext(
   context: NoticeContext,
@@ -2356,7 +2392,97 @@ function noticeTargetFromContext(
     workspacePrefix: context.schedule.workspacePrefix,
     sessionId: context.sessionId,
     ...(context.fireIdentity?.key ? { fireKey: context.fireIdentity.key } : {}),
+    ...(context.turnStartedAt ? { turnStartedAt: context.turnStartedAt } : {}),
   };
+}
+
+/**
+ * Pause a schedule that cannot sign in to a service it needs, and tell its
+ * owner the first time. Runs after EVERY turn, not only a failed one: an agent
+ * that meets an expired sign-in usually says so and finishes normally.
+ *
+ * `paused` means the job is stopped for this and its owner knows, so the general
+ * failure notice has nothing to add. `needed` is whether the run met a missing
+ * sign-in at all. Never throws.
+ */
+async function handleScheduleSignIn(
+  target: ScheduleNoticeTarget,
+  fromError: SignInNeed | null,
+  log: Logger,
+  dependencies: ScheduledDeliveryDependencies,
+): Promise<{ needed: boolean; paused: boolean }> {
+  const { signIns } = dependencies;
+  const { ownerEmail, scheduleId, scheduleName } = target;
+  try {
+    const nowMs = Date.now();
+    const requested = target.turnStartedAt
+      ? await signIns.needsSince(ownerEmail, target.turnStartedAt, log)
+      : [];
+    const needs = requested.length > 0 || !fromError ? requested : [fromError];
+    if (needs.length === 0) return { needed: false, paused: false };
+    const schedule = await signIns.read(target, log);
+    if (!schedule) return { needed: true, paused: false };
+    const decision = decideSignIn({
+      needs,
+      existing: schedule.existing,
+      schedule,
+      nowMs,
+    });
+    if (decision.action === 'none') {
+      return { needed: true, paused: schedule.existing?.paused === true };
+    }
+    const { need } = decision;
+    const paused = decision.paused && !schedule.oneTime;
+    const state = {
+      ...need,
+      // From the turn's start: an owner who used the link in this run's own
+      // message before this line has already signed in.
+      since: new Date(target.turnStartedAt ?? nowMs).toISOString(),
+      paused,
+    };
+    // Saved before the message, so that a job is never called paused when it
+    // is not. Undone below if the message does not go out: a job must not stop
+    // without its owner knowing.
+    if (!(await signIns.save(target, state, log))) {
+      return { needed: true, paused: false };
+    }
+    try {
+      const url = await dependencies.mintOwnerConsentLink(
+        target,
+        target.sessionId,
+        log,
+        consentLinkRequestFor(need),
+      );
+      await dependencies.sendChatMessage(
+        target.dmSpaceName,
+        buildSignInNoticeText({
+          scheduleName,
+          need,
+          paused,
+          oneTime: schedule.oneTime,
+          url,
+        }),
+        log,
+        undefined,
+        (await dependencies.findScheduleChatSession(target, log))?.threadName,
+      );
+    } catch (error) {
+      await signIns.clear(target, state, log);
+      throw error;
+    }
+    log.warn('Told the owner their schedule needs a sign-in', {
+      scheduleId,
+      service: need.kind,
+      paused,
+    });
+    return { needed: true, paused: decision.paused };
+  } catch (error) {
+    log.error('Failed to handle a schedule that needs a sign-in', {
+      scheduleId,
+      error: errorDetail(error),
+    });
+    return { needed: true, paused: false };
+  }
 }
 
 async function notifyOwnerIfScheduleFailing(
@@ -2366,6 +2492,14 @@ async function notifyOwnerIfScheduleFailing(
   dependencies: ScheduledDeliveryDependencies = scheduledDeliveryDependencies,
 ): Promise<void> {
   const { ownerEmail, scheduleId, scheduleName, sessionId } = target;
+  const errorReason = signInReasonInError(recorded.fullErrorMessage);
+  const signIn = await handleScheduleSignIn(
+    target,
+    errorReason ? signInNeedFor(errorReason) : null,
+    log,
+    dependencies,
+  );
+  if (signIn.paused) return;
   try {
     const streak = await dependencies.failureStreak(
       { userEmail: ownerEmail, scheduleId },
@@ -2380,13 +2514,13 @@ async function notifyOwnerIfScheduleFailing(
       currentErrorMessage: recorded.fullErrorMessage,
     });
     if (!decision.notify) return;
-    const consentRequest = consentLinkRequestFor(decision.reason);
-    const consentUrl = consentRequest
+    const need = signInNeedFor(decision.reason);
+    const consentUrl = need
       ? await dependencies.mintOwnerConsentLink(
         target,
         sessionId,
         log,
-        consentRequest,
+        consentLinkRequestFor(need),
       )
       : null;
     await dependencies.sendChatMessage(
@@ -2470,6 +2604,18 @@ async function recordScheduledCompletion(
       log,
       dependencies,
     );
+  } else {
+    const signIn = await handleScheduleSignIn(
+      noticeTargetFromContext(context),
+      null,
+      log,
+      dependencies,
+    );
+    // The weekly try of a paused job worked, so its access is back.
+    const state = parseSignInState(schedule.signInNeeded);
+    if (!signIn.needed && state?.paused) {
+      await dependencies.signIns.clear(schedule, state, log);
+    }
   }
   log.info('Scheduled task completed', {
     scheduleId: schedule.scheduleId,
@@ -2515,6 +2661,7 @@ async function executeLockedScheduledTurn(
     sessionId,
   });
 
+  const turnStartedAt = Date.now();
   const result = await invokeAgentCore({
     prompt: schedule.prompt,
     userEmail: schedule.ownerEmail,
@@ -2531,6 +2678,7 @@ async function executeLockedScheduledTurn(
     schedule,
     scheduleName,
     startTime,
+    turnStartedAt,
     sessionId,
     runtimeSessionId,
     workspaceLockId,
@@ -3051,6 +3199,9 @@ async function handleJobRunnerStopped(
             workspacePrefix: target.workspacePrefix,
             sessionId: run.sessionId,
             ...(run.fireKey ? { fireKey: run.fireKey } : {}),
+            ...(run.latencyMs > 0
+              ? { turnStartedAt: Date.now() - run.latencyMs }
+              : {}),
           },
           {
             errorMessage: run.errorMessage ?? null,
@@ -3243,6 +3394,36 @@ export async function handler(
   const schedule = loaded.schedule;
   const scheduleName = schedule.name;
   const startTime = Date.now();
+
+  const signIn = await signInAllowsRun(
+    schedule,
+    schedule.signInNeeded,
+    scheduleSignIns,
+    log,
+  );
+  if (!signIn.run) {
+    const service = signInServiceLabel(signIn.state);
+    log.info('Schedule is paused until its owner signs in', {
+      scheduleId: schedule.scheduleId,
+      service: signIn.state.kind,
+    });
+    await runTelemetry.recordPreflightRun(
+      {
+        fireKey: fireIdentity?.key,
+        userEmail: schedule.ownerEmail,
+        scheduleId: schedule.scheduleId,
+        scheduleName,
+        sessionId: `${requestId}-sign-in-needed`,
+        inputTokens: 0,
+        outputTokens: 0,
+        latencyMs: Date.now() - handlerStartedAt,
+        status: 'skipped',
+        errorMessage: `Paused until the owner signs in to ${service}`,
+      },
+      log,
+    );
+    return { status: 'skipped', scheduleId: schedule.scheduleId };
+  }
 
   log.info('Scheduled task started', {
     scheduleId: schedule.scheduleId,

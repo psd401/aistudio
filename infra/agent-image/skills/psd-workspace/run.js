@@ -137,6 +137,10 @@ async function emitWorkspaceConsent(response) {
   try {
     consent = await requestAgentBroker('/api/agent/consent-link', {
       kind: 'user_account',
+      // A scheduled job stops for lost access, but not for one permission.
+      ...(response.status === 'scope-upgrade-required'
+        ? { reason: 'scope-upgrade' }
+        : {}),
     });
   } catch (consentError) {
     fail(

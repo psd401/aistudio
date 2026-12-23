@@ -2570,40 +2570,6 @@ export async function deleteWorkspacePath(
   )
 }
 
-/**
- * Server-side write of a file INTO the caller's private workspace prefix.
- *
- * The presigned helpers above hand a URL to the agent so it can upload its own
- * bytes. This is the other direction: the trusted web tier already holds bytes
- * (a Drive download the broker performed on the caller's behalf) and needs to
- * put them somewhere the agent can reach.
- *
- * It must be the PRIVATE workspace prefix, never `public-images/`. That prefix
- * is unsigned and public-by-link, so routing a user's Drive file through it
- * would publish board agendas, IEP forms and anything else a caller attaches to
- * anyone holding the URL. `ownerWorkspaceKey` scopes the key to the caller's
- * signed prefix and rejects traversal.
- */
-export async function putWorkspaceObject(params: {
-  signedWorkspacePrefix: string
-  relativePath: string
-  body: Uint8Array
-  contentType?: string
-}): Promise<{ key: string; bytes: number }> {
-  const key = ownerWorkspaceKey(params.signedWorkspacePrefix, params.relativePath)
-  const bytes = params.body.byteLength
-  expectedLength(bytes, MAX_PRIVATE_UPLOAD_BYTES)
-  await s3Client().send(
-    new PutObjectCommand({
-      Bucket: bucketName(),
-      Key: key,
-      Body: params.body,
-      ...(params.contentType ? { ContentType: params.contentType } : {}),
-    }),
-  )
-  return { key, bytes }
-}
-
 export async function createWorkspaceDownloadUrl(
   signedWorkspacePrefix: string,
   relativePath: string
@@ -2714,6 +2680,45 @@ export async function createMediaScratchDownloadUrl(
 ): ReturnType<typeof createWorkspaceDownloadUrl> {
   mediaScratchKey(signedWorkspacePrefix, relativePath)
   return createWorkspaceDownloadUrl(signedWorkspacePrefix, relativePath)
+}
+
+/**
+ * Hand bytes the web tier already holds (a Drive file `gws` downloaded) to the
+ * agent, through the caller's PRIVATE prefix.
+ *
+ * Never `public-images/`: that prefix is unsigned and public-by-link, so a
+ * board agenda or IEP form routed through it would be readable by anyone with
+ * the URL.
+ *
+ * Never a checkpoint-managed path either. Only a checkpoint finalization may
+ * write those. This used to write `downloads/download.<ext>`, the very path the
+ * agent then saved its own copy to, so the turn-final save found an object it
+ * had not written and refused the whole batch, losing the turn's work.
+ */
+export async function handOffPrivateDownload(params: {
+  signedWorkspacePrefix: string
+  extension: string
+  body: Uint8Array
+  contentType?: string
+}): ReturnType<typeof createWorkspaceDownloadUrl> {
+  const extension = params.extension.toLowerCase()
+  const relativePath = `${MEDIA_SCRATCH_PREFIX}${randomUUID()}${
+    MEDIA_SCRATCH_EXTENSION_RE.test(extension) ? `.${extension}` : ""
+  }`
+  expectedLength(params.body.byteLength, MAX_PRIVATE_UPLOAD_BYTES)
+  await s3Client().send(
+    new PutObjectCommand({
+      Bucket: bucketName(),
+      Key: mediaScratchKey(params.signedWorkspacePrefix, relativePath),
+      Body: params.body,
+      Tagging: MEDIA_SCRATCH_TAGGING,
+      ...(params.contentType ? { ContentType: params.contentType } : {}),
+    }),
+  )
+  return createMediaScratchDownloadUrl(
+    params.signedWorkspacePrefix,
+    relativePath,
+  )
 }
 
 /**
@@ -4718,8 +4723,8 @@ async function removeRecoveredUploadStaging(
  * Classify a reservation from an exact pending batch after an invocation may
  * have died anywhere between claim and journal preparation. A target that is
  * still the committed base is safe to promote; an exact reserved payload is a
- * previously completed promotion and is settled in place. Anything else is
- * fail-closed rather than overwriting an unknown current version.
+ * previously completed promotion and is settled in place. Anything else was
+ * never committed, so it is superseded by a new object version.
  */
 // The explicit state classifier keeps crash recovery in one auditable boundary.
 // eslint-disable-next-line complexity
@@ -4788,24 +4793,8 @@ async function recoverWorkspaceFinalizationClaim(
     if (!isS3ObjectNotFound(error)) throw error
   }
 
-  const targetMatchesBaseContent =
-    current !== undefined &&
-    baseEntry !== undefined &&
-    current.ContentLength === baseEntry.size &&
-    current.ETag === baseEntry.eTag
-  const targetIsExactCommittedVersion =
-    targetMatchesBaseContent &&
-    baseEntry?.source === "target" &&
-    current?.VersionId === baseEntry.versionId
-  if (targetIsExactCommittedVersion || (!current && !baseEntry)) {
-    return { reservation, relativePath }
-  }
-  if (!current) {
-    throw new WorkspaceStorageSettlementUncertainError(
-      "Pending workspace upload target no longer matches its base",
-    )
-  }
   const promotedETag =
+    current !== undefined &&
     current.ContentLength === reservation.expectedBytes &&
     current.ChecksumSHA256 === reservation.checksumSha256 &&
     current.ContentType === reservation.contentType &&
@@ -4815,17 +4804,35 @@ async function recoverWorkspaceFinalizationClaim(
     current.VersionId.length > 0
       ? current.ETag
       : undefined
-  if (!promotedETag || !current.VersionId) {
-    // Once a base entry is anchored its target VersionId is deliberately no
-    // longer retained in the manifest. Matching base content is therefore the
-    // only safe unpromoted state when the current target is not the exact
-    // reserved payload.
-    if (targetMatchesBaseContent && baseEntry?.source === "anchor") {
-      return { reservation, relativePath }
+  const targetMatchesBase = current
+    ? baseEntry !== undefined &&
+      current.ContentLength === baseEntry.size &&
+      current.ETag === baseEntry.eTag
+    : baseEntry === undefined
+  const targetIsExactCommittedVersion =
+    targetMatchesBase &&
+    baseEntry?.source === "target" &&
+    current?.VersionId === baseEntry.versionId
+  if (!promotedETag || !current?.VersionId || targetIsExactCommittedVersion) {
+    if (!targetMatchesBase) {
+      // Not the committed file and not this payload: an earlier batch that
+      // stopped partway, or an object written around the checkpoint. No
+      // manifest names it, so nothing has ever read it, and
+      // `ensureWorkspaceCheckpoint` would discard it. Refusing here loses every
+      // file in the turn instead, on every retry. The generation lock and base
+      // check already prove no newer checkpoint exists, and the promotion adds
+      // a version to a versioned bucket, so the stray object stays recoverable.
+      log.warn("Workspace save replaced an uncommitted target", {
+        pathHash: createHash("sha256")
+          .update(relativePath)
+          .digest("hex")
+          .slice(0, 16),
+        targetPresent: current !== undefined,
+        inCheckpoint: baseEntry !== undefined,
+        strayVersionId: current?.VersionId,
+      })
     }
-    throw new WorkspaceStorageSettlementUncertainError(
-      "Pending workspace upload target has an unknown version",
-    )
+    return { reservation, relativePath }
   }
   await removeRecoveredUploadStaging(reservation)
   const priorVersions = await supersededUploadVersions(

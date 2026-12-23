@@ -73,6 +73,23 @@ The broker obtains credentials outside the model runtime for two slots:
 9. User retries. The trusted broker refreshes the user token and executes
    `gws`; the model runtime receives command output, never the credential.
 
+### When a scheduled job meets a missing sign-in
+
+Every service, not only Google, asks for its link through step 3, and step 4
+stores a nonce row. After each scheduled turn `agent-cron` reads the owner's rows
+from that turn to learn which sign-in was missing
+(`infra/lambdas/agent-cron/sign-in-pause.ts`). It messages the owner on the first
+failure with a link, and records `signInNeeded` on the DynamoDB schedule:
+
+- **Paused.** Each fire is skipped before any agent turn, until a nonce of that
+  kind is consumed. One try a week still runs, in case access came back another
+  way. `update --enabled true` on the schedule runs it anyway.
+- **Told, but still running.** A brief (`brief` or `briefing` in the name or
+  prompt) that lost a service other than Google, and any job that only needs one
+  more Google permission.
+
+`request_detail` (migration 198) holds the saved key's name, or `scope-upgrade`.
+
 ## Agent-slot flow — DWD broker (no consent)
 
 1. User asks the agent to act AS itself (`--scope agent`).

@@ -72,6 +72,18 @@ you cannot see whether that message went out, and for a schedule that was
 already failing before this existed, or whose message failed to send, it may
 not have.
 
+`signInNeeded` names a service the schedule cannot sign in to. The platform has
+already messaged the owner with a link.
+
+- `paused: true`: it does not run, and each fire shows as `skipped`. It resumes
+  by itself at its next scheduled time after the owner signs in. Send a fresh
+  sign-in link from that service's own skill if they ask for one.
+- `paused: false`: it keeps running without that service.
+
+If the owner says to resume it anyway, run
+`update.js --schedule-id <id> --enabled true`. It then runs without that
+service.
+
 Run statuses you will see in `lastRunStatus` and in `runs`:
 
 | Status | Meaning |
@@ -79,7 +91,7 @@ Run statuses you will see in `lastRunStatus` and in `runs`:
 | `success` | Ran and the answer reached the owner. |
 | `error` | Ran and failed, or produced nothing usable. Read `errorMessage`. |
 | `deferred` | Ran and produced an answer, but the Chat post failed and is queued for retry. **Not** "has not run yet" — the owner has nothing in hand, so count it as a failure. It becomes `success` or `error` when the retry finishes. |
-| `skipped` | Never ran; the fire was coalesced away. Not a failure. |
+| `skipped` | Never ran: the fire was coalesced away, or the schedule is waiting for a sign-in (`signInNeeded`). Not a failure. |
 | `promoted` | Handed to the background job runner; its own row carries the outcome. |
 
 ### Showing the user their schedules: `list.js --card`

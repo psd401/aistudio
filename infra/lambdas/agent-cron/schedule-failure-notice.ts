@@ -92,6 +92,17 @@ export function isPrrCredentialFailure(text: string | null | undefined): boolean
  */
 export type ScheduleFailureNoticeReason = 'auth' | 'prr-credential' | 'streak';
 
+/**
+ * The sign-in problem this run's own error text names, if any. Used when the
+ * run asked for no sign-in link, which is the surer sign (`sign-in-pause.ts`).
+ */
+export function signInReasonInError(
+  text: string | null | undefined,
+): Exclude<ScheduleFailureNoticeReason, 'streak'> | null {
+  if (isWorkspaceAuthFailure(text)) return 'auth';
+  return isPrrCredentialFailure(text) ? 'prr-credential' : null;
+}
+
 export type ScheduleFailureNoticeDecision =
   | { notify: false }
   | {

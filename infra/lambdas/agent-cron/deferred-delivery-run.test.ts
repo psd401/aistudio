@@ -87,6 +87,14 @@ function dependencies(
       titleScheduledSession: async () => true,
       findScheduleChatSession: async () => null,
       keepScheduleChatSession: async () => {},
+      // No sign-in state: these cover the general failure notice.
+      signIns: {
+        needsSince: async () => [],
+        completedSince: async () => false,
+        read: async () => null,
+        save: async () => false,
+        clear: async () => {},
+      },
       enqueueScheduledChatDelivery: (async (...args: unknown[]) => {
         if (options.enqueueFails) throw new Error('SQS unavailable');
         recorded.enqueued.push(args);

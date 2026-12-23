@@ -5,12 +5,10 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-const putWorkspaceObject = jest.fn()
-const createWorkspaceDownloadUrl = jest.fn()
+const handOffPrivateDownload = jest.fn()
 
 jest.mock("@/lib/agent-workspace/storage-broker", () => ({
-  putWorkspaceObject: (...a: unknown[]) => putWorkspaceObject(...a),
-  createWorkspaceDownloadUrl: (...a: unknown[]) => createWorkspaceDownloadUrl(...a),
+  handOffPrivateDownload: (...a: unknown[]) => handOffPrivateDownload(...a),
 }))
 
 const { executeWorkspaceCommand } = require("@/lib/agent-workspace/command-executor")
@@ -38,8 +36,7 @@ describe("downloaded media hand-off", () => {
     jest.clearAllMocks()
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "handoff-"))
     process.env.GWS_EXECUTABLE = stubGws(dir, "%PDF-1.7 fake")
-    putWorkspaceObject.mockResolvedValue({ key: "k", bytes: 13 })
-    createWorkspaceDownloadUrl.mockResolvedValue({
+    handOffPrivateDownload.mockResolvedValue({
       downloadUrl: "https://s3.example/presigned",
       contentLength: 13,
       requiredHeaders: { Range: "bytes=0-12" },
@@ -53,16 +50,15 @@ describe("downloaded media hand-off", () => {
 
   const cmd = { scope: "user" as const, argv: ["drive", "files", "get", "--params", "{}"] }
 
-  it("saves the download into the caller's PRIVATE workspace, not public-images", async () => {
+  it("hands the download off through the caller's own prefix", async () => {
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net", "ws/a@psd401.net")
-    expect(putWorkspaceObject).toHaveBeenCalledTimes(1)
-    const args = putWorkspaceObject.mock.calls[0][0] as {
+    expect(handOffPrivateDownload).toHaveBeenCalledTimes(1)
+    const args = handOffPrivateDownload.mock.calls[0][0] as {
       signedWorkspacePrefix: string
-      relativePath: string
+      extension: string
     }
     expect(args.signedWorkspacePrefix).toBe("ws/a@psd401.net")
-    expect(args.relativePath).not.toContain("public-images")
-    expect(args.relativePath).toBe("downloads/download.pdf")
+    expect(args.extension).toBe("pdf")
     // Exact, not objectContaining: an earlier version of this test used
     // objectContaining and therefore never noticed that requiredHeaders was
     // being dropped, which would have made every documented fetch fail on an
@@ -77,10 +73,10 @@ describe("downloaded media hand-off", () => {
   })
 
   it("carries the Range header the presigned URL was signed with", async () => {
-    // createWorkspaceDownloadUrl signs a bounded GET; workspace_sync.py
+    // The hand-off signs a bounded GET; workspace_sync.py
     // re-attaches this same header and treats a mismatch as invalid. Without
     // it on the handoff there is nothing for a caller to re-attach.
-    createWorkspaceDownloadUrl.mockResolvedValue({
+    handOffPrivateDownload.mockResolvedValue({
       downloadUrl: "https://s3.example/presigned",
       contentLength: 13,
       requiredHeaders: { Range: "bytes=0-12" },
@@ -91,12 +87,12 @@ describe("downloaded media hand-off", () => {
 
   it("does nothing when no workspace prefix is supplied", async () => {
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net")
-    expect(putWorkspaceObject).not.toHaveBeenCalled()
+    expect(handOffPrivateDownload).not.toHaveBeenCalled()
     expect(result.media).toBeUndefined()
   })
 
   it("keeps the command successful when the hand-off fails", async () => {
-    putWorkspaceObject.mockRejectedValue(new Error("S3 exploded"))
+    handOffPrivateDownload.mockRejectedValue(new Error("S3 exploded"))
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net", "ws/a@psd401.net")
     expect(result.stdout).toContain("saved_file")
     expect(result.media).toBeUndefined()
@@ -108,7 +104,7 @@ describe("downloaded media hand-off", () => {
     // file must not be published as if it were the user's document.
     process.env.GWS_EXECUTABLE = stubGws(dir, "")
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net", "ws/a@psd401.net")
-    expect(putWorkspaceObject).not.toHaveBeenCalled()
+    expect(handOffPrivateDownload).not.toHaveBeenCalled()
     expect(result.media).toBeUndefined()
   })
 })

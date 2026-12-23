@@ -2,10 +2,7 @@ import { execFile } from "node:child_process"
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import {
-  createWorkspaceDownloadUrl,
-  putWorkspaceObject,
-} from "@/lib/agent-workspace/storage-broker"
+import { handOffPrivateDownload } from "@/lib/agent-workspace/storage-broker"
 
 export type WorkspaceExecutionScope = "agent" | "user"
 
@@ -30,12 +27,12 @@ export interface WorkspaceCommandResult {
 /**
  * Where a downloaded file was put, and how to fetch it.
  *
- * `workspacePath` is inside the caller's own PRIVATE workspace prefix, never
- * `public-images/` — that prefix is unsigned and public-by-link, so a Drive
- * attachment routed through it would be readable by anyone with the URL.
- * `downloadUrl` is a short-lived presigned GET for the same object, so the
- * agent can read the bytes in the turn that asked for them instead of waiting
- * for the next workspace sync.
+ * `downloadUrl` is a short-lived presigned GET for a temporary object in the
+ * caller's own PRIVATE prefix, never `public-images/` — that prefix is unsigned
+ * and public-by-link, so a Drive attachment routed through it would be readable
+ * by anyone with the URL.
+ * `workspacePath` is where the agent should save its copy. Nothing is written
+ * there for it: the agent's own save is what puts the file in the workspace.
  */
 export interface WorkspaceMediaHandoff {
   workspacePath: string
@@ -1372,17 +1369,13 @@ const DOWNLOAD_CONTENT_TYPES: Record<string, string> = {
 const MAX_HANDOFF_BYTES = 64 * 1024 * 1024
 
 /**
- * Move a `download.<ext>` gws just wrote into the caller's private workspace
- * and return a short-lived presigned URL for it.
+ * Put a `download.<ext>` gws just wrote behind a short-lived presigned URL in
+ * the caller's private prefix.
  *
- * The destination is deliberately a fixed, self-describing relative path rather
- * than anything model-supplied: the agent never chooses where these bytes land,
- * so this cannot be steered into overwriting memory files.
- *
- * The key carries the extension, so a download of the same type replaces its
- * predecessor while a different type lands beside it — `downloads/download.pdf`
- * and `downloads/download.png` can coexist. That is a bounded set (one object
- * per extension), not unbounded growth, but it is not "one file" either.
+ * The object's key is random and temporary (see `handOffPrivateDownload`), so
+ * the model never chooses where these bytes land. `workspacePath` is only the
+ * place to save the copy: a fixed name per extension, so a second download of
+ * the same type replaces the first while a different type lands beside it.
  */
 async function handOffDownloadedMedia(
   commandDirectory: string,
@@ -1413,19 +1406,14 @@ async function handOffDownloadedMedia(
 
   const extension = downloaded.slice("download.".length).toLowerCase()
   const contentType = DOWNLOAD_CONTENT_TYPES[extension]
-  const relativePath = `downloads/${downloaded}`
-  await putWorkspaceObject({
+  const { downloadUrl, requiredHeaders } = await handOffPrivateDownload({
     signedWorkspacePrefix,
-    relativePath,
+    extension,
     body,
     ...(contentType ? { contentType } : {}),
   })
-  const { downloadUrl, requiredHeaders } = await createWorkspaceDownloadUrl(
-    signedWorkspacePrefix,
-    relativePath
-  )
   return {
-    workspacePath: relativePath,
+    workspacePath: `downloads/${downloaded}`,
     downloadUrl,
     requiredHeaders,
     bytes: body.byteLength,

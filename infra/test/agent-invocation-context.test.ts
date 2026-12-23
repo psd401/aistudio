@@ -284,6 +284,29 @@ describe('Agent invocation context trust boundary', () => {
   });
 });
 
+describe('Agent schedule sign-in pause', () => {
+  it('lets cron change only what pauses a schedule until a sign-in', () => {
+    const template = buildTemplate();
+    const pause = allStatements(template).find(
+      (statement) => statement.Sid === 'ScheduleSignInPause'
+    );
+    expect(pause).toMatchObject({
+      Effect: 'Allow',
+      Action: 'dynamodb:UpdateItem',
+      Condition: {
+        'ForAllValues:StringEquals': {
+          'dynamodb:Attributes': [
+            'userId',
+            'scheduleId',
+            'enabled',
+            'signInNeeded',
+          ],
+        },
+      },
+    });
+  });
+});
+
 describe('Agent schedule reliability infrastructure', () => {
   let template: Template;
 

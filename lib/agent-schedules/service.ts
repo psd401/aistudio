@@ -73,6 +73,18 @@ export interface AgentScheduleRecord {
   workspacePrefix: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Written only by agent-cron (`sign-in-pause.ts`): the service this schedule
+   * could not sign in to. While `paused`, each fire waits for that sign-in.
+   */
+  signInNeeded?: AgentScheduleSignIn;
+}
+
+export interface AgentScheduleSignIn {
+  kind: string;
+  detail?: string;
+  since: string;
+  paused: boolean;
 }
 
 export type PublicAgentSchedule = Pick<
@@ -127,6 +139,11 @@ export type PublicAgentSchedule = Pick<
    * wrong — a five-minute schedule saturates this in about two days.
    */
   consecutiveFailuresCapped: boolean;
+  /**
+   * The service this schedule cannot sign in to, or null. While `paused` it does
+   * not run; it resumes by itself once the owner signs in.
+   */
+  signInNeeded: { service: string; paused: boolean } | null;
   /** `consecutiveFailures` has reached the attention threshold. */
   failing: boolean;
   degraded: boolean;
@@ -443,6 +460,43 @@ function runHealth(
       };
 }
 
+const SIGN_IN_SERVICES: ReadonlyMap<string, string> = new Map([
+  ["user_account", "Google"],
+  ["cognito_data", "PSD Data"],
+  ["plaud", "Plaud"],
+  ["canva", "Canva"],
+  ["aistudio", "AI Studio"],
+  ["prr_pat", "PSD Public Records"],
+  ["freshservice_api_key", "Freshservice"],
+]);
+
+function publicSignInNeeded(
+  value: unknown,
+): PublicAgentSchedule["signInNeeded"] {
+  if (!isObject(value) || typeof value.kind !== "string") return null;
+  const key =
+    value.kind === "credential_entry" && typeof value.detail === "string"
+      ? value.detail
+      : value.kind;
+  return {
+    service: SIGN_IN_SERVICES.get(key) ?? key,
+    paused: value.paused === true,
+  };
+}
+
+/**
+ * Turning a schedule on by hand means "run it anyway". The owner has been told
+ * about the missing sign-in, so it stays recorded but no longer stops the job.
+ */
+function signInAfterUpdate(
+  current: AgentScheduleRecord,
+  input: UpdateAgentScheduleInput,
+): Pick<AgentScheduleRecord, "signInNeeded"> {
+  return current.signInNeeded && input.enabled === true
+    ? { signInNeeded: { ...current.signInNeeded, paused: false } }
+    : {};
+}
+
 function publicSchedule(
   record: AgentScheduleRecord,
   lastRun?: AgentScheduleLastRun,
@@ -467,7 +521,9 @@ function publicSchedule(
     // upcoming times would promise executions that never happen in the field
     // SKILL.md tells the agent to confirm the schedule from. The description
     // still reads back what the expression means.
-    nextRuns: record.enabled ? summary.nextRuns : [],
+    nextRuns:
+      record.enabled && !record.signInNeeded?.paused ? summary.nextRuns : [],
+    signInNeeded: publicSignInNeeded(record.signInNeeded),
     timezone: record.timezone,
     enabled: record.enabled,
     createdAt: record.createdAt,
@@ -528,6 +584,7 @@ function publicDegradedSchedule(
     // Same rule as the normal path: no fire times for a schedule that cannot
     // fire. A degraded row defaults to disabled, so this is usually empty.
     nextRuns: enabled ? summary.nextRuns : [],
+    signInNeeded: publicSignInNeeded(value.signInNeeded),
     timezone,
     enabled,
     createdAt: degradedString(value.createdAt, 64, ""),
@@ -1537,6 +1594,7 @@ export class AgentScheduleService {
       ...current,
       ...profile,
       ...fields,
+      ...signInAfterUpdate(current, input),
       version: current.version + 1,
       updatedAt: new Date().toISOString(),
     };

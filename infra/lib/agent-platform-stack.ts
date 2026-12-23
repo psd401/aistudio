@@ -251,6 +251,24 @@ export function notifyAgentAlarm(
   }
 }
 
+/** Cron may set or clear the one attribute that pauses a job, nothing else. */
+function scheduleSignInPausePolicy(schedulesTableArn: string): iam.PolicyDocument {
+  return new iam.PolicyDocument({
+    statements: [new iam.PolicyStatement({
+      sid: 'ScheduleSignInPause',
+      effect: iam.Effect.ALLOW,
+      actions: ['dynamodb:UpdateItem'],
+      resources: [schedulesTableArn],
+      conditions: {
+        'ForAllValues:StringEquals': {
+          'dynamodb:Attributes': ['userId', 'scheduleId', 'enabled', 'signInNeeded'],
+        },
+        StringEqualsIfExists: { 'dynamodb:ReturnValues': 'NONE' },
+      },
+    })],
+  });
+}
+
 export class AgentPlatformStack extends cdk.Stack {
   /** ECR repository for agent Docker images */
   public readonly ecrRepository: ecr.Repository;
@@ -2018,7 +2036,9 @@ export class AgentPlatformStack extends cdk.Stack {
 
     // 5c. Cron Lambda role — via ServiceRoleFactory. The trigger carries only
     // ownerEmail + scheduleId + version; cron gets exactly GetItem on the
-    // authoritative schedule table and cannot mutate schedules or users.
+    // authoritative schedule table, plus an update limited to the one
+    // attribute that pauses a job until its owner signs in. It cannot change
+    // what a schedule does, when, or for whom.
     resources.cronLambdaRole = ServiceRoleFactory.createLambdaRole(this, 'CronLambdaRole', {
       functionName: 'psd-agent-cron',
       environment,
@@ -2044,6 +2064,7 @@ export class AgentPlatformStack extends cdk.Stack {
             resources: [resources.schedulesTable.tableArn],
           })],
         }),
+        scheduleSignInPausePolicy(resources.schedulesTable.tableArn),
         // SSM Parameter Store — resolve AgentCore Runtime ID at runtime
         new iam.PolicyDocument({
           statements: [new iam.PolicyStatement({
