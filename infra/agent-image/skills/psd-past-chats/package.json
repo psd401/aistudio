@@ -1,0 +1,7 @@
+{
+  "name": "psd-past-chats",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Finds the owner's own earlier direct-message chats (OpenClaw skill). No deps.",
+  "main": "search.js"
+}

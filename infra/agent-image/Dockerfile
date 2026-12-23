@@ -587,6 +587,8 @@ ENV OPENCLAW_SKIP_CRON=1
 #   openclaw_aborted_hint.mjs — build-only helper for the patch above (#1897)
 #   openclaw_patch_text.mjs — build-only anchor-replace helper for the patch
 #   openclaw_shared_prompt_cache.mjs — build-only helper for the patch above
+#   openclaw_default_effort.mjs — build-only: low effort when none is asked for
+#   private_turns.py        — whether past chats may be searched right now
 #   workspace_sync.py       — S3 ↔ /home/node/.openclaw sync
 #   mantle_proxy.py         — local proxy to Bedrock Mantle with retry/rescue
 #   chat_format.py          — Markdown→Google Chat formatter + envelope splitter
@@ -609,7 +611,9 @@ ENV TZ=America/Los_Angeles
 # The fixes we no longer patch in are still there upstream.
 RUN node /app/openclaw_upstream_check.mjs /app/dist \
       /opt/openclaw-plugins/amazon-bedrock/dist && \
-    rm /app/openclaw_upstream_check.mjs
+    node /app/openclaw_default_effort.mjs \
+      /opt/openclaw-plugins/amazon-bedrock/dist/stream.runtime.js && \
+    rm /app/openclaw_upstream_check.mjs /app/openclaw_default_effort.mjs
 # The OpenClaw commands above ran as root and left /home/node/.cache to root.
 # The gateway needs it to upgrade a user's databases, and exits without it.
 RUN node /app/openclaw_runtime_patch.mjs /app/dist \

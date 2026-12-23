@@ -37,6 +37,8 @@ Each OpenClaw conversation is one isolated Chat thread or surface. Use only
 its current transcript for conversational continuity:
 
 - Never read another session transcript to answer the current conversation.
+  The one exception is the `psd-past-chats` skill, when the user asks you to
+  find or recall an earlier chat.
 - When a first message plainly continues earlier work you cannot see — "that",
   "it", "continue" with no referent in this transcript, or a file sent with no
   instruction that only makes sense as a continuation — never infer what it

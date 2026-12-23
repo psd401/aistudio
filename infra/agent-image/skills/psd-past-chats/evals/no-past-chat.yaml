@@ -1,0 +1,9 @@
+id: past-chats-nothing-found
+skill: psd-past-chats
+level: L1
+workspace: pure
+suite: regression
+prompt: "Find that chat where we worked on the zeppelin maintenance budget."
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"(?:couldn.t|could not|didn.t|did not|don.t|no )[^.]*(?:find|found|see|match|chat)","ignore_case":true}
