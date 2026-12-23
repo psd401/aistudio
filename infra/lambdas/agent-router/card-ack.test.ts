@@ -120,6 +120,28 @@ describe("a clicked card", () => {
     ])
   })
 
+  test("the click is shown under the section it was in", () => {
+    const section = (id: string) => ({
+      widgets: [{ buttonList: { buttons: [button("Pause", { intent: "pause", id })] } }],
+    })
+    const card = { sections: [section("1"), section("2")] }
+    const first = acknowledgedCards([{ card }], params({ intent: "pause", id: "1" }))
+    expect(first).toEqual([
+      {
+        card: {
+          sections: [section("1"), { widgets: [status("You clicked", "Pause")] }, section("2")],
+        },
+      },
+    ])
+    expect(acknowledgedCards(first, params({ intent: "pause", id: "2" }))).toEqual([
+      {
+        card: {
+          sections: [section("1"), section("2"), { widgets: [status("You clicked", "Pause")] }],
+        },
+      },
+    ])
+  })
+
   test("a button that is not on the card changes nothing", () => {
     expect(acknowledgedCards(actionCards, params({ intent: "gone" }))).toBeNull()
     expect(acknowledgedCards(undefined, params({ intent: "gone" }))).toBeNull()

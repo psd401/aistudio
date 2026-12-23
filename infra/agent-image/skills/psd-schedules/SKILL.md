@@ -92,7 +92,8 @@ node /opt/psd-skills/psd-schedules/list.js --card
 
 It prints one line, such as `<<<CHAT_CARD>>> 0f8f...`. End your reply with that
 line exactly as printed. It is replaced by a card that shows each schedule with
-its next run, its last run and buttons. Do not list the schedules again in text.
+its next run, its last run and buttons. One-time schedules that already ran are
+left out, and the card says how many. Do not list the schedules again in text.
 Add at most one sentence, for something the card can't say. With no schedules
 it prints the usual JSON, so say there are none. Use plain `list.js` when you
 need the ids or prompts yourself, and in a scheduled run.

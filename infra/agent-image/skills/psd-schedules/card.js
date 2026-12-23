@@ -128,6 +128,30 @@ function scheduleSection(schedule) {
   };
 }
 
+/**
+ * A one-time schedule (`at(...)`) that ran and will not run again: the server
+ * then lists no next runs (lib/agent-schedules). A failed one stays.
+ */
+function isFinished(schedule) {
+  return (
+    schedule.enabled !== false &&
+    String(schedule.schedulerExpression ?? '').startsWith('at(') &&
+    Array.isArray(schedule.nextRuns) &&
+    schedule.nextRuns.length === 0 &&
+    schedule.lastRunStatus === 'success'
+  );
+}
+
+/** The closing line about schedules that the card leaves out. */
+function leftOutText(hidden, finished) {
+  return [
+    ...(hidden > 0 ? [`${hidden} more not shown. Ask me for the rest.`] : []),
+    ...(finished > 0
+      ? [`${finished} finished one-time ${finished === 1 ? 'schedule' : 'schedules'} not shown.`]
+      : []),
+  ].join('<br>');
+}
+
 /** `schedules` is what list.js prints: already through renderLastRunStatus. */
 function renderScheduleCard(schedules) {
   // What needs attention first, then what runs, then what is paused.
@@ -137,7 +161,8 @@ function renderScheduleCard(schedules) {
     const time = Date.parse(schedule.nextRuns?.[0] ?? '');
     return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
   };
-  const ordered = [...schedules].sort(
+  const current = schedules.filter((schedule) => !isFinished(schedule));
+  const ordered = current.sort(
     (a, b) => rank(a) - rank(b) || nextTime(a) - nextTime(b),
   );
   const shown = ordered.slice(0, MAX_SCHEDULES);
@@ -145,13 +170,8 @@ function renderScheduleCard(schedules) {
   const paused = ordered.filter(({ enabled }) => enabled === false).length;
   const count = `${ordered.length} ${ordered.length === 1 ? 'schedule' : 'schedules'}`;
   const sections = shown.map(scheduleSection);
-  if (hidden > 0) {
-    sections.push({
-      widgets: [
-        { textParagraph: { text: `${hidden} more not shown. Ask me for the rest.` } },
-      ],
-    });
-  }
+  const leftOut = leftOutText(hidden, schedules.length - current.length);
+  if (leftOut) sections.push({ widgets: [{ textParagraph: { text: leftOut } }] });
   return {
     cardsV2: [
       {

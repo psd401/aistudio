@@ -102,6 +102,7 @@ import {
   withFeedbackButtons,
 } from './feedback';
 import {
+  isShownByDriveLink,
   readChatFiles,
   sendChatFiles,
   type ChatFile,
@@ -3044,6 +3045,7 @@ async function attachReplyFiles(
   human: HumanMessage,
   user: AgentUser,
   files: ChatFile[] | undefined,
+  reply: { text: string; markdown: boolean },
   log: ReturnType<typeof createLogger>
 ): Promise<void> {
   if (
@@ -3052,6 +3054,17 @@ async function attachReplyFiles(
     !user.workspacePrefix ||
     !process.env.WORKSPACE_BUCKET
   ) {
+    return;
+  }
+  // The text as it was posted: a long reply is cut, and can lose its link.
+  const { messageBody } = prepareGoogleChatMessage(
+    human.spaceName,
+    reply.text,
+    log,
+    reply.markdown
+  );
+  if (isShownByDriveLink(files, String(messageBody.text))) {
+    log.info('File not attached: Chat previews its Drive link');
     return;
   }
   try {
@@ -7260,7 +7273,13 @@ async function handleOwnerTurn(
   }
   // First, because a thumbs up or down is saved against this row.
   await recordOwnerResult({ human, prepared, turn, startTime }, log, messageId);
-  await attachReplyFiles(human, prepared.user, turn.result.chatFiles, log);
+  await attachReplyFiles(
+    human,
+    prepared.user,
+    turn.result.chatFiles,
+    { text: reply, markdown },
+    log
+  );
   await titleChatSession(human, turn.result.sessionTitle, log);
 }
 

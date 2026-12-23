@@ -7,7 +7,7 @@
  *   - a question card (chat-card `--question`, whose buttons carry
  *     `intent=answer`) keeps its question and swaps the options for the answer;
  *   - any other card keeps its buttons, which may be meant for reuse, and gains
- *     a "You clicked" line.
+ *     a "You clicked" line under the part of the card that was clicked.
  */
 
 import type { CardClickAction, CardFormInput } from './card-click';
@@ -108,7 +108,11 @@ function answeredCard(card: JsonRecord, answer: string): JsonRecord {
   };
 }
 
-function clickedCard(card: JsonRecord, label: string): JsonRecord {
+function clickedCard(
+  card: JsonRecord,
+  label: string,
+  clicked: string
+): JsonRecord {
   const sections = list(card.sections)
     .map(record)
     .map(section => ({
@@ -119,9 +123,16 @@ function clickedCard(card: JsonRecord, label: string): JsonRecord {
       ),
     }))
     .filter(section => section.widgets.length > 0);
+  // A long card has buttons in every section, and its end may be off screen.
+  const index = sections.findIndex(section => findButtonLabel(section, clicked));
+  const place = index === -1 ? sections.length : index + 1;
   return {
     ...card,
-    sections: [...sections, { widgets: [statusWidget(CLICKED_LABEL, label)] }],
+    sections: [
+      ...sections.slice(0, place),
+      { widgets: [statusWidget(CLICKED_LABEL, label)] },
+      ...sections.slice(place),
+    ],
   };
 }
 
@@ -150,7 +161,7 @@ export function acknowledgedCards(
     if (!answer) return null;
     next = answeredCard(card, answer);
   } else {
-    next = clickedCard(card, findButtonLabel(card, clicked) ?? '');
+    next = clickedCard(card, findButtonLabel(card, clicked) ?? '', clicked);
   }
   return cards.map((entry, position) =>
     position === index ? { ...entry, card: next } : entry

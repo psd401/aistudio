@@ -74,6 +74,22 @@ export function readChatFiles(value: unknown): ChatFile[] {
     .slice(0, MAX_FILES);
 }
 
+/** Office files open in Docs, Sheets or Slides, so their links say so. */
+const DELIVERED_LINK =
+  /^[ \t]*https:\/\/(?:drive\.google\.com\/file|docs\.google\.com\/(?:document|spreadsheets|presentation))\/d\/([\w-]+)\S*[ \t]*$/gm;
+
+/**
+ * Whether Chat already shows the file. It previews a Drive link in the answer,
+ * so attaching the same file would show it twice. psd-publish-file has the agent
+ * put a delivered file's link bare on its own line; a link inside a sentence or
+ * a footnote is something else. Only for one file and one link: with more, it is
+ * not certain that every file gets a preview.
+ */
+export function isShownByDriveLink(files: ChatFile[], reply: string): boolean {
+  const ids = [...reply.matchAll(DELIVERED_LINK)].map(([, id]) => id);
+  return files.length === 1 && new Set(ids).size === 1;
+}
+
 export async function sendChatFiles(
   target: { spaceName: string; threadName?: string; workspacePrefix: string },
   files: ChatFile[],
