@@ -2168,6 +2168,11 @@ async function recoverWorkspaceCheckpoint(
  * journal is committed and describes exactly the current manifest. A batch that
  * stopped partway leaves a `pending` or `prepared` journal, and the older
  * per-file writes publish a manifest the journal does not have.
+ *
+ * One leftover is not seen here: a runtime on the per-file path that dies
+ * between creating a new file and publishing its manifest. That file is in no
+ * manifest, so nothing reads it, and the per-file path never passes a held
+ * generation, so its own next turn (or any new container) lists and removes it.
  */
 async function lastFinalizationCommitted(
   signedWorkspacePrefix: string,

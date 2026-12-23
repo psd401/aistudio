@@ -770,7 +770,7 @@ class WorkspaceGenerationFenceTests(unittest.TestCase):
                 {"Range": f"bytes=0-{len(remote['body']) - 1}"},
             )
 
-        def ensure(_prefix, _deadline=None):
+        def ensure(_prefix, _deadline=None, held_generation=None):
             generation = workspace_sync._generation_for_entries({
                 "memory/MEMORY.md": (
                     len(remote["body"]),
@@ -859,7 +859,7 @@ class WorkspaceGenerationFenceTests(unittest.TestCase):
                 {"Range": f"bytes=0-{len(body) - 1}"},
             )
 
-        def ensure(_prefix, _deadline=None):
+        def ensure(_prefix, _deadline=None, held_generation=None):
             generation = workspace_sync._generation_for_entries({
                 relative: (len(body), e_tag)
                 for relative, (body, e_tag) in remote.items()
