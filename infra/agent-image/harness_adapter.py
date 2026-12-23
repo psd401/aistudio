@@ -7,6 +7,7 @@ without changing the AgentCore wrapper. Each adapter implements the same interfa
 
 import abc
 import collections
+import contextlib
 import dataclasses
 import json
 import logging
@@ -906,6 +907,29 @@ class HarnessAdapter(abc.ABC):
         """Gracefully stop the harness process."""
 
 
+# How long a start may take before it counts as stuck.
+START_SECONDS = 120
+# The first start on a new OpenClaw release rewrites every saved message, in one
+# transaction. Stopped partway, it starts over, so somebody with years of chats
+# would never get past START_SECONDS. Measured at about 5 ms a message.
+UPGRADE_START_SECONDS = 600
+AGENT_DATABASE = "/home/node/.openclaw/agents/main/agent/openclaw-agent.sqlite"
+# The agent schema of the OpenClaw in this image. upgrade_probe/ checks it.
+AGENT_SCHEMA_VERSION = 48
+
+
+def _chats_need_upgrade() -> bool:
+    """Whether the saved chats are from an older OpenClaw release."""
+    try:
+        with contextlib.closing(
+            sqlite3.connect(f"file:{AGENT_DATABASE}?mode=ro", uri=True)
+        ) as database:
+            version = database.execute("PRAGMA user_version").fetchone()[0]
+    except sqlite3.Error:
+        return False
+    return 0 < version < AGENT_SCHEMA_VERSION
+
+
 class OpenClawAdapter(HarnessAdapter):
     """
     Adapter for OpenClaw running in the same container.
@@ -1050,6 +1074,12 @@ class OpenClawAdapter(HarnessAdapter):
                 # OpenClaw overwrites openclaw.json on startup, generating a
                 # new random token. The --token CLI flag overrides the config
                 # file value, ensuring the adapter and gateway always agree.
+                # Read before the start: the upgrade changes the answer.
+                timeout = (
+                    UPGRADE_START_SECONDS
+                    if _chats_need_upgrade()
+                    else START_SECONDS
+                )
                 self._process = subprocess.Popen(
                     [
                         "openclaw", "gateway",
@@ -1088,9 +1118,9 @@ class OpenClawAdapter(HarnessAdapter):
                     start_new_session=True,
                 )
                 self._process_group_id = self._process.pid
-                self._wait_for_ready(timeout=120)
+                self._wait_for_ready(timeout=timeout)
 
-    def _wait_for_ready(self, timeout: int = 120) -> None:
+    def _wait_for_ready(self, timeout: int = START_SECONDS) -> None:
         """Poll the gateway readiness endpoint until it accepts chat.
 
         OpenClaw 2026.12 answers /health as soon as the port is open, about

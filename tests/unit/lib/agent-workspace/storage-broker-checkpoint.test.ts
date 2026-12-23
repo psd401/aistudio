@@ -30,7 +30,15 @@ jest.mock("@aws-sdk/client-s3", () => {
     GetObjectCommand: class GetObjectCommand extends Command {},
     HeadObjectCommand: class HeadObjectCommand extends Command {},
     ListObjectsV2Command: class ListObjectsV2Command extends Command {},
+    ListObjectVersionsCommand: class ListObjectVersionsCommand extends Command {},
     PutObjectCommand: class PutObjectCommand extends Command {},
+    paginateListObjectsV2: async function* (
+      config: { client: { send: (command: Command) => Promise<unknown> } },
+      input: Record<string, unknown>,
+    ) {
+      class ListObjectsV2Command extends Command {}
+      yield await config.client.send(new ListObjectsV2Command(input))
+    },
   }
 })
 jest.mock("@aws-sdk/s3-request-presigner", () => ({
@@ -65,6 +73,7 @@ type StoredVersion = {
   contentType?: string
   deleteMarker?: boolean
   scope?: string
+  modified?: Date
 }
 
 class VersionedS3 {
@@ -74,6 +83,7 @@ class VersionedS3 {
     input: Record<string, unknown>
   }> = []
   sequence = 0
+  now = new Date("2026-12-26T00:00:00Z")
   failNextManifestPutAfterWrite = false
   failNextManifestPutBeforeWrite = false
   failNextJournalPutAfterWrite = false
@@ -89,6 +99,7 @@ class VersionedS3 {
     },
   ): StoredVersion {
     const stored: StoredVersion = {
+      modified: this.now,
       ...version,
       versionId: version.versionId ?? this.nextVersion(),
     }
@@ -168,9 +179,37 @@ class VersionedS3 {
         Key: candidate,
         Size: versions[0]!.size,
         ETag: versions[0]!.eTag,
+        LastModified: versions[0]!.modified,
       })),
       IsTruncated: truncated,
       ...(truncated ? { NextContinuationToken: page.at(-1)![0] } : {}),
+    }
+  }
+
+  listVersions(input: Record<string, unknown>): unknown {
+    const items = [...this.objects.entries()]
+      .filter(([candidate]) => candidate.startsWith(String(input.Prefix)))
+      .flatMap(([candidate, versions]) =>
+        versions.map((version, index) => ({
+          Key: candidate,
+          VersionId: version.versionId,
+          ETag: version.eTag,
+          IsLatest: index === 0,
+          LastModified: version.modified,
+          deleted: version.deleteMarker === true,
+        })),
+      )
+    // One item a page, so a caller that reads only the first page fails.
+    const start = Number(input.VersionIdMarker ?? 0)
+    const page = items.slice(start, start + 1)
+    const truncated = start + 1 < items.length
+    return {
+      Versions: page.filter((item) => !item.deleted),
+      DeleteMarkers: page.filter((item) => item.deleted),
+      IsTruncated: truncated,
+      ...(truncated
+        ? { NextKeyMarker: "more", NextVersionIdMarker: String(start + 1) }
+        : {}),
     }
   }
 
@@ -189,6 +228,9 @@ class VersionedS3 {
 
     if (name === "ListObjectsV2Command") {
       return this.list(input)
+    }
+    if (name === "ListObjectVersionsCommand") {
+      return this.listVersions(input)
     }
     if (name === "HeadObjectCommand") {
       const version = this.version(
@@ -327,6 +369,8 @@ let deleteWorkspacePath:
   typeof import("@/lib/agent-workspace/storage-broker").deleteWorkspacePath
 let workspaceGenerationFromEntries:
   typeof import("@/lib/agent-workspace/storage-broker").workspaceGenerationFromEntries
+let rollBackWorkspace:
+  typeof import("@/lib/agent-workspace/checkpoint-rollback").rollBackWorkspace
 let resetWorkspaceStorageClientForTests:
   typeof import("@/lib/agent-workspace/storage-broker").resetWorkspaceStorageClientForTests
 
@@ -521,6 +565,9 @@ beforeAll(async () => {
   workspaceGenerationFromEntries = broker.workspaceGenerationFromEntries
   resetWorkspaceStorageClientForTests =
     broker.resetWorkspaceStorageClientForTests
+  ;({ rollBackWorkspace } = await import(
+    "@/lib/agent-workspace/checkpoint-rollback"
+  ))
 })
 
 beforeEach(() => {
@@ -2354,4 +2401,140 @@ describe("durable workspace checkpoints", () => {
       ).toBe(false)
     },
   )
+})
+
+describe("rolling a workspace back to before a release", () => {
+  const RELEASE = new Date("2026-12-27T00:00:00Z")
+  const AFTER = new Date("2026-12-27T01:00:00Z")
+  const DATABASE = `${PREFIX}/agents/main/agent/openclaw-agent.sqlite`
+  const MEMORY = `${PREFIX}/MEMORY.md`
+  const ADDED = `${PREFIX}/client/credentials.sqlite`
+
+  const file = (body: string) => ({
+    size: Buffer.byteLength(body),
+    eTag: `"${createHash("sha256").update(body).digest("hex").slice(0, 8)}"`,
+    body,
+  })
+  const rollBack = (apply: boolean) =>
+    rollBackWorkspace({
+      client: { send: s3SendMock } as never,
+      bucket: BUCKET,
+      workspacePrefix: PREFIX,
+      before: RELEASE,
+      apply,
+    })
+  const deletedVersions = () =>
+    store.commands.filter(
+      ({ name, input }) => name === "DeleteObjectCommand" && input.VersionId,
+    )
+
+  /** Saved before the release, then upgraded and saved again after it. */
+  async function saveBeforeAndAfter(): Promise<void> {
+    store.add(DATABASE, file("schema 16"))
+    store.add(MEMORY, file("notes"))
+    const before = await ensureWorkspaceCheckpoint(PREFIX)
+    store.now = AFTER
+    store.add(DATABASE, file("schema 48"))
+    store.add(ADDED, file("new"))
+    await commitWorkspaceCheckpoint(
+      PREFIX,
+      before.workspaceGeneration,
+      workspaceGeneration([
+        { path: "MEMORY.md", ...file("notes") },
+        { path: "agents/main/agent/openclaw-agent.sqlite", ...file("schema 48") },
+        { path: "client/credentials.sqlite", ...file("new") },
+      ]),
+    )
+  }
+
+  it("gives the older release its files back on the next turn, and keeps every version", async () => {
+    await saveBeforeAndAfter()
+
+    expect(await rollBack(true)).toEqual({
+      outcome: "restore",
+      filesToRestore: 1,
+      filesToRemove: 1,
+    })
+    await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(store.current(DATABASE)?.body).toBe("schema 16")
+    expect(store.current(MEMORY)?.body).toBe("notes")
+    expect(store.current(ADDED)).toBeUndefined()
+    expect(store.versions(DATABASE).map(({ body }) => body)).toContain(
+      "schema 48",
+    )
+    expect(deletedVersions()).toEqual([])
+    // The owner can keep working from there.
+    await expect(ensureWorkspaceCheckpoint(PREFIX)).resolves.toMatchObject({
+      checkpointReady: true,
+    })
+  })
+
+  it("writes nothing on a dry run", async () => {
+    await saveBeforeAndAfter()
+    const writes = () =>
+      store.commands.filter(({ name }) => /^(Put|Copy|Delete)/.test(name)).length
+    const before = writes()
+
+    expect((await rollBack(false)).outcome).toBe("restore")
+    expect(writes()).toBe(before)
+  })
+
+  it("does nothing the second time, or for somebody who has not used it since", async () => {
+    store.add(MEMORY, file("notes"))
+    await ensureWorkspaceCheckpoint(PREFIX)
+    expect((await rollBack(true)).outcome).toBe("unchanged")
+
+    store = new VersionedS3()
+    await saveBeforeAndAfter()
+    store.commands.length = 0
+    await rollBack(true)
+    const versions = store.versions(manifestKey()).length
+    // S3 gives a copy its source's ETag.
+    store.versions(manifestKey())[0]!.eTag = store.versions(manifestKey()).at(-1)!.eTag
+    expect((await rollBack(true)).outcome).toBe("unchanged")
+    expect(store.versions(manifestKey())).toHaveLength(versions)
+  })
+
+  it("starts somebody who joined after the release with an empty workspace", async () => {
+    store.now = AFTER
+    store.add(DATABASE, file("schema 48"))
+    await ensureWorkspaceCheckpoint(PREFIX)
+
+    expect(await rollBack(true)).toEqual({
+      outcome: "empty",
+      filesToRestore: 0,
+      filesToRemove: 1,
+    })
+    expect((await rollBack(true)).outcome).toBe("unchanged")
+    await ensureWorkspaceCheckpoint(PREFIX)
+    expect(store.current(DATABASE)).toBeUndefined()
+    expect(deletedVersions()).toEqual([])
+  })
+
+  it("changes nothing when a saved version is gone, or there was no checkpoint", async () => {
+    await saveBeforeAndAfter()
+    const anchors = [...store.objects.keys()].filter((key) =>
+      key.includes("/anchors/"),
+    )
+    for (const key of [DATABASE, ...anchors]) {
+      store.objects.set(
+        key,
+        store.versions(key).filter(({ body }) => body !== "schema 16"),
+      )
+    }
+    const manifests = store.versions(manifestKey()).length
+    expect(await rollBack(true)).toMatchObject({
+      outcome: "blocked",
+      problem: "1 saved file version(s) are gone",
+    })
+    expect(store.versions(manifestKey())).toHaveLength(manifests)
+
+    store = new VersionedS3()
+    store.add(MEMORY, file("notes"))
+    store.now = AFTER
+    await ensureWorkspaceCheckpoint(PREFIX)
+    expect((await rollBack(true)).outcome).toBe("blocked")
+    expect(store.current(MEMORY)?.body).toBe("notes")
+  })
 })

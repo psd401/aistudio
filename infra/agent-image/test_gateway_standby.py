@@ -2,6 +2,7 @@
 
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -179,6 +180,37 @@ class RefreshTest(unittest.TestCase):
     def test_the_waiting_gateway_stops_only_for_a_changed_workspace(self):
         self.assertEqual(self.refresh("a" * 64, "a" * 64), [])
         self.assertEqual(self.refresh("a" * 64, "b" * 64), ["stop", "restore"])
+
+
+class SlowStartTest(unittest.IsolatedAsyncioTestCase):
+    """The first start after an OpenClaw upgrade can take minutes."""
+
+    async def events(self, configure):
+        with mock.patch.object(agentcore_wrapper.adapter, "configure", configure):
+            return [
+                event["type"]
+                async for event in agentcore_wrapper._start_gateway_events(0.02)
+            ]
+
+    async def test_sends_heartbeats_until_it_is_ready(self):
+        events = await self.events(lambda _config: time.sleep(0.2))
+        self.assertGreater(len(events), 1)
+        self.assertEqual(set(events), {"heartbeat"})
+
+    async def test_a_quick_start_sends_nothing(self):
+        self.assertEqual(await self.events(lambda _config: None), [])
+
+    async def test_a_failed_start_still_reaches_the_turn(self):
+        with self.assertRaisesRegex(RuntimeError, "not ready"):
+            await self.events(mock.Mock(side_effect=RuntimeError("not ready")))
+
+    def test_a_slow_start_comes_out_of_the_turn(self):
+        after = agentcore_wrapper._deadline_after_start
+        self.assertIsNone(after(None, 30))
+        self.assertEqual(after(None, 500), 170)
+        self.assertEqual(after(None, 605), 65)
+        self.assertEqual(after(100, 500), 100)
+        self.assertEqual(after(7200, 500), 7200)
 
 
 if __name__ == "__main__":
