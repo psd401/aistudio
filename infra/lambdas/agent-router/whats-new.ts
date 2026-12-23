@@ -9,11 +9,11 @@
 import { RICH_ENVELOPE_OPEN } from './rich-envelope';
 
 /** The newest date in agent-image/skills/psd-whats-new/SKILL.md. */
-export const WHATS_NEW_VERSION = '2026-12-22';
+export const WHATS_NEW_VERSION = '2026-12-23';
 
 const WHATS_NEW_NOTE =
-  'you can run up to three chats at once, and there are three new commands: ' +
-  '`/schedules`, `/ideas` and `/wish`. Ask me "what\'s new?" for more.';
+  'I can find your past chats, do quick research with sources, and build ' +
+  'better simulations. Ask me "what\'s new?" for more.';
 
 /** Leaves room for the note, which a cut-off reply would lose. */
 const MAX_REPLY_CHARS = 8_000;
