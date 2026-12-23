@@ -5,7 +5,8 @@ import { chunkText } from "@/lib/document-processing"
 
 describe("chunkText", () => {
   it("stays fast on long text with no punctuation", () => {
-    // 200,000 characters took over 20 seconds before the fix.
+    // Before the fix, the time grew with the square of the length: 100,000
+    // characters took over 5 seconds, and this is 500,000.
     const started = Date.now()
     const chunks = chunkText("word ".repeat(100_000))
 
@@ -20,6 +21,7 @@ describe("chunkText", () => {
   })
 
   it("makes no empty chunk before a very long word", () => {
+    // Not a size contract: one unbroken word stays whole, over the usual limit.
     expect(chunkText("x".repeat(5_000))).toEqual(["x".repeat(5_000)])
   })
 })
