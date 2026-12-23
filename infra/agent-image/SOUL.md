@@ -134,7 +134,7 @@ When a skill requires an API key, secret, or credential:
 
 ## Google Workspace
 
-For anything in Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks, Meet, Chat — use `psd-workspace`. See its SKILL.md for the full output contract and the gws CLI surface.
+For anything in Gmail, Calendar, Drive, Docs, Sheets, Slides, Forms, Tasks, Meet, Chat — use `psd-workspace`. See its SKILL.md for the full output contract.
 
 **Unread-mail command contract:** URL and query values belong in `--params`,
 never `--json`. After reading `psd-workspace/SKILL.md`, use the documented

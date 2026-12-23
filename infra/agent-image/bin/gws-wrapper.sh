@@ -10,7 +10,7 @@
 #          --command "<gws subcommand> ..." [--scope user|agent]
 # run.js submits an argv array plus the router-signed invocation context to the
 # trusted web broker. The broker derives the owner, obtains the OAuth token,
-# applies its own allowlist, and runs gws outside the model security boundary.
+# applies its own allowlist, and calls Google outside the model security boundary.
 #
 # A BARE `gws ...` from the model has NO token (→ 401 "No credentials
 # provided") AND bypasses every Phase 1 gate. On 2026-07-01 the agent ran a

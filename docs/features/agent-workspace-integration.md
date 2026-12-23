@@ -3,7 +3,8 @@
 Per-user agents operate as their own Google Workspace identity
 (`agnt_<uniqname>@psd401.net`). Humans delegate to the agent the same way
 they would delegate to a real executive assistant. The agent's
-`psd-workspace` submits tokenized `gws` commands to a trusted operation broker.
+`psd-workspace` submits tokenized commands to a trusted operation broker,
+which calls Google's Workspace REST APIs directly.
 The broker obtains credentials outside the model runtime for two slots:
 
 - **User slot (`--scope user`)** — the human's own identity. Still uses a
@@ -12,8 +13,8 @@ The broker obtains credentials outside the model runtime for two slots:
 - **Agent slot (`--scope agent`)** — the `agnt_*` identity. As of **#1232**
   there is **no consent flow and no stored refresh token**: a short-lived
   access token is minted on demand by a **domain-wide-delegation (DWD) token
-  broker behind `POST /api/agent/workspace-execute`, then injected only into
-  the trusted `gws` child process. Agent accounts are created automatically via
+  broker behind `POST /api/agent/workspace-execute`, then used only by
+  the trusted web server. Agent accounts are created automatically via
   the OneSync sheet (**#1233**); interactive sign-in on `agnt_*` accounts is
   blocked at the Google layer.
   - **Confused-deputy isolation (#1232 hardening):** the DWD broker and the
@@ -36,16 +37,16 @@ The broker obtains credentials outside the model runtime for two slots:
 |---|---|---|
 | DB | `psd_agent_workspace_tokens`, `psd_agent_workspace_consent_nonces` (migration 071) | Token manifest (user slot lifecycle; agent slot shows "Auto (DWD)") + one-time consent nonces |
 | API | `POST /api/agent/consent-link` | Owner-bound, router-signed request that mints a consent URL (**user slot only** — agent_account is rejected, #1232) |
-| API | `POST /api/agent/workspace-execute` | Owner-bound trusted operation broker. Validates the complete `gws` argv, obtains the selected slot's token outside the model runtime, executes `gws`, and returns bounded output. |
+| API | `POST /api/agent/workspace-execute` | Owner-bound trusted operation broker. Validates the complete command, obtains the selected slot's token outside the model runtime, calls Google's API, and returns bounded output. |
 | API | `POST /api/agent/workspace-token` | Retired raw-token endpoint. Authenticated callers receive 410 and must use `workspace-execute`; the model runtime never receives a reusable Google token. |
 | API | `POST /api/agent/account-request` | Owner-bound, router-signed **thin proxy** to the mint Lambda (existence probe + OneSync `agents` sheet append) that auto-provisions the agnt_ account (#1233) |
 | Lambda | `psd-agent-mint-{env}` (AgentPlatformStack, role `psd-agent-mint-execution-role-{env}`) | **#1232 isolation** — the sole WIF principal. Houses the DWD broker + provisioning-sheet writer; derives `agnt_<owner>` server-side. Role grants only `secretsmanager:GetSecretValue` on `psd-agent/{env}/*` + logs; the frontend holds only `lambda:InvokeFunction` on it. |
 | UI | `/agent-connect`, `/agent-connect/callback` | Public OAuth bootstrap (off-nav) |
 | Admin | "Workspace" tab in `/admin/agents` | Per-user status dashboard |
-| Skill | `infra/agent-image/skills/psd-workspace/` | Agent-side `gws` wrapper |
+| Skill | `infra/agent-image/skills/psd-workspace/` | Sends the agent's commands to the broker |
 | Workflow skill | `infra/agent-image/skills/psd-workflows/` | Dynamically discovers the PSD Agent Gateway MCP roster, describes schemas, and calls owner-bound workflows (#1403) |
-| Binary | `gws` (pinned in `Dockerfile`) | Google Workspace CLI |
-| Upstream skills | `gws-gmail`, `gws-calendar`, `gws-sheets`, … (cloned at image build, same tag as the binary) | Per-API guidance for the agent |
+| Google calls | `lib/agent-workspace/google-api.ts`, `google-api-methods.json` | Turns an accepted command into one HTTPS request. The JSON file lists every operation that can be called, with its method and address |
+| Upstream skills | `gws-gmail`, `gws-calendar`, `gws-sheets`, … (cloned at image build) | Per-API guidance for the agent |
 | Rules | `infra/agent-image/skills/psd-rules/SKILL.md` | Tier 1 progressive-disclosure rules (think silently, never fabricate URLs/memory, no empty promises, Chat formatting) |
 | Formatter | `infra/agent-image/chat_format.py` | Markdown → Google Chat transform applied at the harness boundary, or Markdown for Chat to render itself when the router asks for it |
 | Invocation proof | `psd-agent/{env}/invocation-signing-key` | CDK-generated signing secret shared by the router and trusted web boundary. Every model-facing broker request is bound to the verified owner and invocation mode; caller-supplied owner selectors are rejected. |
@@ -70,8 +71,40 @@ The broker obtains credentials outside the model runtime for two slots:
    nothing and is retryable), writes the refresh token to
    `psd-agent-creds/{env}/user/{email}/google-workspace-user`, upserts the
    manifest row `active`, and consumes the nonce.
-9. User retries. The trusted broker refreshes the user token and executes
-   `gws`; the model runtime receives command output, never the credential.
+9. User retries. The trusted broker refreshes the user token and calls
+   Google; the model runtime receives the answer, never the credential.
+
+## How a command becomes a Google API call
+
+The agent sends an operation in the words of Google's API reference, such as
+`drive files list`, with `--params` for the path and query and `--json` for the
+body. The server then:
+
+1. Checks the command against the policy in `command-executor.ts`. Nothing is
+   sent to Google for a command it refuses.
+2. Looks the operation up in `google-api-methods.json` and builds the request.
+   An operation that isn't in that file can't be called. The table was taken
+   from Google's published `@googleapis/*` clients for Gmail, Drive, Calendar,
+   Chat, Docs, Sheets, Slides, Forms, Tasks, People and Meet.
+3. Refuses the command if `--params` and `--json` name two different files, so
+   ownership can't be checked on one and the change made to the other.
+4. Calls Google with the token for the chosen slot. Redirects aren't followed.
+   A busy read is tried up to three times. A write is never repeated.
+
+JSON answers are limited to 2 MB and files to 64 MB. To allow a new operation,
+add it to the table, and to `ALLOWED_WRITES` if it changes anything.
+
+From February 1, 2027, Google's
+[AI tools terms](https://workspace.google.com/terms/ai-tools/) let an agent that
+runs on third-party agent software, as ours does on OpenClaw, use these APIs only
+if a Workspace administrator certifies the use as internal. A super administrator
+does that for each Google Cloud project in the
+[Workspace API dashboard](https://developers.google.com/workspace/guides/quota-dashboard).
+Without it, the agent has to use Google's MCP servers.
+
+The Google Cloud project behind each token needs the matching APIs turned on.
+To go back to the earlier `gws` program, deploy the previous web app version.
+The agent image works with either.
 
 ### When a scheduled job meets a missing sign-in
 
@@ -97,8 +130,8 @@ failure with a link, and records `signInNeeded` on the DynamoDB schedule:
    the owner-bound signed broker context.
 3. The trusted route invokes the **mint Lambda**, which derives
    `agnt_<owner-localpart>@psd401.net` server-side and mints a ~1h access token
-   via WIF → service-account signJwt → jwt-bearer exchange. The route injects
-   the token only into its child `gws` process. Only the mint Lambda's role can
+   via WIF → service-account signJwt → jwt-bearer exchange. The route sends
+   the token only to Google's API hosts. Only the mint Lambda's role can
    perform the WIF leg (the frontend and model runtime cannot).
 4. If the agnt_ account doesn't exist yet, the mint boundary returns
    `account-not-provisioned`; the skill emits `{status:"account-provisioning"}`
@@ -413,6 +446,6 @@ Without delegation, the agent only sees its own inbox/calendar.
 - **No automated Gmail/Calendar delegation** — users do it via Google's UI.
 - **No progressive scope consent** — v1 grants all scopes at bootstrap.
 - **No agent-to-agent workspace actions** — deferred.
-- **Missing-scope exit (12) is reserved** — `gws` does not currently emit
-  structured missing-scope errors; revocation (11) is the primary
+- **Missing-scope exit (12) is reserved** — the broker does not currently
+  report missing scopes separately; revocation (11) is the primary
   re-consent path.

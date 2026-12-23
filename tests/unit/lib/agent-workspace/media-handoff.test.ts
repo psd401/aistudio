@@ -1,9 +1,7 @@
-/* eslint-disable security/detect-non-literal-fs-filename --
- * Paths here are all test-created temp dirs by construction.
- */
+/** @jest-environment node */
 import fs from "node:fs"
-import os from "node:os"
 import path from "node:path"
+import { googleResponse } from "./google-response"
 
 const handOffPrivateDownload = jest.fn()
 
@@ -13,29 +11,17 @@ jest.mock("@/lib/agent-workspace/storage-broker", () => ({
 
 const { executeWorkspaceCommand } = require("@/lib/agent-workspace/command-executor")
 
-/**
- * A stub "gws" that writes download.pdf into its cwd, exactly as the pinned
- * binary does for a binary response, then prints JSON on stdout.
- */
-function stubGws(dir: string, body: string): string {
-  const script = path.join(dir, "fake-gws.sh")
-  // The executor hands the child a scrubbed env (HOME/LANG/NODE_ENV/PATH only),
-  // so the payload has to be baked into the script rather than passed through.
-  fs.writeFileSync(
-    script,
-    `#!/bin/sh\nprintf '%s' '${body}' > download.pdf\necho '{"saved_file":"download.pdf"}'\n`,
-    { mode: 0o755 }
-  )
-  return script
+const googleFetch = jest.spyOn(globalThis, "fetch")
+
+/** Google answering a download with the file's bytes. */
+function googleSends(body: string): void {
+  googleFetch.mockImplementation(async () => googleResponse(body, "application/pdf"))
 }
 
 describe("downloaded media hand-off", () => {
-  let dir: string
-
   beforeEach(() => {
     jest.clearAllMocks()
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), "handoff-"))
-    process.env.GWS_EXECUTABLE = stubGws(dir, "%PDF-1.7 fake")
+    googleSends("%PDF-1.7 fake")
     handOffPrivateDownload.mockResolvedValue({
       downloadUrl: "https://s3.example/presigned",
       contentLength: 13,
@@ -43,12 +29,9 @@ describe("downloaded media hand-off", () => {
     })
   })
 
-  afterEach(() => {
-    delete process.env.GWS_EXECUTABLE
-    fs.rmSync(dir, { recursive: true, force: true })
-  })
+  afterAll(() => googleFetch.mockRestore())
 
-  const cmd = { scope: "user" as const, argv: ["drive", "files", "get", "--params", "{}"] }
+  const cmd = { scope: "user" as const, argv: ["drive", "files", "get", "--params", '{"fileId":"f1","alt":"media"}'] }
 
   it("hands the download off through the caller's own prefix", async () => {
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net", "ws/a@psd401.net")
@@ -100,9 +83,8 @@ describe("downloaded media hand-off", () => {
   })
 
   it("skips the hand-off when the download is empty", async () => {
-    // gws writes download.<ext> even for a JSON-only response, so a zero-byte
-    // file must not be published as if it were the user's document.
-    process.env.GWS_EXECUTABLE = stubGws(dir, "")
+    // An empty answer must not be published as if it were the user's document.
+    googleSends("")
     const result = await executeWorkspaceCommand(cmd, "tok", "a@psd401.net", "ws/a@psd401.net")
     expect(handOffPrivateDownload).not.toHaveBeenCalled()
     expect(result.media).toBeUndefined()

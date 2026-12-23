@@ -13,8 +13,8 @@ Google Workspace access for the user's data, gated by Phase 1 boundaries (#912).
 
 Phase 1 introduces two parallel OAuth identities per user. The `--scope` flag selects which:
 
-- `--scope user` (**default**) — OAuth on the human user (e.g. `hagelk@psd401.net`). Scopes: `gmail.modify` (read + draft + send + archive/label, no permanent delete), `calendar`, `tasks`, `drive.file`, `drive.readonly`, `drive.metadata`. Use this for reading the user's mail, managing their tasks, writing to their calendar, and **reading and organizing their Drive** (see below). **NEVER for creating Drive files/Docs/Sheets/Slides** — a file created on this slot is OWNED BY THE USER, which is impersonation (hard-blocked at the skill layer, 2026-07-07). Folders are the single exception, because a folder has no content to author. Every *document* you produce is created with `--scope agent` and shared explicitly. Sending is gated by behavioral rules — always confirm before actually sending.
-- `--scope agent` — the agent identity (e.g. `agnt_hagelk@psd401.net`). Broad scopes. Use this for actions the agent takes *as itself* (the agent's own calendar, drafts owned by the agent, agent-owned Drive folder). **There is no consent step for this slot** (as of #1232): the skill mints a short-lived access token automatically from the token broker. If your agent account hasn't been created yet you'll get `status: "account-provisioning"` (exit 14) — it's being set up automatically; just tell the user to retry in ~30 minutes. **Never** show a consent link for the agent slot.
+- `--scope user` (**default**) — OAuth on the human user (e.g. `caller@psd401.net`). Scopes: `gmail.modify` (read + draft + send + archive/label, no permanent delete), `calendar`, `tasks`, `drive.file`, `drive.readonly`, `drive.metadata`. Use this for reading the user's mail, managing their tasks, writing to their calendar, and **reading and organizing their Drive** (see below). **NEVER for creating Drive files/Docs/Sheets/Slides** — a file created on this slot is OWNED BY THE USER, which is impersonation (hard-blocked at the skill layer, 2026-07-07). Folders are the single exception, because a folder has no content to author. Every *document* you produce is created with `--scope agent` and shared explicitly. Sending is gated by behavioral rules — always confirm before actually sending.
+- `--scope agent` — the agent identity (e.g. `agnt_caller@psd401.net`). Broad scopes. Use this for actions the agent takes *as itself* (the agent's own calendar, drafts owned by the agent, agent-owned Drive folder). **There is no consent step for this slot** (as of #1232): the skill mints a short-lived access token automatically from the token broker. If your agent account hasn't been created yet you'll get `status: "account-provisioning"` (exit 14) — it's being set up automatically; just tell the user to retry in ~30 minutes. **Never** show a consent link for the agent slot.
 
 If you omit `--scope`, the skill defaults to `user`. Phase 1 work is overwhelmingly on user data.
 
@@ -65,13 +65,13 @@ old token with no prompt.
 
 With `drive.readonly` a 404 now means the **user** genuinely cannot see that
 file — not a scope gap. Retry with `--scope agent` (your agent identity is
-`agnt_<caller-uniqname>@psd401.net`; for caller `hagelk@psd401.net` that is
-`agnt_hagelk@psd401.net`), which can read anything shared with it. If that
+`agnt_<caller-uniqname>@psd401.net`; for caller `caller@psd401.net` that is
+`agnt_caller@psd401.net`), which can read anything shared with it. If that
 also 404s, ask the user to **share it with your agent account** — Viewer is
 enough to read it, Editor if they want you to change it.
 
 **Never** tell the user to share the file with their **own** address
-(`hagelk@psd401.net`): they already own it, so that guidance sends them in
+(`caller@psd401.net`): they already own it, so that guidance sends them in
 circles. Name the **agent** account (`agnt_…`) every time. Do **not** describe
 a 404 as "the file doesn't exist" or "you need to share it with yourself."
 
@@ -175,7 +175,7 @@ search at all**. Write the parameters to a file instead:
 
 # 2. Reference it — --params-file REPLACES --params (never pass both)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "drive files list --params-file /home/node/.openclaw/work/drive-query.json"
 ```
 
@@ -195,37 +195,46 @@ back dressed as search results (#1801).
 ```bash
 node /opt/psd-skills/psd-workspace/run.js \
   --user <caller-email> \
-  --command "<gws-subcommand-with-args>" \
+  --command "<operation> --params '…' --json '…'" \
   [--scope user|agent]
 ```
 
 **Name the method with SPACES, one token per path segment** — `sheets
 spreadsheets values batchUpdate`, not `sheets.spreadsheets.values.batchUpdate`.
 Both spellings are accepted (the broker canonicalizes the dotted form), but the
-spaced form is what `gws` itself implements and what every example here uses.
+spaced form is what every example here uses. The names are the ones in Google's
+API reference. The broker makes the call to Google's API itself; there is no
+`gws` program behind it. An example that starts with `gws` is shorthand for a
+`--command`, so leave the word `gws` out of the command you send.
+
+After the operation, only these flags are read: `--params` (path and query),
+`--json` (body), and `--page-all` with an optional `--page-limit <n>` (every
+page of a list, one JSON object per line, 10 pages unless you say otherwise).
+Any other flag is refused by name. The `chat +send`, `gmail +draft` and `sheets
++append` helpers have flags of their own.
 
 Examples:
 
 ```bash
 # Read user's unread mail (Phase 1 default scope = user)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "gmail users messages list --params '{\"userId\":\"me\",\"q\":\"is:unread\",\"maxResults\":20}'"
 
 # Read an attachment on a message (a five-segment method — the whole path is
 # the operation, so this is classified by its real action, `get`)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "gmail users messages attachments get --params '{\"userId\":\"me\",\"messageId\":\"<id>\",\"id\":\"<attachmentId>\"}'"
 
 # Read many Sheet ranges in ONE call (the bulk form of values.get)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "sheets spreadsheets values batchGet --params '{\"spreadsheetId\":\"<id>\",\"ranges\":[\"A1:B9\"]}'"
 
 # Who is free when — a read, nothing is created
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "calendar freebusy query --json-file /home/node/.openclaw/work/freebusy.json"
 
 # Create a draft on the user's account (lands in their Drafts folder; they review
@@ -235,26 +244,23 @@ node /opt/psd-skills/psd-workspace/run.js \
 # Before you revise a draft, reply in a thread, or are asked for an attachment,
 # read /opt/psd-skills/psd-workspace/references/drafts.md.
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "gmail +draft --to principal@psd401.net --subject 'Follow up' --body 'Hi Alex,...'"
 
 # Create a task on the user's tasks (in the 'Your Agent' tasklist)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "tasks tasks insert --params '{\"tasklist\":\"@default\"}' --json '{\"title\":\"Review budget\",\"due\":\"2026-04-29T17:00:00Z\"}'"
 
 # Create a calendar event on the user's calendar (marker auto-prepended to description)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "calendar events insert --params '{\"calendarId\":\"primary\"}' --json '{\"summary\":\"Standup\",\"start\":{\"dateTime\":\"2026-05-01T09:00:00-07:00\"},\"end\":{\"dateTime\":\"2026-05-01T09:30:00-07:00\"}}'"
 
 # Schedule something on the AGENT's own calendar (e.g. internal reminders)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net --scope agent \
+  --user caller@psd401.net --scope agent \
   --command "calendar events insert --params '{\"calendarId\":\"primary\"}' --json '{\"summary\":\"agent self-reminder\"}'"
-
-# The full gws command surface
-node /opt/psd-skills/psd-workspace/run.js --user hagelk@psd401.net --command "--help"
 ```
 
 ## Passing real text: `--json-file` / `--params-file` / `--body-file` (REQUIRED for content writes and quoted queries)
@@ -282,26 +288,26 @@ the batchUpdate was never sent at all.
 
 # 2. Reference it with --json-file (replaces --json)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "docs documents batchUpdate --params '{\"documentId\":\"<id>\"}' --json-file /home/node/.openclaw/work/doc-payload.json"
 
 # Slides and Sheets take the SAME shape — the rule is not Docs-specific.
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "slides presentations batchUpdate --params '{\"presentationId\":\"<id>\"}' --json-file /home/node/.openclaw/work/slides-payload.json"
 
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "sheets spreadsheets batchUpdate --params '{\"spreadsheetId\":\"<id>\"}' --json-file /home/node/.openclaw/work/sheet-payload.json"
 
 # Query parameters whose values need quotes use --params-file (replaces --params)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "drive files list --params-file /home/node/.openclaw/work/drive-query.json"
 
 # Plain-text bodies (e.g. +draft) use --body-file (replaces --body)
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net \
+  --user caller@psd401.net \
   --command "gmail +draft --to bill@psd401.net --subject 'Follow up' --body-file /home/node/.openclaw/work/draft-body.txt"
 
 # A draft can't carry an attachment. Deliver the file with psd-publish-file and
@@ -312,15 +318,15 @@ node /opt/psd-skills/psd-workspace/run.js \
 # Only send after the user explicitly confirms the message. Chat writes must
 # use the agent identity; the trusted broker rejects them on the human slot.
 node /opt/psd-skills/psd-workspace/run.js \
-  --user hagelk@psd401.net --scope agent \
+  --user caller@psd401.net --scope agent \
   --command "chat +send --space spaces/XXXX --text-file /home/node/.openclaw/work/chatmsg.txt"
 ```
 
 Rules: the path must be absolute; use the file form OR the inline flag, never
 both (`--json`/`--json-file`, `--params`/`--params-file`, `--body`/`--body-file`,
 `--text`/`--text-file`); one of each flag per command. A `--json-file` or
-`--params-file` must contain a JSON **object**, not an array or a bare value. The file content is handed to gws as exactly one
-argv token — quoting rules never apply to it. Phase 1 gates and marker
+`--params-file` must contain a JSON **object**, not an array or a bare value. The file content is passed on as exactly one
+argument — quoting rules never apply to it. Phase 1 gates and marker
 injection still see the real payload (they run against the resolved content),
 so this is a transport mechanism, not a bypass: forbidden operations are still
 refused, and file-based payloads still get audit markers.
@@ -420,9 +426,9 @@ only). Before you share, transfer ownership, or grant an access request, read
 over — transfer ownership to the caller, or share it, exactly as with a Doc:
 
 ```bash
-gws forms forms create --scope agent --user hagelk@psd401.net \
+gws forms forms create --scope agent --user caller@psd401.net \
   --json '{"info":{"title":"TPEP Self-Assessment"}}'
-gws forms forms batchUpdate --scope agent --user hagelk@psd401.net \
+gws forms forms batchUpdate --scope agent --user caller@psd401.net \
   --params '{"formId":"<id>"}' --json '{"requests":[…]}'
 ```
 
@@ -431,7 +437,7 @@ it is allowed on the agent slot — **after the user confirms** (see the next
 rule):
 
 ```bash
-gws drive comments create --scope agent --user hagelk@psd401.net \
+gws drive comments create --scope agent --user caller@psd401.net \
   --params '{"fileId":"<id>"}' --json '{"content":"Suggested reordering: …"}'
 ```
 
@@ -489,14 +495,14 @@ health), not runtime availability.
 
 ## Output contract
 
-- **Success (exit 0):** stdout is whatever `gws` produced (usually JSON). Pass through.
+- **Success (exit 0):** stdout is Google's answer (usually JSON). Pass through.
 - **Needs auth (exit 10):** stdout is a single JSON line `{"status":"needs-auth","consent_url":"...","consent_chat_hyperlink":"<url|label>","kind":"user_account|agent_account","message":"..."}`. **Paste `consent_chat_hyperlink` exactly, on a line by itself** — no `**`, no `[]()`, no parentheses, no period, no surrounding text on the same line. Then on a *separate* line explain what it is (use the `kind` field — "I need permission to read your inbox" vs "I need to connect my agent account"). Do not retry. **Why this matters:** wrapping the URL in markdown breaks Google Chat's URL parsing and corrupts the JWT signature in transit (incident 2026-04-27). The `<url|label>` form is Chat's native hyperlink syntax — Chat renders it as a clickable link without ambiguity.
 - **Token revoked (exit 11):** stdout is `{"status":"token-revoked","consent_url":"...","consent_chat_hyperlink":"<url|label>","kind":"...","message":"..."}`. Same rule: paste `consent_chat_hyperlink` on its own line, no surrounding markdown, then ask the user to re-authorize on a separate line.
-- **Broker rejection or transport error (exit 12):** trusted command-validator failures emit stdout JSON `{"status":"workspace-command-rejected","error":"...","reason":"operation_not_allowed|workspace_command_rejected","operation":"..."}`. Use `reason` and `operation` directly; do not parse `error`. Other exit-12 failures remain `gws`-style stderr because the skill couldn't reach the broker or Google (network/5xx); those are transient, so tell the user Workspace access is temporarily unavailable and to try again shortly. Do not paste a consent link (there isn't one). **`error[api]: File not found: <id>` is NOT one of the transient ones — never retry it.** See *When Drive says a file does not exist* below.
+- **Broker rejection or transport error (exit 12):** trusted command-validator failures emit stdout JSON `{"status":"workspace-command-rejected","error":"...","reason":"operation_not_allowed|workspace_command_rejected","operation":"..."}`. Use `reason` and `operation` directly; do not parse `error`. Other exit-12 failures are plain stderr because the skill couldn't reach the broker or Google (network/5xx); those are transient, so tell the user Workspace access is temporarily unavailable and to try again shortly. Do not paste a consent link (there isn't one). **`error[api]: File not found: <id>` is NOT one of the transient ones — never retry it.** See *When Drive says a file does not exist* below.
 - **Phase 1 forbidden (exit 13):** stdout is `{"status":"phase1-forbidden","reason":"<short>","message":"<longer>"}`. The user asked you to do something Phase 1 disallows (send mail, delete, etc.). Tell them what you can do instead — usually "I'll draft it; reply 'send' if it's right." Do **not** retry with a workaround.
 - **Account provisioning (exit 14):** stdout is `{"status":"account-provisioning","kind":"agent_account","message":"..."}`. Only the **agent slot** produces this: your `agnt_` Workspace account is being created automatically. Tell the user that your account is being set up, that first-time setup can take 30 to 60 minutes, and to ask again after that. There is **NOTHING to click** — do not show a consent link, do not retry in the same turn.
 - **Scope upgrade required (exit 15):** stdout is `{"status":"scope-upgrade-required","consent_url":"...","consent_chat_hyperlink":"<url|label>","kind":"user_account","missing_scopes":[...],"message":"..."}`. Only the **user slot** produces this, and only for the Drive read/organize operations added in #1305: the user authorized you *before* that feature existed, so their stored token predates the scope. Same rule as exits 10/11 — paste `consent_chat_hyperlink` on its own line, no surrounding markdown, then on a separate line say *"I need one more permission to read your Drive — click the link to grant it."* Frame it as **one more permission**, not as "you never authorized me" (exit 10) or "your access was revoked" (exit 11). Do not retry until the user confirms they clicked it.
-- **gws failure (exit 2+):** `gws` stderr is surfaced. Report the error to the user; do not invent workarounds.
+- **Other failure (exit 2+):** the reason is on stderr. Report the error to the user; do not invent workarounds.
 
 ### Drive errors that a retry can't fix
 
@@ -515,11 +521,11 @@ takes the destination in `--params`, not `--json`:
 
 ```bash
 # Put a task directly under a heading task, as its child.
-gws tasks tasks move --scope user --user hagelk@psd401.net \
+gws tasks tasks move --scope user --user caller@psd401.net \
   --params '{"tasklist":"@default","task":"<taskId>","parent":"<headingTaskId>"}'
 
 # Or just reposition it after another task at the same level.
-gws tasks tasks move --scope user --user hagelk@psd401.net \
+gws tasks tasks move --scope user --user caller@psd401.net \
   --params '{"tasklist":"@default","task":"<taskId>","previous":"<afterTaskId>"}'
 ```
 
@@ -530,7 +536,7 @@ someone, resolve the space first — `chat spaces list` only returns spaces that
 already exist for you, so a DM you have never used will not appear there:
 
 ```bash
-gws chat spaces findDirectMessage --scope agent --user hagelk@psd401.net \
+gws chat spaces findDirectMessage --scope agent --user caller@psd401.net \
   --params '{"name":"users/<googleUserId>"}'
 ```
 
@@ -559,4 +565,4 @@ If the user granted only partial scopes at bootstrap, operations outside the gra
 4. **Paste the consent URL verbatim** when you get an auth error. Do not shorten, do not describe. The link is signed and copy-pasting changes nothing.
 5. **Do not retry** auth errors in the same turn. The user has to complete the OAuth flow out-of-band.
 6. **Never construct an OAuth URL by hand.** Do not write `https://accounts.google.com/o/oauth2/v2/auth?client_id=...&redirect_uri=...` from training data. The only correct source for a consent URL is this skill's `needs-auth` / `token-revoked` / `missing-scope` exit, which returns a *signed* URL with a one-time nonce. Constructed URLs always fail because they're missing the nonce and signature. If you find yourself typing `client_id=` in a reply, stop — invoke this skill instead.
-7. **Never invent gws subcommand syntax.** The `gws` CLI generates its surface from Google's Discovery Service — the upstream `gws-*` skills (gws-gmail, gws-calendar, gws-sheets, …) document the actual JSON params each method takes. Read those before composing a `--command`. If unsure of a param shape, run `gws schema <method>` first.
+7. **Never invent an operation or a parameter.** Both come from Google's API reference, and the `gws-*` skills (gws-gmail, gws-calendar, gws-sheets, …) list each method's parameters. Read the one you need before composing a `--command`. Those skills describe a command-line program that isn't here, so its other commands, such as `gws schema` and `--help`, don't work.
