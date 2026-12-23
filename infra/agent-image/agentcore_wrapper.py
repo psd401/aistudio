@@ -687,8 +687,8 @@ async def _start_gateway() -> None:
 
 
 def _deadline_after_start(
-    deadline_s: Optional[int], start_seconds: float
-) -> Optional[int]:
+    deadline_s: int | None, start_seconds: float
+) -> int | None:
     """Take a slow start out of the turn's own time.
 
     The caller is a 900-second Lambda, so a start of several minutes plus a full
