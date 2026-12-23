@@ -1633,7 +1633,7 @@ function synthesisFileFor(dataFile) {
 function readSynthesisFile(dataFile, givenPath) {
   const expected = synthesisFileFor(dataFile);
   const given = givenPath ? path.resolve(givenPath) : expected;
-  const found = [given, expected].find((file) => validatedFs.existsSync(file));
+  const found = [expected, given].find((file) => validatedFs.existsSync(file));
   if (!found) {
     throw new BriefError(
       `there is no synthesis file at ${given}. Write the synthesis JSON to ` +

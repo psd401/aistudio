@@ -2643,7 +2643,8 @@ export async function createWorkspaceDownloadUrl(
  * are separate. The exact path shape is what keeps them from reaching anything
  * else in the workspace.
  */
-const MEDIA_SCRATCH_PATH_RE = /^\.media-scratch\/[0-9a-f-]+\.?[a-z0-9]*$/
+const MEDIA_SCRATCH_PREFIX = ".media-scratch/"
+const MEDIA_SCRATCH_EXTENSION_RE = /^[a-z0-9]{1,8}$/
 /** Matched by the one-day `expire-media-scratch` lifecycle rule. */
 const MEDIA_SCRATCH_TAGGING = "Scope=media-scratch"
 
@@ -2651,7 +2652,16 @@ function mediaScratchKey(
   signedWorkspacePrefix: string,
   relativePath: string,
 ): string {
-  if (!MEDIA_SCRATCH_PATH_RE.test(relativePath)) {
+  // Exactly `.media-scratch/<uuid>` with at most one short extension.
+  const [id = "", extension, ...rest] = relativePath
+    .slice(MEDIA_SCRATCH_PREFIX.length)
+    .split(".")
+  if (
+    !relativePath.startsWith(MEDIA_SCRATCH_PREFIX) ||
+    !WORKSPACE_RESERVATION_ID_RE.test(id) ||
+    (extension !== undefined && !MEDIA_SCRATCH_EXTENSION_RE.test(extension)) ||
+    rest.length > 0
+  ) {
     throw new Error("Invalid media scratch path")
   }
   return ownerWorkspaceKey(signedWorkspacePrefix, relativePath)
