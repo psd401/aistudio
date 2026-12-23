@@ -295,10 +295,15 @@ async function executeStorageOperation(
         ? releaseWorkspaceUploads(context.ownerEmail, input.reservationIds)
         : null
     case "ensure-checkpoint":
-      return ensureWorkspaceCheckpoint(context.workspacePrefix, {
-        invocationNonce: context.nonce,
-        expiresAt: context.expiresAt,
-      })
+      // Here `workspaceGeneration` is the checkpoint the runtime already holds.
+      return ensureWorkspaceCheckpoint(
+        context.workspacePrefix,
+        {
+          invocationNonce: context.nonce,
+          expiresAt: context.expiresAt,
+        },
+        input.workspaceGeneration,
+      )
     case "commit-checkpoint":
       return input.baseWorkspaceGeneration && input.workspaceGeneration
         ? commitWorkspaceCheckpoint(

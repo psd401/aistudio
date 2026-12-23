@@ -1937,10 +1937,19 @@ def _is_valid_checkpoint_finalization_proof(value: object) -> bool:
 def _ensure_workspace_checkpoint(
     prefix: str,
     deadline_monotonic: float | None = None,
+    held_generation: str | None = None,
 ) -> _EnsuredWorkspaceCheckpoint:
-    """Recover or establish the broker's last complete workspace checkpoint."""
+    """Recover or establish the broker's last complete workspace checkpoint.
+
+    ``held_generation`` is the checkpoint this container already has on disk.
+    The broker then skips listing the whole workspace when nothing changed. An
+    older broker accepts the field and lists as before.
+    """
+    request = {"operation": "ensure-checkpoint"}
+    if held_generation is not None:
+        request["workspaceGeneration"] = held_generation
     result = _broker_request(
-        {"operation": "ensure-checkpoint"},
+        request,
         deadline_monotonic,
         maximum_timeout_seconds=(
             WORKSPACE_CHECKPOINT_BROKER_TIMEOUT_SECONDS
@@ -2683,7 +2692,11 @@ def refresh_workspace(prefix: str) -> int:
     # control files even when the durable generation is unchanged; otherwise
     # its migration gate can keep a reused microVM permanently bricked.
     _discard_retired_local_control_state()
-    checkpoint = _ensure_workspace_checkpoint(prefix)
+    cached = _remote_workspace_snapshots.get(prefix)
+    held_generation = cached.generation if cached is not None else None
+    checkpoint = _ensure_workspace_checkpoint(
+        prefix, held_generation=held_generation
+    )
     if (
         checkpoint.atomic_checkpoint_commit_version == 1
         and checkpoint.checkpoint_finalization_proof is not None
@@ -2697,6 +2710,9 @@ def refresh_workspace(prefix: str) -> int:
     else:
         _atomic_checkpoint_finalization_capabilities.pop(prefix, None)
     snapshot = checkpoint.snapshot
+    if snapshot is None and checkpoint.generation == held_generation:
+        # Nothing changed since this container's last save.
+        snapshot = cached
     if snapshot is None:
         # Rolling compatibility: an older broker does not include the
         # authoritative snapshot captured while establishing the checkpoint.
@@ -2709,7 +2725,6 @@ def refresh_workspace(prefix: str) -> int:
         raise WorkspaceGenerationConflict(
             "workspace broker did not restore the committed checkpoint"
         )
-    cached = _remote_workspace_snapshots.get(prefix)
     if (
         cached is not None
         and cached.generation == snapshot.generation
