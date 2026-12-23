@@ -65,6 +65,18 @@ describe("Workspace commands sent to Google's APIs", () => {
     expect(googleFetch).not.toHaveBeenCalled()
   })
 
+  it.each([
+    '{"addLabelIds":["TRASH"]}',
+    '{"resource":{"addLabelIds":["TRASH"]}}',
+    '{"requestBody":{"addLabelIds":["spam"]}}',
+    '{"add_label_ids":["TRASH"]}',
+  ])("never trashes a message through its labels: %s", async (body) => {
+    await expect(
+      run("user", ["gmail", "users", "messages", "modify", "--params", '{"id":"m1"}', "--json", body])
+    ).rejects.toThrow()
+    expect(googleFetch).not.toHaveBeenCalled()
+  })
+
   it("won't check ownership of one file and share another", async () => {
     await expect(
       run("agent", [

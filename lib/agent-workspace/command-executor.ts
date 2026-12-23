@@ -1224,7 +1224,8 @@ function isSingleNamedRole(rawRole: unknown): boolean {
 }
 
 function validateGmailModify(argv: readonly string[]): void {
-  const payload = parseObjectArgument(argv, "--json")
+  // The body Google receives, so a `resource` wrapper can't hide a label.
+  const payload = jsonResource(argv)
   if (!payload) throw new Error("Gmail modify requires a valid --json object")
   const addLabelIds = payload.addLabelIds
   if (

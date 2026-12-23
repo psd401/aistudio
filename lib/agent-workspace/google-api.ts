@@ -173,6 +173,12 @@ function requestBody(flags: Map<string, string>): JsonObject | undefined {
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     throw new Error("Workspace --json must hold a JSON object")
   }
+  // Google also accepts `add_label_ids` for `addLabelIds`. The policy only
+  // looks for the documented spelling, so the other one is refused.
+  const alias = Object.keys(body).find((key) => key.includes("_"))
+  if (alias !== undefined) {
+    throw new Error(`Workspace --json field must use Google's documented name: ${alias.slice(0, 40)}`)
+  }
   return body as JsonObject
 }
 
