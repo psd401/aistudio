@@ -194,21 +194,22 @@ class VersionedS3 {
           Key: candidate,
           VersionId: version.versionId,
           ETag: version.eTag,
+          Size: version.size,
           IsLatest: index === 0,
           LastModified: version.modified,
           deleted: version.deleteMarker === true,
         })),
       )
-    // One item a page, so a caller that reads only the first page fails.
+    // Small pages, so a caller that reads only the first one fails.
     const start = Number(input.VersionIdMarker ?? 0)
-    const page = items.slice(start, start + 1)
-    const truncated = start + 1 < items.length
+    const page = items.slice(start, start + 2)
+    const truncated = start + 2 < items.length
     return {
       Versions: page.filter((item) => !item.deleted),
       DeleteMarkers: page.filter((item) => item.deleted),
       IsTruncated: truncated,
       ...(truncated
-        ? { NextKeyMarker: "more", NextVersionIdMarker: String(start + 1) }
+        ? { NextKeyMarker: "more", NextVersionIdMarker: String(start + 2) }
         : {}),
     }
   }
@@ -2403,6 +2404,12 @@ describe("durable workspace checkpoints", () => {
   )
 })
 
+const file = (body: string) => ({
+  size: Buffer.byteLength(body),
+  eTag: `"${createHash("sha256").update(body).digest("hex").slice(0, 8)}"`,
+  body,
+})
+
 describe("rolling a workspace back to before a release", () => {
   const RELEASE = new Date("2026-12-27T00:00:00Z")
   const AFTER = new Date("2026-12-27T01:00:00Z")
@@ -2410,11 +2417,6 @@ describe("rolling a workspace back to before a release", () => {
   const MEMORY = `${PREFIX}/MEMORY.md`
   const ADDED = `${PREFIX}/client/credentials.sqlite`
 
-  const file = (body: string) => ({
-    size: Buffer.byteLength(body),
-    eTag: `"${createHash("sha256").update(body).digest("hex").slice(0, 8)}"`,
-    body,
-  })
   const rollBack = (apply: boolean) =>
     rollBackWorkspace({
       client: { send: s3SendMock } as never,
@@ -2512,7 +2514,7 @@ describe("rolling a workspace back to before a release", () => {
     expect(deletedVersions()).toEqual([])
   })
 
-  it("changes nothing when a saved version is gone, or there was no checkpoint", async () => {
+  it("changes nothing when a saved version is gone", async () => {
     await saveBeforeAndAfter()
     const anchors = [...store.objects.keys()].filter((key) =>
       key.includes("/anchors/"),
@@ -2529,12 +2531,51 @@ describe("rolling a workspace back to before a release", () => {
       problem: "1 saved file version(s) are gone",
     })
     expect(store.versions(manifestKey())).toHaveLength(manifests)
+  })
 
-    store = new VersionedS3()
+  it("takes back somebody who had files but no checkpoint yet", async () => {
+    store.add(DATABASE, file("schema 16"))
+    store.add(MEMORY, file("old notes"))
+    store.add(MEMORY, file("notes"))
+    // Written and deleted within the same second.
+    const deleted = `${PREFIX}/deleted.md`
+    store.add(deleted, file("gone"))
+    store.add(deleted, { size: 0, eTag: '"marker"', deleteMarker: true })
+    store.now = AFTER
+    store.add(DATABASE, file("schema 48"))
+    store.add(ADDED, file("new"))
+    await ensureWorkspaceCheckpoint(PREFIX)
+    const now = jest.spyOn(Date, "now").mockReturnValue(AFTER.getTime())
+
+    expect(await rollBack(true)).toEqual({
+      outcome: "restore",
+      filesToRestore: 1,
+      filesToRemove: 1,
+    })
+    expect((await rollBack(true)).outcome).toBe("unchanged")
+    now.mockRestore()
+    await ensureWorkspaceCheckpoint(PREFIX)
+    expect(store.current(DATABASE)?.body).toBe("schema 16")
+    expect(store.current(MEMORY)?.body).toBe("notes")
+    expect(store.current(ADDED)).toBeUndefined()
+    expect(store.current(deleted)).toBeUndefined()
+    expect(deletedVersions()).toEqual([])
+  })
+
+  it("refuses somebody with no checkpoint once S3 may have dropped old versions", async () => {
     store.add(MEMORY, file("notes"))
     store.now = AFTER
+    store.add(MEMORY, file("new notes"))
     await ensureWorkspaceCheckpoint(PREFIX)
-    expect((await rollBack(true)).outcome).toBe("blocked")
-    expect(store.current(MEMORY)?.body).toBe("notes")
+    const now = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(AFTER.getTime() + 30 * 86_400_000)
+
+    expect(await rollBack(true)).toMatchObject({
+      outcome: "blocked",
+      filesToRemove: 0,
+    })
+    now.mockRestore()
+    expect(store.current(MEMORY)?.body).toBe("new notes")
   })
 })

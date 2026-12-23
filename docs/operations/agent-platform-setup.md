@@ -1061,9 +1061,10 @@ Files they sent in Chat stay, because checkpoints don't cover them.
    time while people are working would split somebody's turn.
 2. To go back, pause again with `agent-pause.sh`, and remove the runtime (step 3
    of the cutover above). A running container would save the new format again.
-3. Run the script with that time and without `--apply`. `blocked` and `failed`
-   must be 0. Each person listed under `problems` keeps a workspace that the
-   older image can't open.
+3. Run the script with that time and without `--apply`. Somebody who had no
+   checkpoint at that time gets one made from their file versions. `blocked` and
+   `failed` must be 0. Each person listed under `problems` keeps a workspace that
+   the older image can't open.
 4. Run it again with `--apply`. The next run should report only `unchanged`.
 5. Deploy the agent platform stack from the commit that built the older image,
    with that image's tag and digest. Its router must match: an older image can't
