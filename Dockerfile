@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # ============================================================================
 # Stage 2: Builder
 # ============================================================================
-FROM node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85 AS builder
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 WORKDIR /app
 
 # Install build dependencies for native modules
@@ -98,7 +98,7 @@ RUN node scripts/build-voice-ws-handler.mjs \
 # ============================================================================
 # Stage 3: Production Runner
 # ============================================================================
-FROM node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85 AS runner
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runner
 WORKDIR /app
 
 # Install curl for health checks and su-exec for user switching in entrypoint

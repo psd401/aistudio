@@ -149,18 +149,20 @@ export async function signConsentToken(payload: ConsentTokenPayload): Promise<st
   return jwt
 }
 
-const CONSENT_TOKEN_KINDS = new Set<string>([
-  "agent_account",
-  "user_account",
-  "cognito_data",
-  "plaud",
-  "canva",
-  "aistudio",
-  "credential_entry",
-])
+/** A record, so that adding a kind without listing it here fails typecheck. */
+const CONSENT_TOKEN_KINDS: Record<ConsentTokenKind, true> = {
+  agent_account: true,
+  user_account: true,
+  cognito_data: true,
+  plaud: true,
+  canva: true,
+  aistudio: true,
+  credential_entry: true,
+  chat_cleanup: true,
+}
 
 function isConsentTokenKind(value: unknown): value is ConsentTokenKind {
-  return typeof value === "string" && CONSENT_TOKEN_KINDS.has(value)
+  return typeof value === "string" && Object.hasOwn(CONSENT_TOKEN_KINDS, value)
 }
 
 /**
