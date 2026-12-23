@@ -157,6 +157,7 @@ export class AgentMediaFunction extends Construct {
           "!agent-media/Dockerfile",
           "!agent-media/entrypoint.sh",
           "!agent-media/handler.js",
+          "!agent-media/page-check.js",
           "!agent-media/package.json",
           // Docker-ignore negations re-include siblings when their parent is
           // traversed. Exclude non-build inputs again so docs and tests do not
@@ -164,6 +165,7 @@ export class AgentMediaFunction extends Construct {
           "agent-media/.gitignore",
           "agent-media/README.md",
           "agent-media/handler.test.js",
+          "agent-media/page-check.test.js",
           "agent-media/node_modules",
         ],
         ignoreMode: cdk.IgnoreMode.DOCKER,

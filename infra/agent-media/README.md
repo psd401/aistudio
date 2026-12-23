@@ -9,6 +9,10 @@ refuse (#1738). Each traces to a real prod refusal:
 | `media` | kinneyk, 2026-09-01 — a `.mov` to verify for Facebook/Instagram | ffprobe inspection, ffmpeg transcode via named presets |
 | `transcribe` | demontek, 2026-09-03 — an `.m4a` to turn into a script | Amazon Transcribe over audio in the owner's workspace |
 
+It also has `page-check`, for `psd-learning-simulation`: it opens an interactive page
+under Atrium's policy with WebGL, presses the page's `[data-sim-start]` button, and
+returns four JPEGs with any browser errors.
+
 ## Why this is a separate function
 
 Chromium and FFmpeg cannot live in the agent image: the AgentCore Firecracker
@@ -100,6 +104,17 @@ aws lambda invoke --function-name psd-agent-media-dev --cli-read-timeout 200 \
   --payload '{"operation":"html-to-pdf","workspacePrefix":"probe/","userEmail":"probe@psd401.net","html":"<!doctype html><h1>probe</h1>","pageSize":"letter"}' \
   /tmp/agent-media-probe.json >/dev/null && python3 -c "import json;d=json.load(open('/tmp/agent-media-probe.json'));print(d['status'], d.get('bytes') or d.get('message'))"
 ```
+
+Check WebGL the same way. It uses different Chromium flags from the PDF path:
+
+```bash
+aws lambda invoke --function-name psd-agent-media-dev --cli-read-timeout 200 \
+  --payload '{"operation":"page-check","workspacePrefix":"probe/","userEmail":"probe@psd401.net","html":"<!doctype html><h1>probe</h1><button data-sim-start>Go</button>"}' \
+  /tmp/agent-media-page.json >/dev/null && python3 -c "import json;d=json.load(open('/tmp/agent-media-page.json'));print(d['status'], d.get('message') or (d['webgl'], len(d['shots']), d['problems']))"
+```
+
+`ok (True, 4, [])` is a pass. `False` means that 3D pages are being reviewed without
+their 3D scene. The function's logs say why WebGL didn't start.
 
 `ok <bytes>` means Chromium started and printed. Anything else prints the real
 diagnostic — and since 2026-09-06 the same text is also in the function's

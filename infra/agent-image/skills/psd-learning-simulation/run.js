@@ -5,8 +5,13 @@
  * This is the one place the agent platform uses Claude Opus 5.6. The chat stays
  * on its own model; only the brief on stdin (and, for a revision, the existing
  * page) goes to Opus, through the same loopback credential proxy psd-summarize
- * uses. It writes an HTML file and audits it. psd-html-artifact/deliver.js
- * publishes it.
+ * uses. psd-html-artifact/deliver.js publishes the result.
+ *
+ * Three steps: Opus writes the page; the media Lambda opens it in a browser and
+ * takes pictures; Opus sees the pictures and improves its page. A failure in the
+ * last two keeps the first page, because that one is already paid for. The first
+ * page is also saved next to --out, so that a turn stopped partway carries on from
+ * there when the command runs again.
  *
  * Usage:
  *   echo "<brief>"  | node run.js --out /home/node/.openclaw/work/<name>.html
@@ -27,21 +32,27 @@
 'use strict';
 const { validatedFs } = require("../../../validated-fs.cjs");
 
+const { createHash } = require('node:crypto');
 const http = require('node:http');
 const path = require('node:path');
 
 // The one accessibility gate every PSD page passes; it sits beside this skill.
 const { auditHtml } = require('../psd-html-artifact/a11y-audit.js');
+const { runMedia } = require('../_shared/media-relay.js');
 
 const MODEL_URL =
   process.env.MANTLE_ANTHROPIC_URL ||
   'http://127.0.0.1:18791/anthropic/v1/messages';
 const MODEL_ID = process.env.SIMULATION_MODEL_ID || 'us.anthropic.claude-opus-5-6';
 
-// The model proxy's ceiling. Thinking counts against it too.
-const MAX_OUTPUT_TOKENS = 32768;
-// The model proxy refuses bodies over 200,000 bytes. JSON escaping adds to this.
+// The model proxy's ceiling for Opus. Thinking counts against it too.
+const MAX_OUTPUT_TOKENS = 64000;
 const MAX_INPUT_BYTES = 150000;
+// The model proxy refuses Opus bodies over 1,000,000 bytes. The rest is for the
+// page, the instructions and JSON escaping.
+const MAX_PICTURE_BYTES = 700000;
+// A saved first page older than this belongs to an earlier request.
+const DRAFT_MAX_AGE_MS = 60 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 // A little over mantle_proxy.py's own limit, so its error arrives first.
 const REQUEST_TIMEOUT_MS = 920 * 1000;
@@ -173,7 +184,8 @@ function extractHtml(text) {
   return match ? `${match[0]}\n` : null;
 }
 
-async function requestSimulation(brief, existingHtml) {
+/** One Opus call. Returns its text, or throws a SkillError. */
+async function askModel(content, effort) {
   const system = validatedFs.readFileSync(path.join(__dirname, 'system-prompt.md'), 'utf8');
   let response;
   try {
@@ -181,10 +193,12 @@ async function requestSimulation(brief, existingHtml) {
       anthropic_version: 'bedrock-2023-05-31',
       model: MODEL_ID,
       max_tokens: MAX_OUTPUT_TOKENS,
+      // Opus 5.6 thinks at medium unless told otherwise.
+      output_config: { effort },
       // Streamed so no hop sees minutes of silence and drops the connection.
       stream: true,
       system,
-      messages: [{ role: 'user', content: buildUserMessage(brief, existingHtml) }],
+      messages: [{ role: 'user', content }],
     });
   } catch (err) {
     throw new SkillError('model_error', `Model request failed: ${err.message}`, 12);
@@ -210,10 +224,142 @@ async function requestSimulation(brief, existingHtml) {
       12
     );
   }
-  const html = extractHtml(text);
+  return text;
+}
+
+async function requestSimulation(brief, existingHtml) {
+  const html = extractHtml(await askModel(buildUserMessage(brief, existingHtml), 'high'));
   if (!html) {
     throw new SkillError('incomplete', 'The model did not return a complete HTML page.', 12);
   }
+  return html;
+}
+
+/** Open the page in a browser. Null when that isn't possible right now. */
+async function checkPage(html) {
+  try {
+    return await runMedia({ operation: 'page-check', html });
+  } catch (err) {
+    process.stderr.write(`psd-learning-simulation: page check failed: ${err.message}\n`);
+    return null;
+  }
+}
+
+function describeCheck(check) {
+  const lines = [
+    check.webgl
+      ? 'WebGL works in this browser. It renders in software, so motion is slower than on a real device.'
+      : 'This browser has no WebGL, so the pictures show your fallback. Judge the 3D scene from the code.',
+    check.started
+      ? 'The [data-sim-start] button was found and clicked.'
+      : 'No [data-sim-start] button was found. Add it to the main action button.',
+  ];
+  if (check.phoneOverflowPx > 0) {
+    lines.push(`On the phone, the page is ${check.phoneOverflowPx}px wider than the screen.`);
+  }
+  lines.push(
+    check.problems.length > 0
+      ? `Browser errors, which you must fix:\n${check.problems.map((p) => `- ${p}`).join('\n')}`
+      : 'No browser errors.'
+  );
+  return lines.join('\n');
+}
+
+function buildReviewMessage(brief, html, check) {
+  const content = [];
+  let pictureBytes = 0;
+  for (const { name, jpegBase64 } of check.shots) {
+    pictureBytes += jpegBase64.length;
+    if (pictureBytes > MAX_PICTURE_BYTES) break;
+    content.push(
+      { type: 'text', text: `Picture: ${name}` },
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpegBase64 } }
+    );
+  }
+  const instructions = validatedFs.readFileSync(path.join(__dirname, 'review-prompt.md'), 'utf8');
+  content.push({
+    type: 'text',
+    text: [
+      `<request>\n${brief}\n</request>`,
+      `<page>\n${html}</page>`,
+      `<browser_report>\n${describeCheck(check)}\n</browser_report>`,
+      instructions,
+    ].join('\n\n'),
+  });
+  return content;
+}
+
+/**
+ * Apply the reviewer's search-and-replace edits. One that doesn't match exactly
+ * once is skipped; the second page check catches a page that this leaves broken.
+ */
+function applyEdits(html, text) {
+  const pattern = /<edit>\s*<find>\n?([\s\S]*?)\n?<\/find>\s*<replace>\n?([\s\S]*?)\n?<\/replace>\s*<\/edit>/g;
+  let page = html;
+  for (const [, find, replacement] of text.matchAll(pattern)) {
+    const around = page.split(find);
+    if (!find || around.length !== 2) continue;
+    page = around.join(replacement);
+  }
+  return page;
+}
+
+function isWorse(before, after) {
+  // First lines only: a stack trace changes when the edits move the code.
+  const firstLine = (problem) => problem.split('\n', 1)[0];
+  const known = new Set(before.problems.map(firstLine));
+  return (
+    after.problems.some((problem) => !known.has(firstLine(problem))) ||
+    (before.started && !after.started) ||
+    after.phoneOverflowPx > before.phoneOverflowPx
+  );
+}
+
+/** Show Opus its page and take its improvements, if they hold up in the browser. */
+async function reviewPage(brief, html, check) {
+  try {
+    const text = await askModel(buildReviewMessage(brief, html, check), 'medium');
+    // Edits first: one of them can itself hold a whole document.
+    const improved = text.includes('<edit>')
+      ? applyEdits(html, text)
+      : extractHtml(text) || html;
+    if (improved === html) return { html, check, reviewed: true };
+    const recheck = await checkPage(improved);
+    if (recheck && !isWorse(check, recheck)) {
+      return { html: improved, check: recheck, reviewed: true };
+    }
+  } catch (err) {
+    process.stderr.write(`psd-learning-simulation: review failed: ${err.message}\n`);
+  }
+  return { html, check, reviewed: false };
+}
+
+/** The first page from a run that was stopped before it finished, if there is one. */
+function readDraft(file, request) {
+  try {
+    const draft = JSON.parse(validatedFs.readFileSync(file, 'utf8'));
+    const fresh = Date.now() - draft.savedAt < DRAFT_MAX_AGE_MS;
+    // A rerun may word its brief differently, so a new page matches on its file
+    // name alone. A revision must be the same change to the same page.
+    const same = draft.revision ? draft.request === request : request === null;
+    return fresh && same ? draft.html : null;
+  } catch {
+    return null;
+  }
+}
+
+async function firstPage(brief, existingHtml, draftFile) {
+  const request =
+    existingHtml === null
+      ? null
+      : createHash('sha256').update(`${brief}\0${existingHtml}`).digest('hex');
+  const saved = readDraft(draftFile, request);
+  if (saved !== null) return saved;
+  const html = await requestSimulation(brief, existingHtml);
+  validatedFs.writeFileSync(
+    draftFile,
+    JSON.stringify({ savedAt: Date.now(), revision: request !== null, request, html })
+  );
   return html;
 }
 
@@ -260,11 +406,26 @@ async function main() {
   }
 
   assertWritable(args.out);
-  const html = await requestSimulation(brief, existingHtml);
+  const draftFile = `${args.out}.draft.json`;
+  let html = await firstPage(brief, existingHtml, draftFile);
+  let check = await checkPage(html);
+  let reviewed = false;
+  // A small change doesn't need a second look unless it broke something.
+  if (check && (existingHtml === null || check.problems.length > 0)) {
+    ({ html, check, reviewed } = await reviewPage(brief, html, check));
+  }
   validatedFs.writeFileSync(args.out, html);
+  validatedFs.rmSync(draftFile, { force: true });
 
   const audit = await auditHtml(html);
-  const result = { file: args.out, bytes: Buffer.byteLength(html), model: MODEL_ID };
+  const result = {
+    file: args.out,
+    bytes: Buffer.byteLength(html),
+    model: MODEL_ID,
+    opened_in_browser: check !== null,
+    browser_errors: check?.problems ?? [],
+    reviewed,
+  };
   if (!audit.pass) {
     emit({
       error: 'a11y_violations',

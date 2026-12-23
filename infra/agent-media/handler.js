@@ -5,7 +5,7 @@ const { validatedFs, validatedFsPromises } = require('../validated-fs.cjs');
  * agent-media — AWS Lambda handler (container image).
  *
  * Three capabilities the agent kept having to refuse (#1738), each traced to a
- * real refusal in prod:
+ * real refusal in prod, plus one check for pages the agent writes:
  *
  *   html-to-pdf  Headless Chromium print-to-PDF honouring @page CSS.
  *                nashs, 2026-09-01: "save this 8.5x11 sign as a PDF". The
@@ -15,6 +15,9 @@ const { validatedFs, validatedFsPromises } = require('../validated-fs.cjs');
  *                kinneyk, 2026-09-01: a .mov to verify for Facebook/Instagram.
  *   transcribe   Amazon Transcribe over audio already in the owner's workspace.
  *                demontek, 2026-09-03: an .m4a to turn into a printable script.
+ *
+ *   page-check   Opens an interactive page under Atrium's CSP with WebGL, presses
+ *                its main button and returns screenshots. See page-check.js.
  *
  * SECURITY MODEL. Every S3 path is built from `workspacePrefix`, which the root
  * relay injects after the trusted web boundary verified the signed invocation
@@ -30,7 +33,7 @@ const { validatedFs, validatedFsPromises } = require('../validated-fs.cjs');
  * performs through psd-publish-file, which carries its own sensitivity gate.
  *
  * Event contract (RequestResponse invoke):
- *   { "operation": "html-to-pdf" | "media" | "transcribe",
+ *   { "operation": "html-to-pdf" | "media" | "transcribe" | "page-check",
  *     "workspacePrefix": "person-abc123/",   // injected by the relay
  *     "userEmail": "person@psd401.net",      // injected by the relay
  *     ...operation-specific fields }
@@ -56,6 +59,8 @@ const {
   StartTranscriptionJobCommand,
   GetTranscriptionJobCommand,
 } = require('@aws-sdk/client-transcribe');
+
+const { pageCheck } = require('./page-check');
 
 const execFileAsync = promisify(execFile);
 
@@ -335,9 +340,7 @@ function describeBinaryFailure(error, label, timeoutMs) {
 
 // ── html-to-pdf ──────────────────────────────────────────────────────────────
 
-/** Validate and default every print option. Split out to keep htmlToPdf flat. */
-function printOptions(event) {
-  const html = event.html;
+function requiredHtml(html) {
   if (typeof html !== 'string' || html.trim() === '') {
     throw new BadRequest('html is required');
   }
@@ -345,6 +348,12 @@ function printOptions(event) {
   if (htmlBytes > MAX_HTML_BYTES) {
     throw new BadRequest(`html is ${htmlBytes} bytes, over the ${MAX_HTML_BYTES}-byte limit`);
   }
+  return html;
+}
+
+/** Validate and default every print option. Split out to keep htmlToPdf flat. */
+function printOptions(event) {
+  const html = requiredHtml(event.html);
   const pageSize = event.pageSize === undefined ? 'letter' : event.pageSize;
   if (!PAGE_SIZES.has(pageSize)) {
     throw new BadRequest(`pageSize must be one of ${[...PAGE_SIZES.keys()].join(', ')}`);
@@ -737,7 +746,7 @@ async function transcribeOperation(event, prefix) {
 
 // ── entry point ──────────────────────────────────────────────────────────────
 
-const OPERATIONS = new Set(['html-to-pdf', 'media', 'transcribe']);
+const OPERATIONS = new Set(['html-to-pdf', 'media', 'transcribe', 'page-check']);
 
 exports.handler = async function handler(event) {
   let scratch = null;
@@ -757,6 +766,9 @@ exports.handler = async function handler(event) {
     scratch = await validatedFsPromises.mkdtemp(path.join(os.tmpdir(), 'agent-media-'));
     if (operation === 'html-to-pdf') return await htmlToPdf(event, scratch);
     if (operation === 'media') return await mediaOperation(event, scratch, prefix);
+    if (operation === 'page-check') {
+      return ok(await pageCheck(requiredHtml(event.html), scratch, CHROMIUM));
+    }
     return await transcribeOperation(event, prefix);
   } catch (error) {
     if (error instanceof BadRequest) {

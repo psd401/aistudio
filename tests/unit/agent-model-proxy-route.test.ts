@@ -287,6 +287,23 @@ function defineAgentModelCredentialBrokerSuite1Part2() {it("rejects unapproved e
     expect(JSON.parse(forwardedBody()).model).toBe(model)
   })
 
+  it("lets Opus 5.6 send screenshots and write a long page, within its own limits", async () => {
+    const send = (max_tokens: number, bytes: number, model = "us.anthropic.claude-opus-5-6") =>
+      POST(
+        request({
+          model,
+          max_tokens,
+          messages: [{ role: "user", content: "x".repeat(bytes) }],
+        }) as never,
+        { params: Promise.resolve({ path: ["anthropic", "v1", "messages"] }) },
+      )
+    expect((await send(64_000, 900_000)).status).toBe(200)
+    expect((await send(64_001, 10)).status).toBe(400)
+    expect((await send(64_000, 1_000_000)).status).toBe(413)
+    expect((await send(1_000, 200_000, "us.anthropic.claude-sonnet-5-6")).status).toBe(413)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it("admits Opus 5.6 for learning simulations and reserves at its own price", async () => {
     const body = {
       model: "us.anthropic.claude-opus-5-6",
