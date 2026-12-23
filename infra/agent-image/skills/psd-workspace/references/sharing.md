@@ -37,17 +37,17 @@ Examples:
 
 ```bash
 # Hand an artifact back to the caller
-gws drive permissions create --scope agent --user hagelk@psd401.net \
-  --json '{"fileId":"<id>","type":"user","role":"reader","emailAddress":"hagelk@psd401.net"}'
+gws drive permissions create --scope agent --user caller@psd401.net \
+  --json '{"fileId":"<id>","type":"user","role":"reader","emailAddress":"caller@psd401.net"}'
 
 # Give the caller OWNERSHIP, so they can organize and delete it themselves.
 # transferOwnership is a QUERY parameter, so it goes in --params, not --json.
-gws drive permissions create --scope agent --user hagelk@psd401.net \
+gws drive permissions create --scope agent --user caller@psd401.net \
   --params '{"fileId":"<id>","transferOwnership":true}' \
-  --json '{"type":"user","role":"owner","emailAddress":"hagelk@psd401.net"}'
+  --json '{"type":"user","role":"owner","emailAddress":"caller@psd401.net"}'
 
 # Make a doc readable district-wide before posting its link in a Chat space
-gws drive permissions create --scope agent --user hagelk@psd401.net \
+gws drive permissions create --scope agent --user caller@psd401.net \
   --json '{"fileId":"<id>","type":"domain","role":"reader","domain":"psd401.net"}'
 ```
 
@@ -57,7 +57,7 @@ agent-owned file, Drive records an access proposal. List them with
 — the same reader/commenter/writer ceiling as a named share, never `owner`:
 
 ```bash
-gws drive accessproposals resolve --scope agent --user hagelk@psd401.net \
+gws drive accessproposals resolve --scope agent --user caller@psd401.net \
   --params '{"fileId":"<id>","proposalId":"<id>"}' \
   --json '{"action":"accept","role":"writer"}'
 ```

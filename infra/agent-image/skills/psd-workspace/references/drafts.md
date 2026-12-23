@@ -46,10 +46,10 @@ Gmail id; the broker writes `In-Reply-To` and `References` from it.
 ## Flags and mistakes
 
 Unknown flags are refused, by name. `+draft` takes only the flags listed
-above; it is not a pass-through to gws. A refusal naming a flag means that
+above; it is not a pass-through to Google. A refusal naming a flag means that
 flag does not exist here — do not retry with a variant spelling.
 
-`+draft` is a PSD helper, not a gws one: the trusted broker expands it into
+`+draft` is a PSD helper, not a Google method: the trusted broker expands it into
 `gmail users drafts create` and builds the RFC 5322 message for you. Do not
 hand-build a MIME/base64 payload — that is the broker's job, and Rule 9 says
 not to replicate it. If you ever see "unrecognized subcommand +draft", the
@@ -83,7 +83,7 @@ Deliver the file as a LINK instead, and say so plainly in the same turn:
     produces an unsigned public link, and only after the user asked for a
     public link and said yes when you told them anyone could open it (#2034).
 
-`drive +upload <path>` is NOT the answer and is refused: gws runs in an empty
+`drive +upload <path>` is NOT the answer and is refused: the call is made from an empty
 temporary directory on the web tier, so a container path does not exist there
 at all. Use psd-publish-file, which does put the file in Drive — server-side,
 as the agent account. (HTML pages go to Atrium via psd-html-artifact.)

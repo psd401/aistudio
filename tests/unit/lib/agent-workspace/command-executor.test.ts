@@ -10,6 +10,7 @@ import {
   WorkspaceCommandValidationError,
   workspaceOperation,
 } from "@/lib/agent-workspace/command-executor"
+import { googleResponse } from "./google-response"
 
 const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder"
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
@@ -501,7 +502,7 @@ const defineTrustedWorkspaceCommandPolicySuite1 = () => {
 describe("trusted Workspace command policy", defineTrustedWorkspaceCommandPolicySuite1)
 
 describe("gmail +draft gate parity", () => {
-  // The gate judges `gmail +draft`; gws executes what it expands into. That is
+  // The gate judges `gmail +draft`; Google gets what it expands into. That is
   // only safe while all three operations carry the same verdict on every slot —
   // moving `drafts update` into AGENT_ONLY_WRITES alone would let
   // `+draft --draft-id` run an agent-only write on the user slot unjudged (#1894).
@@ -829,21 +830,20 @@ describe("Drive share ownership verification", () => {
         },
         "token"
       )
-    ).rejects.toThrow(/requires a fileId/)
+    ).rejects.toThrow(/needs "fileId"/)
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it("does not run an ownership check for non-share operations", async () => {
-    globalThis.fetch = jest.fn() as unknown as typeof fetch
-    // Reaches the CLI (which is absent here), proving the guard was skipped
-    // rather than short-circuiting on ownership.
-    await expect(
-      executeWorkspaceCommand(
-        { scope: "agent", argv: ["drive", "files", "list"] },
-        "token"
-      )
-    ).rejects.not.toThrow(/ownership/)
-    expect(globalThis.fetch).not.toHaveBeenCalled()
+    const googleFetch = jest.fn(async (_url: URL) => googleResponse("{}", "application/json"))
+    globalThis.fetch = googleFetch as unknown as typeof fetch
+    await executeWorkspaceCommand(
+      { scope: "agent", argv: ["drive", "files", "list"] },
+      "token"
+    )
+    // One call, for the listing itself, and none asking who owns a file.
+    expect(googleFetch).toHaveBeenCalledTimes(1)
+    expect(String(googleFetch.mock.calls[0][0])).not.toContain("ownedByMe")
   })
 })
 
@@ -1010,7 +1010,7 @@ describe("Drive access proposals", () => {
     ["unknown key", { fileId: "f", proposalId: "p", action: "accept", role: "writer", extra: 1 }],
     // Only role[0] used to be validated, so a list smuggled a second role past
     // the ceiling — and executeWorkspaceCommand forwards the original argv to
-    // gws verbatim, so nothing downstream re-reads the array.
+    // Google unchanged, so nothing downstream re-reads the array.
     ["multi-element role list", { fileId: "f", proposalId: "p", action: "accept", role: ["reader", "owner"] }],
     ["empty role list", { fileId: "f", proposalId: "p", action: "accept", role: [] }],
     ["non-string role element", { fileId: "f", proposalId: "p", action: "accept", role: [{ role: "writer" }] }],

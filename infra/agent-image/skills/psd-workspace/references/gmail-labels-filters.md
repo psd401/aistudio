@@ -4,7 +4,7 @@
 authoring, so it stays on the user slot (`gmail.modify` covers it):
 
 ```bash
-gws gmail users labels create --scope user --user hagelk@psd401.net \
+gws gmail users labels create --scope user --user caller@psd401.net \
   --json '{"name":"Digested"}'
 ```
 
@@ -12,15 +12,15 @@ gws gmail users labels create --scope user --user hagelk@psd401.net \
 inbox — so it is on the user slot too. List, create and delete are all allowed:
 
 ```bash
-gws gmail users settings filters list --scope user --user hagelk@psd401.net
+gws gmail users settings filters list --scope user --user caller@psd401.net
 
 # Skip the inbox and label instead. Get label IDs from `gmail users labels list`;
 # INBOX and UNREAD are built-in ids you can remove directly.
-gws gmail users settings filters create --scope user --user hagelk@psd401.net \
-  --json '{"criteria":{"from":"eoc-alarms@psd401.net"},
+gws gmail users settings filters create --scope user --user caller@psd401.net \
+  --json '{"criteria":{"from":"reports@psd401.net"},
            "action":{"addLabelIds":["Label_12"],"removeLabelIds":["INBOX"]}}'
 
-gws gmail users settings filters delete --scope user --user hagelk@psd401.net \
+gws gmail users settings filters delete --scope user --user caller@psd401.net \
   --params '{"id":"<filterId>"}'
 ```
 

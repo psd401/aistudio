@@ -1,7 +1,8 @@
-import { execFile } from "node:child_process"
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
+import {
+  buildGoogleApiRequest,
+  callGoogleApi,
+  type GoogleApiDownload,
+} from "@/lib/agent-workspace/google-api"
 import { handOffPrivateDownload } from "@/lib/agent-workspace/storage-broker"
 
 export type WorkspaceExecutionScope = "agent" | "user"
@@ -17,8 +18,8 @@ export interface WorkspaceCommandResult {
   /** Present only when the command downloaded binary content. */
   media?: WorkspaceMediaHandoff
   /**
-   * Set when bytes were downloaded but could not be handed off. The gws call
-   * itself succeeded, so stdout is still valid — this tells the agent why the
+   * Set when bytes were downloaded but could not be handed off. The Google
+   * call itself succeeded, so stdout is still valid — this tells the agent why the
    * file is not reachable instead of leaving it to infer that from silence.
    */
   mediaError?: string
@@ -201,9 +202,8 @@ const ALLOWED_WRITES = new Set([
   "gmail users settings filters create",
   "gmail users settings filters delete",
   "gmail users messages modify",
-  // Helper forms of writes already permitted in canonical form. Verified
-  // against the pinned gws v0.22.5 binary: `sheets +append` and `drive
-  // +upload` are real helpers, not model inventions. Each was refused with
+  // Helper forms of writes already permitted in canonical form. `sheets
+  // +append` is expanded in google-api.ts. It and `drive +upload` were refused with
   // operation_not_allowed while its canonical twin was allowed, so the
   // capability existed and only the documented spelling of it did not
   // (agent_failures 5979, 7728). `sheets +append` is
@@ -404,7 +404,7 @@ function isDottedMethodPath(token: string): boolean {
 /**
  * The operation path, one token per path segment, original case preserved.
  *
- * `gws` names a method with space-separated positionals (`sheets spreadsheets
+ * A command names a method with space-separated words (`sheets spreadsheets
  * values batchUpdate`), but psd-workspace/SKILL.md documented the same methods
  * in Google's dotted Discovery spelling, and the model reaches for both. The
  * dotted form arrived here as ONE token, so `sheets spreadsheets.values.batchUpdate`
@@ -428,10 +428,9 @@ function canonicalOperationPath(argv: readonly string[]): string[] {
 }
 
 /**
- * Canonicalize the operation path IN the argv that executes, so `gws` receives
- * the space-separated form it implements even when the caller wrote the dotted
- * one. Case is preserved: the method segment is camelCase (`batchUpdate`) and
- * the CLI matches it as written. Flag values are untouched.
+ * Canonicalize the operation path IN the argv that executes, so what
+ * runs is the space-separated form even when the caller wrote the dotted one.
+ * Flag values are untouched.
  */
 export function canonicalizeOperationPath(argv: readonly string[]): string[] {
   const out: string[] = []
@@ -488,12 +487,8 @@ function argumentValue(argv: readonly string[], flag: string): string | null {
 
 /**
  * Expand the documented `gmail +draft` helper into the canonical
- * `gmail users drafts create` call that the CLI actually implements.
- *
- * `+draft` does not exist in gws. Verified against the pinned v0.22.5 binary:
- * the gmail helpers are `+send +triage +reply +reply-all +forward +read
- * +watch`, and none of them accepts a `--draft` flag. The CLI answers
- * `unrecognized subcommand +draft, tip: a similar subcommand exists: +read`.
+ * `gmail users drafts create` call that Google's API has. `+draft` is
+ * our own helper, not a Google method.
  *
  * That left drafting working only by accident. `gmail users drafts create` is
  * real and allowlisted, so an agent that happened to reach for the canonical
@@ -858,9 +853,8 @@ function draftResourceId(
 export function expandGmailDraftHelper(argv: readonly string[]): string[] {
   // Lowercased to match the allowlist key. `operationTokens` lowercases every
   // positional, so `gmail +Draft` PASSED validation as `gmail +draft` and then
-  // fell through this check unexpanded — gws has no `+Draft` subcommand, so the
-  // call died at the CLI with the very "unrecognized subcommand" error SKILL.md
-  // tells the agent to report as a broker bug (#1894).
+  // fell through this check unexpanded, so the
+  // call failed as an unknown operation (#1894).
   if (
     argv[0]?.toLowerCase() !== "gmail" ||
     argv[1]?.toLowerCase() !== "+draft"
@@ -960,9 +954,9 @@ function carriesDriveContent(argv: readonly string[]): boolean {
  *     entry `drive +upload`. Only the flag spelling (`drive +upload --upload
  *     <path>`) stopped at a `-` and matched — which is exactly why the existing
  *     allowlist-gap test never caught this: it asserts on the flag form.
- *  2. Past validation it still could not work. `gws` runs in a fresh empty
- *     `mkdtemp` on the WEB tier, so a container path simply does not exist
- *     there. There is a download hand-off (`handOffDownloadedMedia`) but no
+ *  2. Past validation it still could not work. The call is made from
+ *     the WEB tier, so a container path simply does not exist
+ *     there. There is a download hand-off (`handOffDownload`) but no
  *     upload counterpart, and the `--*-file` payload flags
  *     (`--json-file`/`--params-file`/`--body-file`/`--text-file`) inline
  *     their target with `readFileSync(path, 'utf8')` — text only, never binary.
@@ -1218,9 +1212,8 @@ function validateAccessProposalResolve(argv: readonly string[]): void {
 /**
  * Drive takes the accepted role as either a string or a single-element list.
  * Validate the WHOLE list, not just index 0: `["reader","owner"]` would
- * otherwise pass on its first element while `executeWorkspaceCommand` forwards
- * the original argv — the full, unvalidated JSON — to `gws` verbatim, so
- * nothing downstream re-reads the array. That is exactly the ceiling this
+ * otherwise pass on its first element while the full JSON goes to
+ * Google unchanged, so nothing downstream re-reads the array. That is exactly the ceiling this
  * check exists to hold.
  */
 function isSingleNamedRole(rawRole: unknown): boolean {
@@ -1341,83 +1334,33 @@ function assertParamsParse(argv: readonly string[]): void {
 }
 
 
-/** Extensions gws may write a binary response to, mapped to a content type. */
-const DOWNLOAD_CONTENT_TYPES: Record<string, string> = {
-  pdf: "application/pdf",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  webp: "image/webp",
-  csv: "text/csv",
-  txt: "text/plain",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  zip: "application/zip",
-}
-
 /**
- * Cap on a rescued download.
- *
- * Deliberately tighter than storage-broker's MAX_PRIVATE_UPLOAD_BYTES (512 MB),
- * which bounds what an agent may deliberately upload. This bounds a file the
- * agent did NOT choose the size of — whatever a caller happened to attach in
- * Drive — and the whole thing is buffered in the web tier's memory on its way
- * through. Both limits still apply; this is not a duplicate of that one.
- */
-const MAX_HANDOFF_BYTES = 64 * 1024 * 1024
-
-/**
- * Put a `download.<ext>` gws just wrote behind a short-lived presigned URL in
- * the caller's private prefix.
+ * Put a file Google returned behind a short-lived presigned URL in the
+ * caller's private prefix.
  *
  * The object's key is random and temporary (see `handOffPrivateDownload`), so
  * the model never chooses where these bytes land. `workspacePath` is only the
  * place to save the copy: a fixed name per extension, so a second download of
  * the same type replaces the first while a different type lands beside it.
+ * google-api.ts limits the size while the file is still arriving.
  */
-async function handOffDownloadedMedia(
-  commandDirectory: string,
+async function handOffDownload(
+  { body, extension, mimeType }: GoogleApiDownload,
   signedWorkspacePrefix: string
-): Promise<WorkspaceMediaHandoff | undefined> {
-  /* eslint-disable security/detect-non-literal-fs-filename --
-   * `commandDirectory` is a broker-created mkdtemp path, never model input,
-   * and the filename is matched against a `download.` prefix rather than taken
-   * from the command. Nothing here is caller-steerable.
-   */
-  const entries = await readdir(commandDirectory)
-  const downloaded = entries.find((name) => name.startsWith("download."))
-  if (!downloaded) return undefined
-
-  // Check the on-disk size BEFORE reading. The tighter cap exists because the
-  // file is buffered in web-tier memory, so a check that runs after readFile()
-  // does not actually bound peak memory — it only reports the overrun once the
-  // allocation has already happened.
-  const stats = await stat(join(commandDirectory, downloaded))
-  if (stats.size === 0) return undefined
-  if (stats.size > MAX_HANDOFF_BYTES) {
-    throw new Error(
-      `Downloaded file is ${stats.size} bytes, over the ${MAX_HANDOFF_BYTES}-byte hand-off limit`
-    )
-  }
-  const body = await readFile(join(commandDirectory, downloaded))
-  /* eslint-enable security/detect-non-literal-fs-filename */
-
-  const extension = downloaded.slice("download.".length).toLowerCase()
-  const contentType = DOWNLOAD_CONTENT_TYPES[extension]
+): Promise<WorkspaceMediaHandoff> {
+  const contentType = mimeType || "application/octet-stream"
   const { downloadUrl, requiredHeaders } = await handOffPrivateDownload({
     signedWorkspacePrefix,
     extension,
     body,
-    ...(contentType ? { contentType } : {}),
+    contentType,
   })
   return {
-    workspacePath: `downloads/${downloaded}`,
+    workspacePath: `downloads/download.${extension}`,
     downloadUrl,
     requiredHeaders,
     bytes: body.byteLength,
-    ...(contentType ? { contentType } : {}),
+    contentType,
   }
 }
 
@@ -1511,7 +1454,7 @@ function validateWorkspaceMutation(
 
 /**
  * Validate the complete argv at the trusted web boundary. The model-facing
- * runtime has no Google credential and no gws binary; only commands accepted
+ * runtime has no Google credential; only commands accepted
  * here are executed with an owner-derived token.
  *
  * ALWAYS pass `ownerEmail` when the caller is known. It is optional only
@@ -1797,112 +1740,33 @@ export async function executeWorkspaceCommand(
   workspacePrefix?: string
 ): Promise<WorkspaceCommandResult> {
   validateWorkspaceCommand(command, ownerEmail)
-  await assertAgentOwnsSharedFile(command, accessToken, ownerEmail)
-  const binary = process.env.GWS_EXECUTABLE || "/usr/local/bin/gws"
-  // The pinned gws binary writes non-JSON responses to `download.<ext>` even
-  // when the caller does not pass --output. Execute it in an empty, private
-  // directory and delete that directory before returning so model-controlled
-  // reads can never write into the web application or its writable cache.
-  const commandDirectory = await mkdtemp(
-    join(tmpdir(), "aistudio-workspace-cli-"),
+  // The helpers are expanded after validation, so the policy judges the
+  // operation the agent asked for, and Google gets the call it stands for.
+  const request = buildGoogleApiRequest(
+    withSharedDriveSupport(
+      expandGmailDraftHelper(canonicalizeOperationPath(command.argv)),
+    ),
   )
-  // Surfaced on the result rather than thrown: a hand-off problem must not
-  // turn a successful Workspace read into a failure.
-  let mediaHandoffFailure: unknown
-  return new Promise((resolve, reject) => {
-    const finish = async (
-      error: Error | null,
-      stdout: string,
-      stderr: string,
-    ): Promise<void> => {
-      // Rescue any downloaded media BEFORE the directory is destroyed. gws
-      // writes a binary response to `download.<ext>` in its cwd, and this
-      // directory is deleted on every path, so those bytes used to be
-      // unreachable: the caller got {bytes, mimeType, saved_file} describing a
-      // file that no longer existed anywhere it could read. Every documented
-      // exit was closed — `-o` is refused by design, `files.download` errors,
-      // and pdf-to-markdown needs a URL/key/path — so a Drive PDF simply could
-      // not be read (agent_failures 7926, 7992).
-      let media: WorkspaceMediaHandoff | undefined
-      if (!error && workspacePrefix) {
-        try {
-          media = await handOffDownloadedMedia(commandDirectory, workspacePrefix)
-        } catch (mediaError) {
-          // A failed hand-off must not fail the command itself: the gws call
-          // already succeeded and its stdout is still useful.
-          media = undefined
-          mediaHandoffFailure = mediaError
-        }
-      }
-      try {
-        await rm(commandDirectory, { recursive: true, force: true })
-      } catch {
-        reject(new Error("Workspace CLI temporary directory cleanup failed"))
-        return
-      }
-      if (error) {
-        reject(
-          new Error(
-            `Workspace CLI failed: ${stderr.slice(0, 500) || error.message}`,
-          ),
-        )
-        return
-      }
-      resolve({
-        stdout,
-        stderr,
-        ...(media ? { media } : {}),
-        ...(mediaHandoffFailure
-          ? {
-              mediaError:
-                mediaHandoffFailure instanceof Error
-                  ? mediaHandoffFailure.message
-                  : "Downloaded file could not be saved to the workspace",
-            }
-          : {}),
-      })
-    }
+  await assertAgentOwnsSharedFile(command, accessToken, ownerEmail)
+  const { stdout, download } = await callGoogleApi(request, accessToken)
+  if (!download || !workspacePrefix) return { stdout, stderr: "" }
 
-    try {
-      execFile(
-        binary,
-        // All three transforms run AFTER validation, so the allowlist and
-        // every scope gate still judge the operation the model actually asked
-        // for (`gmail +draft`), while gws receives the canonical call it
-        // implements. A non-draft argv passes through untouched, and
-        // withSharedDriveSupport only ever adds Drive query parameters that
-        // the validator already permits (DRIVE_PARAM_FIELDS).
-        //
-        // canonicalizeOperationPath splits a dotted method path into the
-        // positional tokens gws expects. The validator canonicalizes the same
-        // way, so this cannot change WHICH operation was judged — it only
-        // spells it the way the CLI accepts (#1893).
-        withSharedDriveSupport(
-          expandGmailDraftHelper(canonicalizeOperationPath(command.argv)),
-        ),
-        {
-          cwd: commandDirectory,
-          env: {
-            HOME: commandDirectory,
-            LANG: "C.UTF-8",
-            NODE_ENV: process.env.NODE_ENV,
-            PATH: "/usr/local/bin:/usr/bin:/bin",
-            GOOGLE_WORKSPACE_CLI_TOKEN: accessToken,
-          },
-          encoding: "utf8",
-          maxBuffer: 2 * 1024 * 1024,
-          timeout: 30_000,
-        },
-        (error, stdout, stderr) => {
-          void finish(error, stdout, stderr)
-        },
-      )
-    } catch (error) {
-      void finish(
-        error instanceof Error ? error : new Error("Workspace CLI failed"),
-        "",
-        "",
-      )
+  // A failed hand-off is reported beside the result: the Google call worked,
+  // and what it returned is still useful.
+  try {
+    return {
+      stdout,
+      stderr: "",
+      media: await handOffDownload(download, workspacePrefix),
     }
-  })
+  } catch (error) {
+    return {
+      stdout,
+      stderr: "",
+      mediaError:
+        error instanceof Error
+          ? error.message
+          : "Downloaded file could not be saved to the workspace",
+    }
+  }
 }

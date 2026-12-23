@@ -1,140 +1,158 @@
 /** @jest-environment node */
 
-
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os"
-import { basename, isAbsolute, join } from "node:path"
-import { afterEach, beforeEach, describe, expect, it } from "@jest/globals"
+import { afterAll, beforeEach, describe, expect, it, jest } from "@jest/globals"
 
 import { executeWorkspaceCommand } from "@/lib/agent-workspace/command-executor"
-import { validatedFs, validatedFsPromises } from "@/lib/filesystem/validated-fs";
+import { googleResponse } from "./google-response"
 
-let fixtureDirectory = ""
-let executable = ""
-const originalExecutable = process.env.GWS_EXECUTABLE
+const googleFetch = jest.spyOn(globalThis, "fetch")
 
-beforeEach(async () => {
-  fixtureDirectory = await mkdtemp(join(tmpdir(), "workspace-cli-fixture-"))
-  executable = join(fixtureDirectory, "gws")
-  process.env.GWS_EXECUTABLE = executable
-})
+interface SentRequest {
+  url: URL
+  method: string
+  headers: Record<string, string>
+  body: unknown
+  redirect?: string
+}
 
-afterEach(async () => {
-  if (originalExecutable === undefined) {
-    delete process.env.GWS_EXECUTABLE
-  } else {
-    process.env.GWS_EXECUTABLE = originalExecutable
+function sent(index = 0): SentRequest {
+  const [url, init] = googleFetch.mock.calls[index]
+  return {
+    url: new URL(String(url)),
+    method: init?.method ?? "GET",
+    headers: init?.headers as Record<string, string>,
+    body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
+    redirect: init?.redirect,
   }
-  await rm(fixtureDirectory, { recursive: true, force: true })
+}
+
+function answer(body: unknown, status = 200): Response {
+  return googleResponse(JSON.stringify(body), "application/json; charset=UTF-8", status)
+}
+
+function run(scope: "agent" | "user", argv: string[]) {
+  return executeWorkspaceCommand({ scope, argv }, "owner-token", "caller@psd401.net")
+}
+
+beforeEach(() => {
+  googleFetch.mockReset()
+  googleFetch.mockImplementation(async () => answer({ ok: true }))
 })
+afterAll(() => googleFetch.mockRestore())
 
-describe("trusted Workspace command runtime", () => {
-  it("executes an agent-owned Chat send through the trusted CLI boundary", async () => {
-    await validatedFsPromises.writeFile(
-      executable,
-      [
-        "#!/usr/bin/env node",
-        "process.stdout.write(JSON.stringify({",
-        "  argv: process.argv.slice(2),",
-        "  token: process.env.GOOGLE_WORKSPACE_CLI_TOKEN,",
-        "}))",
-      ].join("\n"),
-      { mode: 0o700 },
-    )
+describe("Workspace commands sent to Google's APIs", () => {
+  it("sends an agent's Chat message with the token for that account", async () => {
+    await run("agent", ["chat", "+send", "--space", "spaces/AAQA13FQZFA", "--text", "Test summary"])
 
-    const argv = [
-      "chat",
-      "+send",
-      "--space",
-      "spaces/AAQA13FQZFA",
-      "--text",
-      "Test summary",
-    ]
-    const result = await executeWorkspaceCommand(
-      { scope: "agent", argv },
-      "agent-bound-access-token",
-    )
-    const execution = JSON.parse(result.stdout) as {
-      argv: string[]
-      token: string
-    }
-
-    expect(execution).toEqual({
-      argv,
-      token: "agent-bound-access-token",
+    expect(sent()).toEqual({
+      url: new URL("https://chat.googleapis.com/v1/spaces/AAQA13FQZFA/messages"),
+      method: "POST",
+      headers: { Authorization: "Bearer owner-token", "Content-Type": "application/json" },
+      body: { text: "Test summary" },
+      redirect: "error",
     })
   })
 
-  it("contains implicit binary downloads in a private disposable directory", async () => {
-    await validatedFsPromises.writeFile(
-      executable,
-      [
-        "#!/usr/bin/env node",
-        'const fs = require("node:fs")',
-        'fs.writeFileSync("download.bin", "drive-controlled bytes")',
-        "process.stdout.write(JSON.stringify({",
-        "  cwd: process.cwd(),",
-        "  home: process.env.HOME,",
-        "}))",
-      ].join("\n"),
-      { mode: 0o700 },
-    )
-
-    const result = await executeWorkspaceCommand(
-      {
-        scope: "user",
-        argv: [
-          "drive",
-          "files",
-          "export",
-          "--params",
-          '{"fileId":"file-1","mimeType":"text/plain"}',
-        ],
-      },
-      "owner-bound-access-token",
-    )
-    const execution = JSON.parse(result.stdout) as {
-      cwd: string
-      home: string
+  it("never calls Google for a command the policy refuses", async () => {
+    for (const argv of [
+      ["gmail", "users", "messages", "send", "--json", "{}"],
+      ["gmail", "+send", "--to", "a@psd401.net"],
+      ["drive", "files", "delete", "--params", '{"fileId":"f1"}'],
+      ["drive", "+upload", "/etc/passwd"],
+    ]) {
+      await expect(run("agent", argv)).rejects.toThrow()
     }
-
-    expect(isAbsolute(execution.cwd)).toBe(true)
-    expect(basename(execution.cwd)).toMatch(/^aistudio-workspace-cli-/)
-    expect(isAbsolute(execution.home)).toBe(true)
-    expect(basename(execution.home)).toBe(basename(execution.cwd))
-    expect(validatedFs.existsSync(execution.cwd)).toBe(false)
+    expect(googleFetch).not.toHaveBeenCalled()
   })
 
-  it("removes the disposable directory after a CLI failure", async () => {
-    await validatedFsPromises.writeFile(
-      executable,
-      [
-        "#!/usr/bin/env node",
-        'const fs = require("node:fs")',
-        'fs.writeFileSync("execution-directory", process.cwd())',
-        'process.stderr.write(`denied:${process.cwd()}`)',
-        "process.exit(1)",
-      ].join("\n"),
-      { mode: 0o700 },
-    )
+  it("won't check ownership of one file and share another", async () => {
+    await expect(
+      run("agent", [
+        "drive", "permissions", "create",
+        "--params", '{"fileId":"someone-elses","sendNotificationEmail":false}',
+        "--json", '{"fileId":"mine","type":"user","role":"reader","emailAddress":"other@psd401.net"}',
+      ])
+    ).rejects.toThrow("two different values for fileId")
+    expect(googleFetch).not.toHaveBeenCalled()
+  })
 
-    let message = ""
-    try {
-      await executeWorkspaceCommand(
-        {
-          scope: "user",
-          argv: ["drive", "files", "get", "--params", '{"fileId":"file-1"}'],
-        },
-        "owner-bound-access-token",
+  it("takes a share's fileId from the body and keeps it out of what Google receives", async () => {
+    await run("agent", [
+      "drive", "permissions", "create", "--json",
+      '{"fileId":"f1","type":"user","role":"reader","emailAddress":"caller@psd401.net"}',
+    ])
+    expect(sent().url.pathname).toBe("/drive/v3/files/f1/permissions")
+    expect(sent().body).toEqual({
+      type: "user",
+      role: "reader",
+      emailAddress: "caller@psd401.net",
+    })
+  })
+
+  it("asks Drive for shared-drive files too", async () => {
+    await run("user", ["drive", "files", "list", "--params", '{"q":"name contains \'budget\'"}'])
+    const { searchParams } = sent().url
+    expect(searchParams.get("q")).toBe("name contains 'budget'")
+    expect(searchParams.get("supportsAllDrives")).toBe("true")
+    expect(searchParams.get("includeItemsFromAllDrives")).toBe("true")
+  })
+
+  it("creates a Gmail draft from the +draft helper", async () => {
+    await run("user", ["gmail", "+draft", "--to", "a@psd401.net", "--subject", "Hi", "--body", "Hello"])
+    expect(sent().url.href).toBe("https://gmail.googleapis.com/gmail/v1/users/me/drafts")
+    expect(sent().body).toEqual({ message: { raw: expect.any(String) } })
+  })
+
+  it("passes on Google's reason in the wording the skill reads", async () => {
+    googleFetch.mockImplementation(async () =>
+      answer(
+        { error: { code: 404, message: "File not found: f1.", errors: [{ reason: "notFound" }] } },
+        404
       )
-    } catch (error) {
-      message = error instanceof Error ? error.message : String(error)
-    }
+    )
+    await expect(
+      run("user", ["drive", "files", "get", "--params", '{"fileId":"f1"}'])
+    ).rejects.toThrow(
+      "Workspace request failed: error[api]: File not found: f1. (HTTP 404, notFound)"
+    )
+    expect(googleFetch).toHaveBeenCalledTimes(1)
+  })
 
-    expect(message).toMatch(/^Workspace CLI failed: denied:/)
-    const executionDirectory = message.slice(message.indexOf("denied:") + 7)
-    expect(isAbsolute(executionDirectory)).toBe(true)
-    expect(basename(executionDirectory)).toMatch(/^aistudio-workspace-cli-/)
-    expect(validatedFs.existsSync(executionDirectory)).toBe(false)
+  it("repeats a busy read, and never repeats a write", async () => {
+    googleFetch.mockImplementationOnce(async () => answer({ error: { message: "Busy" } }, 503))
+    const read = await run("user", ["gmail", "users", "messages", "list"])
+    expect(JSON.parse(read.stdout)).toEqual({ ok: true })
+    expect(googleFetch).toHaveBeenCalledTimes(2)
+
+    googleFetch.mockReset()
+    googleFetch.mockImplementation(async () => answer({ error: { message: "Busy" } }, 503))
+    await expect(
+      run("user", ["tasks", "tasks", "insert", "--params", '{"tasklist":"@default"}', "--json", '{"title":"t"}'])
+    ).rejects.toThrow("Busy (HTTP 503)")
+    expect(googleFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the token out of a network failure's message", async () => {
+    googleFetch.mockRejectedValue(new Error("connect failed for owner-token"))
+    await expect(run("user", ["gmail", "users", "getProfile"])).rejects.toThrow()
+    await expect(run("user", ["gmail", "users", "messages", "list"])).rejects.toThrow(
+      /^Workspace request failed: Google could not be reached$/
+    )
+  })
+
+  it("follows pages until the last, one page per line", async () => {
+    googleFetch
+      .mockImplementationOnce(async () => answer({ files: [1], nextPageToken: "two" }))
+      .mockImplementationOnce(async () => answer({ files: [2] }))
+    const { stdout } = await run("user", ["drive", "files", "list", "--page-all"])
+    expect(stdout.split("\n").map((line) => JSON.parse(line).files)).toEqual([[1], [2]])
+    expect(sent(1).url.searchParams.get("pageToken")).toBe("two")
+  })
+
+  it("refuses an answer over 2 MB and says how to ask for less", async () => {
+    googleFetch.mockImplementation(async () => answer({ text: "x".repeat(2 * 1024 * 1024) }))
+    await expect(
+      run("user", ["docs", "documents", "get", "--params", '{"documentId":"d1"}'])
+    ).rejects.toThrow('Workspace answer is over 2 MB. Ask for less with "fields"')
   })
 })
