@@ -216,5 +216,7 @@ test('still searches everything else when an archive is gone, and says so', () =
 test('a moved chat from a shared space stays out', () => {
   addChat('agent-chat-space', '2026-10-02T18:00:00Z', [['user', `${CALLER}${SPACE}\n\nScience fair`]]);
   archive('agent-chat-space', [[0, 1, 'database']]);
-  expect(find('science fair').chatsFound).toBe(0);
+  const result = find('science fair');
+  expect(result.chatsFound).toBe(0);
+  expect(result.olderChatsNotReadable).toBeUndefined();
 });

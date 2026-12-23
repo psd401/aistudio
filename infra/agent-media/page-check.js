@@ -71,8 +71,8 @@ const NO_WEBGL_FLAGS = Object.freeze([
 
 const DESKTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
-// A cold container needs most of this. Two attempts still fit in the 780 seconds
-// that the agent's relay waits.
+// A cold container needs most of this. Reading ahead and two attempts still fit in
+// the 780 seconds that the agent's relay waits.
 const TOTAL_TIMEOUT_MS = 240_000;
 const MAX_PROBLEMS = 12;
 
@@ -80,6 +80,7 @@ const MAX_PROBLEMS = 12;
 const CHROMIUM_FILES = path.join(__dirname, 'chromium-files.txt');
 const READ_BYTES = 8 * 1024 * 1024;
 const PARALLEL_READS = 16;
+const READ_AHEAD_TIMEOUT_MS = 60_000;
 
 /**
  * Read every listed file once, so that Lambda has fetched it.
@@ -89,7 +90,7 @@ const PARALLEL_READS = 16;
  * took over two minutes in a new container (2026-12-23). Reading the same files
  * from start to end, many parts at once, has far less waiting in it.
  */
-async function readAhead(listFile) {
+async function readAhead(listFile, stopAt = Infinity) {
   let files;
   try {
     files = (await validatedFsPromises.readFile(listFile, 'utf8')).split('\n').filter(Boolean);
@@ -106,7 +107,7 @@ async function readAhead(listFile) {
   let total = 0;
   const reader = async () => {
     const buffer = Buffer.allocUnsafe(READ_BYTES);
-    for (let part = parts.pop(); part; part = parts.pop()) {
+    for (let part = parts.pop(); part && Date.now() < stopAt; part = parts.pop()) {
       // eslint-disable-next-line security/detect-non-literal-fs-filename
       const handle = await systemFiles.open(part.file, 'r');
       try {
@@ -121,13 +122,27 @@ async function readAhead(listFile) {
   return total;
 }
 
+async function withTimeout(work, ms) {
+  let timer;
+  const late = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`not done after ${ms} ms`)), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let chromiumRead;
-/** Once per container. Only a speed-up, so a failure is logged and ignored. */
+/** Once per container. Only a speed-up, so a failure or a slow read never blocks a check. */
 function readChromiumAhead() {
   chromiumRead ??= (async () => {
     const startedAt = Date.now();
     try {
-      const bytes = await readAhead(CHROMIUM_FILES);
+      const reading = readAhead(CHROMIUM_FILES, startedAt + READ_AHEAD_TIMEOUT_MS);
+      reading.catch(() => {}); // It can still fail after the time is up.
+      const bytes = await withTimeout(reading, READ_AHEAD_TIMEOUT_MS);
       console.error(
         `[agent-media] read ${Math.round(bytes / 1e6)} MB of Chromium ahead in ${Date.now() - startedAt} ms`,
       );
@@ -359,4 +374,4 @@ async function pageCheck(html, scratch, chromium) {
   }
 }
 
-module.exports = { pageCheck, problemFrom, readAhead, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS };
+module.exports = { pageCheck, problemFrom, readAhead, withTimeout, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS };

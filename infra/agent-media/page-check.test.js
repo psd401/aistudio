@@ -14,7 +14,7 @@ const { test, expect } = require('bun:test');
 const cdk = require('../cdk.json');
 const { handler } = require('./handler');
 const { buildAtriumSandboxCsp } = require('../lib/atrium-sandbox-host-page.ts');
-const { pageCheck, problemFrom, readAhead, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS } = require('./page-check');
+const { pageCheck, problemFrom, readAhead, withTimeout, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS } = require('./page-check');
 
 test('the page runs under the policy Atrium enforces', () => {
   expect(ARTIFACT_CDNS).toBe(cdk.context.atriumAllowedArtifactCdns.split(',').join(' '));
@@ -64,7 +64,12 @@ test('reads every listed file to its end, and nothing when there is no list', as
   }
 });
 
-test('names the step it was in when time ran out', () => {
+test('a read that never finishes does not hold up the check', async () => {
+  await expect(withTimeout(new Promise(() => {}), 20)).rejects.toThrow('not done after 20 ms');
+  expect(await withTimeout(Promise.resolve(7), 1000)).toBe(7);
+});
+
+test('the step summary marks the step that was running', () => {
   const steps = stepTimer();
   steps.next('connect');
   steps.next('try WebGL');
