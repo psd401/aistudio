@@ -1377,8 +1377,9 @@ Commands**, type Slash command, "Open a dialog" off:
 | `5` | `/schedules` | See and change your schedules |
 | `6` | `/wish` | Tell us what you wish the agent could do |
 | `7` | `/ideas` | Find new ways the agent can help you |
+| `8` | `/cleanup` | Delete old sessions |
 
-The router swaps each one for an ordinary request
+Except for `/cleanup`, the router swaps each one for an ordinary request
 (`infra/lambdas/agent-router/shortcut-command.ts`), in direct messages only. To
 add another, give it an ID there and register the same ID. Typing the name works
 even before it is registered.
@@ -1391,6 +1392,22 @@ replaces with the card. Any skill can do the same.
 **`/wish`** saves the wish in `agent_wishes` (`psd-wishes` skill,
 `/api/agent/wishes`), with who asked and whether the agent could already do it.
 Administrators read and sort them in AI Studio under Admin, Agents, Wishes.
+
+**`/cleanup`** runs no agent turn. The router posts a card with checkboxes, asks
+again, and deletes what was picked (`infra/lambdas/agent-router/chat-cleanup.ts`):
+
+- **Permission:** Google has no "delete session" call, and an app can delete only
+  its own messages. So each person approves `chat.messages` once, on
+  `/agent-connect`, with the same OAuth client as the agent's Workspace access.
+  Google has no narrower scope.
+- **Where it is kept:** `psd-agent-creds/{env}/chat-cleanup/{email}`, outside the
+  `user/` path the credential broker can read. Only `/api/agent/chat-cleanup`
+  uses it, and that route accepts only the router's own `chat-cleanup:` sessions,
+  never an agent turn.
+- **What it leaves alone:** the session it is used in, sessions active in the last
+  hour, and any that change after the list is shown.
+- **What stays:** the agent's own copy of the chat in its workspace. Any
+  Google Vault retention rule the district has for Chat still applies.
 
 ## Telling people what's new
 

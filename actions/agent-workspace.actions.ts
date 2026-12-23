@@ -89,6 +89,24 @@ const SCOPES_BY_KIND: Record<"user_account", string[]> = {
   ],
 }
 
+/**
+ * Asked for by /cleanup only, on its own consent and into its own token slot,
+ * so the agent never holds it. Google has no narrower scope that deletes a
+ * person's own messages.
+ */
+const CHAT_CLEANUP_SCOPES = [
+  "https://www.googleapis.com/auth/chat.messages",
+  "openid",
+  "email",
+]
+
+/** The consent kinds this Google OAuth flow handles. */
+type GoogleConsentKind = "user_account" | "chat_cleanup"
+
+function isGoogleConsentKind(kind: string): kind is GoogleConsentKind {
+  return kind === "user_account" || kind === "chat_cleanup"
+}
+
 interface GoogleOAuthClientCreds {
   client_id: string
   client_secret: string
@@ -131,10 +149,10 @@ export interface VerifyConsentResult {
   ownerEmail?: string
   agentEmail?: string
   /**
-   * Which OAuth slot this consent is for. Only `user_account` remains — the
-   * agent slot's consent flow was retired (#1232) in favour of the DWD broker.
+   * Which OAuth slot this consent is for. The agent slot's consent flow was
+   * retired (#1232) in favour of the DWD broker.
    */
-  kind?: "user_account"
+  kind?: GoogleConsentKind
   googleOAuthUrl?: string
   error?: string
 }
@@ -211,14 +229,14 @@ export async function verifyConsentAndGetOAuthUrl(
     // and the table validates one-time-use + age via UPDATE ... WHERE
     // consumed_at IS NULL plus a 24h window.
     //
-    // Only `user_account` remains a Google-Workspace consent flow — the agent
+    // Only `user_account` and `chat_cleanup` are Google consent flows — the agent
     // slot was retired (#1232, now DWD-brokered). Reject anything else: a stale
     // agent_account token, or a cognito_data/plaud/canva token that belongs to a
     // different consent page and must not trigger a Google OAuth redirect.
     const payloadKind = payload.kind ?? "user_account"
-    if (payloadKind !== "user_account") {
+    if (!isGoogleConsentKind(payloadKind)) {
       timer({ status: "error" })
-      log.warn("Consent token is not a user_account Workspace flow", { kind: payloadKind })
+      log.warn("Consent token is not a Google consent flow", { kind: payloadKind })
       return createSuccess({
         valid: false,
         error:
@@ -227,8 +245,9 @@ export async function verifyConsentAndGetOAuthUrl(
             : "This consent link is for a different flow.",
       })
     }
-    const kind: "user_account" = payloadKind
-    const scopes = SCOPES_BY_KIND[kind]
+    const kind = payloadKind
+    const scopes =
+      kind === "chat_cleanup" ? CHAT_CLEANUP_SCOPES : SCOPES_BY_KIND[kind]
     const loginHint = payload.sub
     const params = new URLSearchParams({
       client_id: oauthClient.client_id,
@@ -270,6 +289,7 @@ export async function verifyConsentAndGetOAuthUrl(
 
 export interface OAuthCallbackResult {
   success: boolean
+  kind?: GoogleConsentKind
   ownerEmail?: string
   agentEmail?: string
   error?: string
@@ -403,6 +423,7 @@ async function validateGrantedToken(
   tokenData: { id_token?: string; scope?: string },
   clientId: string,
   expectedEmail: string,
+  kind: GoogleConsentKind,
   log: ReturnType<typeof createLogger>
 ): Promise<{ ok: true; grantedScopes: string[] } | { ok: false; error: string }> {
   // login_hint/hd are only hints — the account chooser lets the user pick any
@@ -427,11 +448,14 @@ async function validateGrantedToken(
 
   // Minimum load-bearing scopes for the user_account slot — openid/email/profile
   // are nice-to-have, not required.
-  const REQUIRED_SCOPES = [
-    "https://www.googleapis.com/auth/gmail.modify",
-    "https://www.googleapis.com/auth/calendar",
-    "https://www.googleapis.com/auth/tasks",
-  ]
+  const REQUIRED_SCOPES =
+    kind === "chat_cleanup"
+      ? ["https://www.googleapis.com/auth/chat.messages"]
+      : [
+          "https://www.googleapis.com/auth/gmail.modify",
+          "https://www.googleapis.com/auth/calendar",
+          "https://www.googleapis.com/auth/tasks",
+        ]
   const missingScopes = REQUIRED_SCOPES.filter((s) => !grantedScopes.includes(s))
   if (missingScopes.length > 0) {
     log.error("Google granted insufficient scopes", sanitizeForLogging({
@@ -450,7 +474,7 @@ async function validateGrantedToken(
 
 async function exchangeAndStore(
   code: string,
-  payload: { sub: string; agent: string; kind: "user_account" },
+  payload: { sub: string; agent: string; kind: GoogleConsentKind },
   log: ReturnType<typeof createLogger>
 ): Promise<OAuthCallbackResult> {
   const oauthClient = await getOAuthClientCredentials()
@@ -504,15 +528,31 @@ async function exchangeAndStore(
   }
 
   // Verify the granting identity (#1234) and that Google granted the required
-  // scopes. Only user_account consent remains (#1232), so the expected identity
-  // is the human owner. A failure returns success:false WITHOUT storing the
+  // scopes. The agent consent is retired (#1232), so the expected identity is
+  // always the human owner. A failure returns success:false WITHOUT storing the
   // token; handleOAuthCallback only consumes the nonce on success, so the user
   // can immediately retry the SAME link with the correct account.
-  const validated = await validateGrantedToken(tokenData, clientId, payload.sub, log)
+  const validated = await validateGrantedToken(tokenData, clientId, payload.sub, payload.kind, log)
   if (!validated.ok) {
     return { success: false, error: validated.error }
   }
   const grantedScopes = validated.grantedScopes
+
+  if (payload.kind === "chat_cleanup") {
+    // No manifest row: that table lists what the agent can use, and the agent
+    // can't use this one.
+    await storeRefreshToken(
+      payload.sub,
+      {
+        refresh_token: tokenData.refresh_token,
+        granted_scopes: grantedScopes,
+        obtained_at: new Date().toISOString(),
+      },
+      "chat_cleanup"
+    )
+    return { success: true, kind: "chat_cleanup", ownerEmail: payload.sub }
+  }
+  const tokenKind = payload.kind
 
   // Case-INSENSITIVE, per the convention documented on getUserByEmail
   // (lib/db/drizzle/users.ts) — email is an authorization join key and
@@ -560,7 +600,7 @@ async function exchangeAndStore(
           ownerUserId: user.id,
           ownerEmail: payload.sub,
           agentEmail: payload.agent,
-          tokenKind: payload.kind,
+          tokenKind,
           status: "pending",
           grantedScopes,
           secretsManagerArn: null,
@@ -622,7 +662,7 @@ async function exchangeAndStore(
         .where(
           and(
             eq(psdAgentWorkspaceTokens.ownerUserId, user.id),
-            eq(psdAgentWorkspaceTokens.tokenKind, payload.kind)
+            eq(psdAgentWorkspaceTokens.tokenKind, tokenKind)
           )
         ),
     "promoteWorkspaceTokenActive"
@@ -700,13 +740,13 @@ export async function handleOAuthCallback(
       })
     }
 
-    // Only user_account nonces run the Google OAuth callback now (#1232 retired
-    // agent_account). cognito_data/plaud/canva belong to their own pages, and a
-    // stale agent_account nonce must not mint a token — reject all non-user_account
-    // kinds as defence-in-depth.
-    if (nonceRow.tokenKind !== "user_account") {
+    // Only user_account and chat_cleanup nonces run the Google OAuth callback
+    // (#1232 retired agent_account). cognito_data/plaud/canva belong to their own
+    // pages, and a stale agent_account nonce must not mint a token — reject every
+    // other kind as defence-in-depth.
+    if (!isGoogleConsentKind(nonceRow.tokenKind)) {
       timer({ status: "error" })
-      log.warn("Consent nonce is not a user_account Workspace flow in OAuth callback", {
+      log.warn("Consent nonce is not a Google consent flow in OAuth callback", {
         kind: nonceRow.tokenKind,
       })
       return createSuccess({
@@ -721,7 +761,7 @@ export async function handleOAuthCallback(
     const payload = {
       sub: nonceRow.ownerEmail,
       agent: nonceRow.agentEmail,
-      kind: "user_account" as const,
+      kind: nonceRow.tokenKind,
     }
     const result = await exchangeAndStore(code, payload, log)
 
