@@ -261,7 +261,7 @@ function scheduleSignInPausePolicy(schedulesTableArn: string): iam.PolicyDocumen
       resources: [schedulesTableArn],
       conditions: {
         'ForAllValues:StringEquals': {
-          'dynamodb:Attributes': ['userId', 'scheduleId', 'enabled', 'signInNeeded'],
+          'dynamodb:Attributes': ['userId', 'scheduleId', 'signInNeeded'],
         },
         StringEqualsIfExists: { 'dynamodb:ReturnValues': 'NONE' },
       },

@@ -111,6 +111,7 @@ import {
   settlePromotedTurnFailure,
   updatePromotedRunTerminal,
   type RunTelemetry,
+  type ScheduledRunRecord,
 } from './run-telemetry';
 import { runSchedulePreflight } from './schedule-preflight';
 import {
@@ -121,6 +122,7 @@ import {
   signInAllowsRun,
   signInServiceLabel,
   type ScheduleSignIns,
+  type ScheduleSignInState,
   type SignInNeed,
 } from './sign-in-pause';
 import {
@@ -142,6 +144,7 @@ import {
   isJobRunnerStoppedEvent,
   monitorStoppedJob,
   type JobRunnerStoppedEvent,
+  type ScheduledJobNoticeTarget,
 } from './job-monitor';
 import {
   findRunTaskByStartedBy,
@@ -2485,6 +2488,20 @@ async function handleScheduleSignIn(
   }
 }
 
+/** A run that worked can still have asked for a sign-in, or show one is back. */
+async function settleSignInAfterSuccess(
+  target: ScheduleNoticeTarget,
+  state: ScheduleSignInState | null,
+  log: Logger,
+  dependencies: ScheduledDeliveryDependencies,
+): Promise<void> {
+  const { needed } = await handleScheduleSignIn(target, null, log, dependencies);
+  // The weekly try of a paused job worked, so its access is back.
+  if (!needed && state?.paused) {
+    await dependencies.signIns.clear(target, state, log);
+  }
+}
+
 async function notifyOwnerIfScheduleFailing(
   target: ScheduleNoticeTarget,
   recorded: { errorMessage: string | null; fullErrorMessage: string | null },
@@ -2605,17 +2622,12 @@ async function recordScheduledCompletion(
       dependencies,
     );
   } else {
-    const signIn = await handleScheduleSignIn(
+    await settleSignInAfterSuccess(
       noticeTargetFromContext(context),
-      null,
+      parseSignInState(schedule.signInNeeded),
       log,
       dependencies,
     );
-    // The weekly try of a paused job worked, so its access is back.
-    const state = parseSignInState(schedule.signInNeeded);
-    if (!signIn.needed && state?.paused) {
-      await dependencies.signIns.clear(schedule, state, log);
-    }
   }
   log.info('Scheduled task completed', {
     scheduleId: schedule.scheduleId,
@@ -2637,6 +2649,8 @@ interface LockedScheduleContext {
   workspaceLockId: string;
   startTime: number;
   fireIdentity: ScheduleFireIdentity | null;
+  /** Set when a paused job runs only because its week is over. */
+  weeklyTry?: ScheduleSignInState;
   lambdaContext: LambdaContext;
   log: Logger;
 }
@@ -2662,6 +2676,9 @@ async function executeLockedScheduledTurn(
   });
 
   const turnStartedAt = Date.now();
+  if (context.weeklyTry) {
+    await scheduleSignIns.markTried(schedule, context.weeklyTry, turnStartedAt, log);
+  }
   const result = await invokeAgentCore({
     prompt: schedule.prompt,
     userEmail: schedule.ownerEmail,
@@ -3143,6 +3160,22 @@ async function runGuardedScheduleTurn(
 // Main handler
 // ---------------------------------------------------------------------------
 
+function noticeTargetFromJob(
+  run: ScheduledRunRecord,
+  target: ScheduledJobNoticeTarget,
+): ScheduleNoticeTarget {
+  return {
+    ownerEmail: run.userEmail,
+    scheduleId: run.scheduleId,
+    scheduleName: run.scheduleName ?? run.scheduleId,
+    dmSpaceName: target.dmSpaceName,
+    workspacePrefix: target.workspacePrefix,
+    sessionId: run.sessionId,
+    ...(run.fireKey ? { fireKey: run.fireKey } : {}),
+    ...(run.latencyMs > 0 ? { turnStartedAt: Date.now() - run.latencyMs } : {}),
+  };
+}
+
 async function handleJobRunnerStopped(
   event: JobRunnerStoppedEvent,
   log: Logger,
@@ -3191,24 +3224,22 @@ async function handleJobRunnerStopped(
       // authoritative schedule record is needed.
       notifyOwner: (run, target) =>
         notifyOwnerIfScheduleFailing(
-          {
-            ownerEmail: run.userEmail,
-            scheduleId: run.scheduleId,
-            scheduleName: run.scheduleName ?? run.scheduleId,
-            dmSpaceName: target.dmSpaceName,
-            workspacePrefix: target.workspacePrefix,
-            sessionId: run.sessionId,
-            ...(run.fireKey ? { fireKey: run.fireKey } : {}),
-            ...(run.latencyMs > 0
-              ? { turnStartedAt: Date.now() - run.latencyMs }
-              : {}),
-          },
+          noticeTargetFromJob(run, target),
           {
             errorMessage: run.errorMessage ?? null,
             fullErrorMessage: run.errorMessage ?? null,
           },
           log,
         ),
+      settleSignIn: async (run, target) => {
+        const notice = noticeTargetFromJob(run, target);
+        await settleSignInAfterSuccess(
+          notice,
+          (await scheduleSignIns.read(notice, log))?.existing ?? null,
+          log,
+          scheduledDeliveryDependencies,
+        );
+      },
     },
     log,
   );
@@ -3458,6 +3489,7 @@ export async function handler(
     workspaceLockId,
     startTime,
     fireIdentity,
+    weeklyTry: signIn.weeklyTry,
     lambdaContext: context,
     log,
   };

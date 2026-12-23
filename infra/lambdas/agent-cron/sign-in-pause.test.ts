@@ -143,6 +143,7 @@ function fakeSignIns(options: {
         calls.saved.push(state);
         return options.saves ?? true;
       },
+      markTried: async () => {},
       clear: async () => {
         calls.cleared += 1;
       },
@@ -171,6 +172,32 @@ describe('a fire of a schedule that waits for a sign-in', () => {
     expect((await allows(undefined)).run).toBe(true);
     expect((await allows(stored(PLAUD, 1000, false))).run).toBe(true);
     expect((await allows(stored(PLAUD, PAUSED_RETRY_MS))).run).toBe(true);
+  });
+
+  test('a weekly try that failed for any reason waits another week', async () => {
+    const tried = (agoMs: number) => ({
+      ...stored(PLAUD, 3 * PAUSED_RETRY_MS),
+      triedAt: new Date(NOW - agoMs).toISOString(),
+    });
+    expect((await allows(tried(1000))).run).toBe(false);
+    expect((await allows(tried(PAUSED_RETRY_MS))).run).toBe(true);
+    // Its owner is still told again when the try does meet the missing sign-in.
+    expect(
+      decideSignIn({ needs: [PLAUD], existing: tried(1000), schedule: DIGEST, nowMs: NOW }).action,
+    ).toBe('tell');
+  });
+
+  test('marks only the weekly try, not an ordinary or resumed run', async () => {
+    const weeklyTry = async (state: unknown, completed: boolean | null = false) => {
+      const result = await signInAllowsRun(
+        key, state, fakeSignIns({ completed }).signIns, log, NOW,
+      );
+      return result.run && result.weeklyTry !== undefined;
+    };
+    expect(await weeklyTry(stored(PLAUD, PAUSED_RETRY_MS))).toBe(true);
+    expect(await weeklyTry(stored(PLAUD, PAUSED_RETRY_MS), true)).toBe(false);
+    expect(await weeklyTry(stored(PLAUD, PAUSED_RETRY_MS, false))).toBe(false);
+    expect(await weeklyTry(undefined)).toBe(false);
   });
 
   test('runs when the sign-in cannot be checked', async () => {
@@ -395,16 +422,22 @@ describe('storage', () => {
     ]);
   });
 
-  test('changes only its own attribute, on a schedule that is still on', async () => {
+  test('names only its own attribute and the key', async () => {
     const { signIns, updates } = store();
     expect((await signIns.read(key, log))?.oneTime).toBe(true);
     await signIns.save(key, stored(PLAUD, 0), log);
+    await signIns.markTried(key, stored(PLAUD, 0), NOW, log);
     await signIns.clear(key, stored(PLAUD, 0), log);
     expect(updates.map(({ UpdateExpression }) => UpdateExpression)).toEqual([
       'SET signInNeeded = :state',
+      'SET signInNeeded.triedAt = :triedAt',
       'REMOVE signInNeeded',
     ]);
-    expect(updates[0]?.ConditionExpression).toContain('enabled = :true');
-    expect(updates[1]?.ConditionExpression).toBe('signInNeeded.since = :since');
+    // The role's policy refuses a request that names any other attribute.
+    expect(updates.map(({ ConditionExpression }) => ConditionExpression)).toEqual([
+      'attribute_exists(scheduleId)',
+      'signInNeeded.since = :since',
+      'signInNeeded.since = :since',
+    ]);
   });
 });

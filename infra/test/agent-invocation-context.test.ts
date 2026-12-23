@@ -298,7 +298,6 @@ describe('Agent schedule sign-in pause', () => {
           'dynamodb:Attributes': [
             'userId',
             'scheduleId',
-            'enabled',
             'signInNeeded',
           ],
         },

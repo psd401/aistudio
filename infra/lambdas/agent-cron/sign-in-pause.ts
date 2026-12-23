@@ -47,6 +47,8 @@ export interface ScheduleSignInState extends SignInNeed {
   /** ISO time. A sign-in after this clears the state. */
   since: string;
   paused: boolean;
+  /** ISO time of the latest weekly try, however that run ended. */
+  triedAt?: string;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -113,7 +115,14 @@ export function parseSignInState(value: unknown): ScheduleSignInState | null {
     since: value.since,
     paused: value.paused,
     ...(typeof value.detail === 'string' ? { detail: value.detail } : {}),
+    ...(typeof value.triedAt === 'string' ? { triedAt: value.triedAt } : {}),
   };
+}
+
+/** Whether a paused job has gone a week without a run. */
+function weeklyTryIsDue(state: ScheduleSignInState, nowMs: number): boolean {
+  const triedAtMs = Date.parse(state.triedAt ?? '') || 0;
+  return nowMs - Math.max(Date.parse(state.since), triedAtMs) >= PAUSED_RETRY_MS;
 }
 
 /**
@@ -244,6 +253,13 @@ export interface ScheduleSignIns {
   read(key: ScheduleKey, log: SignInLogger): Promise<ScheduleSignInRecord | null>;
   /** `false` when nothing was stored. */
   save(key: ScheduleKey, state: ScheduleSignInState, log: SignInLogger): Promise<boolean>;
+  /** Start the next week of a paused job's wait. */
+  markTried(
+    key: ScheduleKey,
+    state: ScheduleSignInState,
+    triedAtMs: number,
+    log: SignInLogger,
+  ): Promise<void>;
   clear(key: ScheduleKey, state: ScheduleSignInState, log: SignInLogger): Promise<void>;
 }
 
@@ -356,9 +372,10 @@ export function createScheduleSignIns(options: {
         await dynamo.update({
           ...tableKey(key),
           UpdateExpression: 'SET signInNeeded = :state',
-          // Never recreates a deleted schedule or touches one turned off.
-          ConditionExpression: 'attribute_exists(scheduleId) AND enabled = :true',
-          ExpressionAttributeValues: { ':state': state, ':true': true },
+          // Never recreates a deleted schedule. `read` skips one turned off;
+          // naming `enabled` here would need permission to write it.
+          ConditionExpression: 'attribute_exists(scheduleId)',
+          ExpressionAttributeValues: { ':state': state },
         });
         return true;
       } catch (error) {
@@ -367,6 +384,25 @@ export function createScheduleSignIns(options: {
           error: errorText(error),
         });
         return false;
+      }
+    },
+
+    async markTried(key, state, triedAtMs, log) {
+      try {
+        await dynamo.update({
+          ...tableKey(key),
+          UpdateExpression: 'SET signInNeeded.triedAt = :triedAt',
+          ConditionExpression: 'signInNeeded.since = :since',
+          ExpressionAttributeValues: {
+            ':triedAt': new Date(triedAtMs).toISOString(),
+            ':since': state.since,
+          },
+        });
+      } catch (error) {
+        log.warn('Could not record a paused schedule\'s weekly try', {
+          scheduleId: key.scheduleId,
+          error: errorText(error),
+        });
       }
     },
 
@@ -398,7 +434,10 @@ export async function signInAllowsRun(
   signIns: ScheduleSignIns,
   log: SignInLogger,
   nowMs = Date.now(),
-): Promise<{ run: true } | { run: false; state: ScheduleSignInState }> {
+): Promise<
+  | { run: true; weeklyTry?: ScheduleSignInState }
+  | { run: false; state: ScheduleSignInState }
+> {
   const state = parseSignInState(rawState);
   if (!state) return { run: true };
   const completed = await signIns.completedSince(key.ownerEmail, state, log);
@@ -410,15 +449,13 @@ export async function signInAllowsRun(
     });
     return { run: true };
   }
-  if (
-    !state.paused
-    // Unreadable: a run that cannot sign in is a smaller harm than a job that
-    // stays stopped after its owner fixed it.
-    || completed === null
-    || nowMs - Date.parse(state.since) >= PAUSED_RETRY_MS
-  ) {
-    return { run: true };
-  }
+  if (!state.paused) return { run: true };
+  // Marked when the turn starts, not here: a fire that finds the workspace
+  // busy is retried, and must not use up the week's try.
+  if (weeklyTryIsDue(state, nowMs)) return { run: true, weeklyTry: state };
+  // Unreadable: a run that cannot sign in is a smaller harm than a job that
+  // stays stopped after its owner fixed it.
+  if (completed === null) return { run: true };
   return { run: false, state };
 }
 
