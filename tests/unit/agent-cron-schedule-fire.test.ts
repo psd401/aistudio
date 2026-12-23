@@ -422,7 +422,7 @@ describe("agent-cron daily-session contention policy", () => {
         ...otherScheduleContention,
         severity: "warn",
         errorMessage:
-          "Owner workspace is active for another schedule; retrying this fire",
+          "Owner workspace is active for another schedule or chat; retrying this fire",
       },
     })
   })

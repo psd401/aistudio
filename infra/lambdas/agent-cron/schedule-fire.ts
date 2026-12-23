@@ -129,6 +129,7 @@ export function resolveScheduleLockContention(
 ): ScheduleLockContentionResolution {
   if (
     fireClaim
+    && !failure.heldByChat
     && (
       failure.ownerFireKey === fireClaim.identity.key
       || failure.ownerFireKey === null
@@ -179,7 +180,7 @@ export function resolveScheduleLockContention(
         // in the operator feed next to real outages (prod 2026-08-06).
         severity: 'warn',
         errorMessage:
-          'Owner workspace is active for another schedule; retrying this fire',
+          'Owner workspace is active for another schedule or chat; retrying this fire',
       },
     };
   }
