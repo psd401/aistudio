@@ -565,6 +565,13 @@ jobs:
       env:
         CI: true
 
+    # The Lambda's tests fake the database, so a mistake in the queries that
+    # pause and resume a job around a sign-in would be invisible to them.
+    - name: Run agent schedule sign-in smoke
+      run: bun run test:smoke:schedule-sign-in
+      env:
+        CI: true
+
     # The `failing` marker's count is a second, independently-written query
     # with the same semantics, and the service tests inject a fake reader — so
     # a mistake in this SQL would be invisible to all of them.

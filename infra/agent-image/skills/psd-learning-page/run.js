@@ -320,7 +320,7 @@ function handleGoogleDocExportFailure(res, out) {
   if (isAccountProvisioningExport(res, out)) {
     fail(
       (out && out.message) ||
-        'Your agent Workspace account is still being set up automatically — no action needed. Try again in about 30 minutes.',
+        'Your agent Workspace account is still being set up automatically — no action needed. First-time setup can take 30 to 60 minutes. Try again after that.',
       'gdoc_provisioning',
       2
     );

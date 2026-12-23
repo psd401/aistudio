@@ -626,14 +626,14 @@ test('exportGoogleDoc treats account-provisioning (exit 14) as "wait", not "shar
     code: 14,
     stdout: JSON.stringify({
       status: 'account-provisioning',
-      message: 'Your agent Workspace account is being set up automatically — try again in about 30 minutes.',
+      message: 'Your agent Workspace account is being set up automatically. First-time setup can take 30 to 60 minutes.',
     }),
     stderr: '',
   });
   expect(() => R.exportGoogleDoc('FILEID', 'a@b.net', run)).toThrow(ExitError);
   const out = JSON.parse(stdout.trim());
   expect(out.error).toBe('gdoc_provisioning');
-  expect(out.message).toMatch(/30 minutes|being set up/i);
+  expect(out.message).toMatch(/30 to 60 minutes/);
   expect(out.message).not.toMatch(/share it with your agent account/i);
 });
 

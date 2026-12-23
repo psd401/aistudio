@@ -137,6 +137,10 @@ async function emitWorkspaceConsent(response) {
   try {
     consent = await requestAgentBroker('/api/agent/consent-link', {
       kind: 'user_account',
+      // A scheduled job stops for lost access, but not for one permission.
+      ...(response.status === 'scope-upgrade-required'
+        ? { reason: 'scope-upgrade' }
+        : {}),
     });
   } catch (consentError) {
     fail(
@@ -171,7 +175,7 @@ async function handleWorkspaceError(err) {
       status: 'account-provisioning',
       kind: 'agent_account',
       message:
-        'Your agent Workspace account is being set up automatically. Try again in about 30 minutes.',
+        'Your agent Workspace account is being set up automatically. First-time setup can take 30 to 60 minutes. There is nothing to click.',
     });
     process.exit(14);
   }

@@ -88,6 +88,7 @@ This skill enforces the `skill.image-gen` capability at invocation time. The cap
 - **`shared_key_missing`** — the shared OpenAI key has not been bootstrapped. Tell the user to ask an administrator to provision `psd-agent-creds/{env}/shared/openai_api_key` from the AI Studio settings table value.
 - **`upstream_error`** — OpenAI returned non-2xx. Surface the status and a brief message; do not retry automatically.
 - **`public_needs_confirmation`** — `--to public` without `--public-confirmed`. Nothing was generated. Deliver privately (omit `--to public`), or ask the user and only on their yes re-run with both flags.
+- **`account_not_ready`** — your Google account is still being created, so nothing was delivered. Tell the user that first-time setup can take 30 to 60 minutes, that there is nothing for them to do, and to ask again after that. Do not retry in this turn or fall back to a public link.
 - **`share_failed` / `create_failed`** — the Drive delivery failed; nothing became public. Retry once; do not fall back to a public link.
 
 ## Operational Notes

@@ -31,6 +31,8 @@ export interface AuthorizedSchedule {
   googleIdentity?: string;
   displayName?: string;
   workspacePrefix: string;
+  /** Untrusted shape; read it with `parseSignInState`. */
+  signInNeeded?: unknown;
 }
 
 export type ScheduleLoadResult =

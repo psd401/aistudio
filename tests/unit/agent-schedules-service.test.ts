@@ -1400,6 +1400,64 @@ describe("schedules echo back what was actually saved", () => {
     }
   })
 
+  it("names the service a schedule waits for, and promises no runs", async () => {
+    const { service, dynamoSend } = harness()
+    const since = "2026-12-23T14:00:00.000Z"
+    dynamoSend.mockResolvedValueOnce({
+      Items: [
+        scheduleRecord({ signInNeeded: { kind: "plaud", since, paused: true } }),
+        scheduleRecord({
+          scheduleId: LEGACY_SCHEDULE_ID,
+          signInNeeded: {
+            kind: "credential_entry",
+            detail: "freshservice_api_key",
+            since,
+            paused: false,
+          },
+        }),
+      ],
+    })
+
+    const [waiting, running] = await service.list(OWNER)
+
+    expect(waiting.signInNeeded).toEqual({ service: "Plaud", paused: true })
+    expect(waiting.nextRuns).toEqual([])
+    expect(running.signInNeeded).toEqual({
+      service: "Freshservice",
+      paused: false,
+    })
+    expect(running.nextRuns).toHaveLength(3)
+  })
+
+  it.each([
+    [{ enabled: true }, false],
+    [{ prompt: "Another prompt" }, true],
+  ])("after update %j a waiting schedule is still paused: %s", async (input, paused) => {
+    const current = scheduleRecord({
+      signInNeeded: {
+        kind: "plaud",
+        since: "2026-12-23T14:00:00.000Z",
+        paused: true,
+      },
+    })
+    const { service, dynamoSend } = harness()
+    dynamoSend
+      .mockResolvedValueOnce({ Items: [current] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ Item: current })
+      .mockResolvedValueOnce({
+        Items: [{ email: OWNER, dmSpaceName: "spaces/trusted-owner-dm" }],
+      })
+
+    const updated = await service.update(OWNER, {
+      scheduleId: SCHEDULE_ID,
+      ...input,
+    })
+
+    expect(updated.signInNeeded).toEqual({ service: "Plaud", paused })
+  })
+
   it("reports no fire times for a disabled schedule", async () => {
     // EventBridge holds a disabled schedule, so upcoming times would promise
     // executions that never happen — in the field SKILL.md tells the agent to

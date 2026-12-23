@@ -799,6 +799,28 @@ describe("POST /api/agent/workspace-storage", () => {
     })
   })
 
+  it("reports an agent account that is still being created with its own code", async () => {
+    const { DriveDeliveryError } = await import(
+      "@/lib/agent-workspace/drive-delivery"
+    )
+    deliverStagedUploadToDriveMock.mockRejectedValue(
+      new DriveDeliveryError("account_not_ready", "Setup can take 30 to 60 minutes."),
+    )
+
+    const response = await POST(
+      request({
+        operation: "deliver-to-drive",
+        reservationId: "11111111-2222-4333-8444-555555555555",
+      }),
+    )
+
+    expect(response.status).toBe(409)
+    await expect(response.json()).resolves.toMatchObject({
+      code: "account_not_ready",
+      error: "Setup can take 30 to 60 minutes.",
+    })
+  })
+
   it("reports a Drive create failure as an upstream 502 with its code", async () => {
     const { DriveDeliveryError } = await import(
       "@/lib/agent-workspace/drive-delivery"

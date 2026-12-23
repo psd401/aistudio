@@ -552,6 +552,8 @@ function storageFailureStatus(
     // request — an upstream failure (502), not the caller's to fix. Only a type
     // or MIME refusal is the caller's own request to fix (400).
     if (error.code === "share_failed") return 409
+    // The agent's own account doesn't exist yet: valid later, not now.
+    if (error.code === "account_not_ready") return 409
     if (error.code === "create_failed") return 502
     return 400
   }
