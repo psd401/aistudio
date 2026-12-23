@@ -218,6 +218,10 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   contextWindow is set to the HONEST 200k Converse limit (the prior 1M
 #   claim caused a real "Context overflow" abort); contextTokens 180000 (set on
 #   the model since 2026.12) leaves compaction margin below it.
+#   bootstrapTotalMaxChars 110000 leaves at least 46,000 characters for the files
+#   the owner's agent writes (AGENTS, IDENTITY, USER, MEMORY) even when SOUL.md
+#   fills its 64,000. OpenClaw cuts whatever comes last, which is MEMORY.md; at
+#   80,000 a grown SOUL.md cut about a quarter of one owner's saved memory.
 #   params.cacheRetention "long" + contextPruning cache-ttl are the documented
 #   production caching pattern (no cache-warming heartbeat: the gateway stops
 #   after every turn). Model swaps remain one id string.

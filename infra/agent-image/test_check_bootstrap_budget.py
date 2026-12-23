@@ -47,6 +47,15 @@ class ReadBudgetsTests(unittest.TestCase):
             cbb.read_budgets("/nonexistent/openclaw.json")
 
 
+class ShippedBudgetTests(unittest.TestCase):
+    def test_a_full_soul_still_leaves_room_for_the_owners_files(self):
+        # MEMORY.md is last, so it is what OpenClaw cuts when the total is short.
+        # One owner's own files came to 26,469 characters in 2026-12.
+        config = pathlib.Path(__file__).with_name("openclaw.json")
+        per_file, total = cbb.read_budgets(str(config))
+        self.assertGreaterEqual(total - per_file, 40_000)
+
+
 class StripFrontmatterTests(unittest.TestCase):
     def test_strips_yaml_frontmatter(self):
         text = "---\nname: psd-rules\n---\nBODY LINE 1\nBODY LINE 2\n"

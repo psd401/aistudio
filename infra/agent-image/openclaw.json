@@ -27,7 +27,7 @@
         "primary": "amazon-bedrock/us.anthropic.claude-sonnet-5-6"
       },
       "bootstrapMaxChars": 64000,
-      "bootstrapTotalMaxChars": 80000,
+      "bootstrapTotalMaxChars": 110000,
       "params": {
         "cacheRetention": "long"
       },
