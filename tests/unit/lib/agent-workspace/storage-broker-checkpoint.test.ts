@@ -2506,6 +2506,7 @@ describe("rolling a workspace back to before a release", () => {
       filesToRestore: 0,
       filesToRemove: 1,
     })
+    expect((await rollBack(true)).outcome).toBe("unchanged")
     await ensureWorkspaceCheckpoint(PREFIX)
     expect(store.current(DATABASE)).toBeUndefined()
     expect(deletedVersions()).toEqual([])

@@ -250,6 +250,14 @@ export async function rollBackWorkspace(options: {
 
   const current = await currentFiles(client, bucket, workspacePrefix)
   if (!earlier || earlier.deleted) {
+    // An empty checkpoint is what an earlier run leaves here.
+    if (
+      !latest.deleted &&
+      (await readManifestEntries(client, bucket, manifestKey, latest.versionId))
+        .length === 0
+    ) {
+      return { outcome: "unchanged", ...nothing }
+    }
     if (current.oldest < before.getTime()) {
       return {
         outcome: "blocked",
