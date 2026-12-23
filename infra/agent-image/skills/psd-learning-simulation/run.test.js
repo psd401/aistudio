@@ -147,6 +147,34 @@ test('shows Opus its page and keeps the improvements', async () => {
   }
 });
 
+test('an edit that holds a whole document is still an edit', async () => {
+  const better = GOOD_PAGE.replace('Prey', 'Rabbits');
+  await run({
+    replies: [sse(GOOD_PAGE, 'end_turn'), sse(edit(GOOD_PAGE, better), 'end_turn')],
+    checks: [check(), check()],
+  });
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${better}\n`);
+});
+
+test('a review that swaps one error for another leaves the first page', async () => {
+  const { out } = await run({
+    replies: [sse(GOOD_PAGE, 'end_turn'), sse(edit('Prey', 'Rabbits'), 'end_turn')],
+    checks: [check({ problems: ['404'] }), check({ problems: ['SyntaxError'] })],
+  });
+  expect(out).toMatchObject({ reviewed: false, browser_errors: ['404'] });
+});
+
+test('an old error that moved to another line is not a new one', async () => {
+  const { out } = await run({
+    replies: [sse(GOOD_PAGE, 'end_turn'), sse(edit('Prey', 'Rabbits'), 'end_turn')],
+    checks: [
+      check({ problems: ['TypeError: x\n    at page:10:4'] }),
+      check({ problems: ['TypeError: x\n    at page:12:4'] }),
+    ],
+  });
+  expect(out.reviewed).toBe(true);
+});
+
 test.each([
   ['breaks the page', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ problems: ['SyntaxError'] })],
   ['loses the main button', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ started: false })],

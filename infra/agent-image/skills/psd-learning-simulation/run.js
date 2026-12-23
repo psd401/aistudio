@@ -305,8 +305,11 @@ function applyEdits(html, text) {
 }
 
 function isWorse(before, after) {
+  // First lines only: a stack trace changes when the edits move the code.
+  const firstLine = (problem) => problem.split('\n', 1)[0];
+  const known = new Set(before.problems.map(firstLine));
   return (
-    after.problems.length > before.problems.length ||
+    after.problems.some((problem) => !known.has(firstLine(problem))) ||
     (before.started && !after.started) ||
     after.phoneOverflowPx > before.phoneOverflowPx
   );
@@ -316,7 +319,10 @@ function isWorse(before, after) {
 async function reviewPage(brief, html, check) {
   try {
     const text = await askModel(buildReviewMessage(brief, html, check), 'medium');
-    const improved = extractHtml(text) || applyEdits(html, text);
+    // Edits first: one of them can itself hold a whole document.
+    const improved = text.includes('<edit>')
+      ? applyEdits(html, text)
+      : extractHtml(text) || html;
     if (improved === html) return { html, check, reviewed: true };
     const recheck = await checkPage(improved);
     if (recheck && !isWorse(check, recheck)) {

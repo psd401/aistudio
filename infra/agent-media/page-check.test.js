@@ -1,16 +1,19 @@
 /**
- * The browser itself can't start in CI. These cover what can drift without it:
- * the policy, the flags and what counts as a problem. README.md has the check
- * to run against the deployed function.
+ * The last test opens a real page in a real browser. It can't show that Chromium
+ * starts inside Lambda's sandbox: README.md has the check for that.
  */
 
 'use strict';
 
+const { validatedFs } = require('../validated-fs.cjs');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { test, expect } = require('bun:test');
 const cdk = require('../cdk.json');
 const { handler } = require('./handler');
 const { buildAtriumSandboxCsp } = require('../lib/atrium-sandbox-host-page.ts');
-const { problemFrom, PAGE_CSP, ARTIFACT_CDNS, CHROMIUM_WEBGL_FLAGS } = require('./page-check');
+const { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, CHROMIUM_WEBGL_FLAGS } = require('./page-check');
 
 test('the page runs under the policy Atrium enforces', () => {
   expect(ARTIFACT_CDNS).toBe(cdk.context.atriumAllowedArtifactCdns.split(',').join(' '));
@@ -46,3 +49,45 @@ test('needs a page', async () => {
   const result = await handler({ operation: 'page-check', workspacePrefix: 'owner-abc123/', html: ' ' });
   expect(result).toMatchObject({ status: 'error', error: 'bad_request' });
 });
+
+const BROWSER = [
+  process.env.CHROMIUM_PATH,
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/opt/pw-browsers/chromium',
+].find((file) => file && validatedFs.existsSync(file));
+
+// Skipped only on a computer with no browser. CI must have one.
+test.skipIf(!BROWSER && !process.env.CI)(
+  'opens a WebGL page, presses its button and sees the scene change',
+  async () => {
+    // Only the WebGL canvas changes, so a capture that misses it fails here.
+    const html = `<!doctype html><meta name="viewport" content="width=device-width"><canvas id="c" width="600" height="400"></canvas>
+      <button data-sim-start>Go</button><script>
+      const gl = document.querySelector('#c').getContext('webgl2');
+      let red = 0;
+      document.querySelector('button').onclick = () => { red = 1; console.error('pressed'); };
+      (function draw() {
+        gl.clearColor(red, 0, 1 - red, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        requestAnimationFrame(draw);
+      })();
+      fetch('https://example.com').catch(() => {});
+      </script>`;
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-'));
+    try {
+      const result = await pageCheck(html, scratch, BROWSER);
+      expect(result).toMatchObject({ webgl: true, started: true });
+      expect(result.phoneOverflowPx).toBeGreaterThan(200);
+      expect(result.shots).toHaveLength(4);
+      const [opened, soonAfter, later] = result.shots.map((shot) => shot.jpegBase64);
+      expect(soonAfter).not.toBe(opened);
+      expect(later).toBe(soonAfter);
+      expect(result.problems).toContain('pressed');
+      expect(result.problems.join()).toContain('Content Security Policy');
+    } finally {
+      validatedFs.rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+  90_000,
+);

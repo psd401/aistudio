@@ -181,8 +181,9 @@ async function inspect(devTools, pageUrl) {
   await page('Emulation.setDeviceMetricsOverride', PHONE);
   await wait(3000);
   await shoot('phone');
+  // Not innerWidth: a phone browser zooms out to fit a page that is too wide.
   const phoneOverflowPx = await evaluate(
-    'Math.max(0, document.documentElement.scrollWidth - innerWidth)',
+    `Math.max(0, document.documentElement.scrollWidth - ${PHONE.width})`,
   );
   return { shots, problems, webgl, started, phoneOverflowPx };
 }
