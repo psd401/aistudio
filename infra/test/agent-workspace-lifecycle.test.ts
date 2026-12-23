@@ -85,6 +85,12 @@ describe('Agent workspace lifecycle admission invariants', () => {
             NoncurrentVersionExpiration: { NoncurrentDays: 1 },
           }),
           Match.objectLike({
+            Id: 'expire-media-scratch',
+            TagFilters: [{ Key: 'Scope', Value: 'media-scratch' }],
+            ExpirationInDays: 1,
+            NoncurrentVersionExpiration: { NoncurrentDays: 1 },
+          }),
+          Match.objectLike({
             Id: 'cleanup-private-workspace-versions',
             TagFilters: [{ Key: 'Scope', Value: 'private' }],
             NoncurrentVersionExpiration: { NoncurrentDays: 30 },

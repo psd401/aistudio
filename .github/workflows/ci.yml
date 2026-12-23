@@ -380,6 +380,8 @@ jobs:
           # needs --to public AND --public-confirmed. Shared by psd-publish-file,
           # psd-image-gen and psd-hyperframes.
           infra/agent-image/skills/_shared/delivery-choice.test.js
+          # Moving a recording to the media Lambda and back.
+          infra/agent-image/skills/_shared/media-relay.test.js
           infra/agent-image/skills/chat-card/run.test.js
           infra/agent-image/skills/chat-chart/run.test.js
           infra/agent-image/skills/psd-aistudio/common.test.js

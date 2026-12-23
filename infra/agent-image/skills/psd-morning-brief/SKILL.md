@@ -48,6 +48,7 @@ node /opt/psd-skills/psd-morning-brief/run.js \
 The JSON result contains:
 
 - `dataFile`: the private temporary snapshot path;
+- `synthesisFile`: where to write your synthesis in step 2;
 - `synthesisRequest`: the exact task, available section ids, custom-section
   instructions/sources, output shape, and curation rules;
 - `omittedSections`: unavailable or unconfigured sources. Omission is expected,
@@ -59,8 +60,9 @@ and the synthesis request.
 
 ### Step 2 — synthesize
 
-Read `dataFile`, follow `synthesisRequest`, and write a JSON file matching
-`outputShape`. Required editorial work:
+Read `dataFile`, follow `synthesisRequest`, and write JSON matching
+`outputShape` to the exact path in `synthesisFile`. Do not choose another path
+or file name. Required editorial work:
 
 - connect related facts across sections instead of dumping source output;
 - curate the most useful items;
@@ -79,8 +81,11 @@ node /opt/psd-skills/psd-morning-brief/run.js \
   --user <caller-email> \
   --compose \
   --data-file <dataFile> \
-  --synthesis-file <synthesis.json>
+  --synthesis-file <synthesisFile>
 ```
+
+Run it only after the write has finished. If it returns `synthesis_missing`,
+write the file to the path in the message and run it once more.
 
 On success, return `deliveryMessage` verbatim in the scheduled response. It
 contains the private Atrium URL and, when enabled, the podcast URL, each on its

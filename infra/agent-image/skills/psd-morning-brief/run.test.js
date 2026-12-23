@@ -375,6 +375,59 @@ describe('section availability and synthesis request', () => {
       JSON.parse(validatedFs.readFileSync(result.dataFile, 'utf8')).title,
     ).toBe(snapshot.title);
     expect(result.synthesisRequest.dataFile).toBe(result.dataFile);
+    expect(result.synthesisFile).toBe(path.join(dir, 'synthesis.json'));
+    expect(result.synthesisRequest.synthesisFile).toBe(result.synthesisFile);
+  });
+
+  test('snapshot writer drops an earlier synthesis from a reused folder', () => {
+    const dir = makeTempDir();
+    const stale = path.join(dir, 'synthesis.json');
+    validatedFs.writeFileSync(stale, '{}');
+    const snapshot = snapshotFixture();
+    writeSnapshot(snapshot, makeSynthesisRequest(snapshot), dir);
+    expect(validatedFs.existsSync(stale)).toBe(false);
+  });
+});
+
+describe('compose finds the synthesis', () => {
+  function gathered() {
+    const snapshot = snapshotFixture();
+    return writeSnapshot(
+      snapshot,
+      makeSynthesisRequest(snapshot),
+      makeTempDir(),
+    );
+  }
+  const compose = ({ dataFile }, given) =>
+    main([
+      'node',
+      'run.js',
+      '--user',
+      'person@example.net',
+      '--compose',
+      '--data-file',
+      dataFile,
+      ...(given ? ['--synthesis-file', given] : []),
+    ]);
+
+  test('beside the snapshot when the given path is wrong or left out', async () => {
+    const written = gathered();
+    // Not an object, so compose stops right after reading it.
+    validatedFs.writeFileSync(written.synthesisFile, '[]');
+    const wrong = path.join(makeTempDir(), 'brief-synthesis.json');
+    for (const given of [wrong, undefined]) {
+      await expect(compose(written, given)).rejects.toMatchObject({
+        code: 'bad_synthesis',
+      });
+    }
+  });
+
+  test('says where to write it when there is none', async () => {
+    const written = gathered();
+    await expect(compose(written)).rejects.toMatchObject({
+      code: 'synthesis_missing',
+      message: expect.stringContaining(written.synthesisFile),
+    });
   });
 });
 

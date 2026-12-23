@@ -2633,6 +2633,116 @@ export async function createWorkspaceDownloadUrl(
   return { downloadUrl, contentLength, requiredHeaders: { Range: range } }
 }
 
+/**
+ * Media scratch: the transport for psd-transcribe and psd-media.
+ *
+ * A recording has to sit in the owner's own prefix for the media Lambda to
+ * read it, but it is not workspace content: it is checkpoint-excluded, never
+ * restored, and gone when the job ends. The private upload protocol refuses
+ * excluded paths and needs the root-only sync token, so these three operations
+ * are separate. The exact path shape is what keeps them from reaching anything
+ * else in the workspace.
+ */
+const MEDIA_SCRATCH_PREFIX = ".media-scratch/"
+const MEDIA_SCRATCH_EXTENSION_RE = /^[a-z0-9]{1,8}$/
+/** Matched by the one-day `expire-media-scratch` lifecycle rule. */
+const MEDIA_SCRATCH_TAGGING = "Scope=media-scratch"
+
+function mediaScratchKey(
+  signedWorkspacePrefix: string,
+  relativePath: string,
+): string {
+  // Exactly `.media-scratch/<uuid>` with at most one short extension.
+  const [id = "", extension, ...rest] = relativePath
+    .slice(MEDIA_SCRATCH_PREFIX.length)
+    .split(".")
+  if (
+    !relativePath.startsWith(MEDIA_SCRATCH_PREFIX) ||
+    !WORKSPACE_RESERVATION_ID_RE.test(id) ||
+    (extension !== undefined && !MEDIA_SCRATCH_EXTENSION_RE.test(extension)) ||
+    rest.length > 0
+  ) {
+    throw new Error("Invalid media scratch path")
+  }
+  return ownerWorkspaceKey(signedWorkspacePrefix, relativePath)
+}
+
+export async function createMediaScratchUploadUrl(options: {
+  signedWorkspacePrefix: string
+  relativePath: string
+  contentLength: number
+  checksumSha256: string
+}): Promise<{ uploadUrl: string; requiredHeaders: Record<string, string> }> {
+  const key = mediaScratchKey(
+    options.signedWorkspacePrefix,
+    options.relativePath,
+  )
+  const length = expectedLength(options.contentLength, MAX_PRIVATE_UPLOAD_BYTES)
+  const checksum = expectedChecksum(options.checksumSha256)
+  const contentType = expectedContentType()
+  const uploadUrl = await getSignedUrl(
+    s3Client(),
+    new PutObjectCommand({
+      Bucket: bucketName(),
+      Key: key,
+      ContentLength: length,
+      ChecksumSHA256: checksum,
+      ContentType: contentType,
+      Tagging: MEDIA_SCRATCH_TAGGING,
+    }),
+    {
+      expiresIn: 120,
+      // Both must stay headers. Hoisted into the query string, S3 would not
+      // apply the tag and the object would outlive its lifecycle rule.
+      unhoistableHeaders: new Set(["x-amz-checksum-sha256", "x-amz-tagging"]),
+      signableHeaders: new Set(["content-type"]),
+    },
+  )
+  return {
+    uploadUrl,
+    requiredHeaders: {
+      ...assertSignedUploadHeaders(uploadUrl, length, checksum, contentType),
+      "x-amz-tagging": MEDIA_SCRATCH_TAGGING,
+    },
+  }
+}
+
+export async function createMediaScratchDownloadUrl(
+  signedWorkspacePrefix: string,
+  relativePath: string,
+): ReturnType<typeof createWorkspaceDownloadUrl> {
+  mediaScratchKey(signedWorkspacePrefix, relativePath)
+  return createWorkspaceDownloadUrl(signedWorkspacePrefix, relativePath)
+}
+
+/**
+ * Delete the object's exact version. The bucket is versioned, so a plain
+ * delete would leave somebody's recording behind a delete marker.
+ */
+export async function deleteMediaScratch(
+  signedWorkspacePrefix: string,
+  relativePath: string,
+): Promise<{ deleted: boolean }> {
+  const target = {
+    Bucket: bucketName(),
+    Key: mediaScratchKey(signedWorkspacePrefix, relativePath),
+  }
+  let versionId: string | undefined
+  try {
+    versionId = (await s3Client().send(new HeadObjectCommand(target))).VersionId
+  } catch (error) {
+    if (isS3ObjectNotFound(error)) return { deleted: false }
+    throw error
+  }
+  await s3Client().send(
+    new DeleteObjectCommand({
+      ...target,
+      ...(versionId ? { VersionId: versionId } : {}),
+    }),
+  )
+  return { deleted: true }
+}
+
 type WorkspaceUploadResult =
   | UploadPreparation
   | {

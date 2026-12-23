@@ -12,3 +12,7 @@ aiohttp>=3.14.4
 # image MUST be boot-tested in AgentCore before trusting this; if boot fails,
 # drop back to a pure-Python engine (pdfplumber/pypdf).
 pymupdf4llm>=0.0.17,<1.0
+# Excel files with formulas and formatting, for the agent's own scripts. Pure
+# Python (its one dependency, et_xmlfile, is too). It has to be in the image: a
+# copy the agent installs in its workspace loses site-packages on the next save.
+openpyxl>=3.1.5,<4

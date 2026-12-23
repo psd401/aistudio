@@ -480,6 +480,14 @@ export class AgentPlatformStack extends cdk.Stack {
           abortIncompleteMultipartUploadAfter: cdk.Duration.days(1),
         },
         {
+          // Recordings and conversions in `<owner>/.media-scratch/`. The skill
+          // deletes them when the job ends; this catches a job that died.
+          id: 'expire-media-scratch',
+          tagFilters: { Scope: 'media-scratch' },
+          expiration: cdk.Duration.days(1),
+          noncurrentVersionExpiration: cdk.Duration.days(1),
+        },
+        {
           id: 'cleanup-private-workspace-versions',
           tagFilters: { Scope: 'private' },
           noncurrentVersionExpiration: cdk.Duration.days(30),
