@@ -1074,6 +1074,11 @@ class OpenClawAdapter(HarnessAdapter):
                         },
                         "HOME": "/home/node",
                         "OPENCLAW_NO_RESPAWN": "1",
+                        # New for every start. OpenClaw otherwise restarts work
+                        # the last stop interrupted. We stop it on purpose, and
+                        # whoever did continues that work: the restarted copy
+                        # took a background job's prompt and ran with no turn.
+                        "OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE": uuid.uuid4().hex,
                     },
                     user="node",
                     group="node",

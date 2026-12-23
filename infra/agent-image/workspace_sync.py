@@ -2695,9 +2695,10 @@ def refresh_workspace(
     """
     if not prefix:
         return 0
-    # Nothing is using these files, even when a gateway waits for the turn. Remove retired OpenClaw host
-    # control files even when the durable generation is unchanged; otherwise
-    # its migration gate can keep a reused microVM permanently bricked.
+    # Nothing is using these files, even when a gateway waits for the turn.
+    # Remove retired OpenClaw host control files even when the durable
+    # generation is unchanged; otherwise its migration gate can keep a reused
+    # microVM permanently bricked.
     _discard_retired_local_control_state()
     cached = _remote_workspace_snapshots.get(prefix)
     held_generation = cached.generation if cached is not None else None
