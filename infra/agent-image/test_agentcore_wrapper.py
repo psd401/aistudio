@@ -11,7 +11,9 @@ stubbed in sys.modules so the pure helper can be imported and tested.
 
 import asyncio
 import inspect
+import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -519,6 +521,44 @@ class TestSerializedInvocationSignature(unittest.TestCase):
             "result": "ok",
             "metadata": {"workspace_finalization_confirmed": True},
         }])
+
+
+class TestPastChatsAreOnlyOpenDuringPrivateTurns(unittest.IsolatedAsyncioTestCase):
+    async def drive(self, payload):
+        """What the file says while the turn runs, and whether it is left after."""
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "private.json")
+            seen = []
+
+            async def invocation(payload, context):
+                seen.append(os.path.exists(path))
+                yield {"result": "ok"}
+
+            with mock.patch.object(
+                agentcore_wrapper,
+                "_private_turns",
+                agentcore_wrapper.PrivateTurns(path),
+            ), mock.patch.object(
+                agentcore_wrapper,
+                "_finalize_invocation_authority",
+                new=mock.AsyncMock(return_value=True),
+            ):
+                serialized = agentcore_wrapper._serialize_invocations(invocation)
+                async for _ in serialized(payload, None):
+                    pass
+            return seen, os.path.exists(path)
+
+    async def test_direct_message(self):
+        self.assertEqual(await self.drive({"prompt": "hi"}), ([True], False))
+
+    async def test_shared_space_and_consultation(self):
+        for extra in (
+            {"audience": "shared-space"},
+            {"invoked_by_email": "colleague@psd401.net"},
+        ):
+            self.assertEqual(
+                await self.drive({"prompt": "hi", **extra}), ([False], False)
+            )
 
 
 class TestSerializedInvocationCleanup(unittest.IsolatedAsyncioTestCase):

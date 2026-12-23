@@ -132,6 +132,8 @@ jobs:
           infra/agent-image/test_openclaw_tool_policy.py \
           infra/agent-image/test_aborted_run_hint.py \
           infra/agent-image/test_shared_prompt_cache.py \
+          infra/agent-image/test_default_effort.py \
+          infra/agent-image/test_private_turns.py \
           infra/agent-image/test_flatten_image.py \
           infra/agent-image/test_openclaw_upstream_check.py \
           infra/agent-image/test_pdf_scanned_pages.py \
@@ -394,6 +396,7 @@ jobs:
           infra/agent-image/skills/psd-iready-report/build.test.js
           infra/agent-image/skills/psd-learning-page/run.test.js
           infra/agent-image/skills/psd-learning-simulation/run.test.js
+          infra/agent-image/skills/psd-past-chats/search.test.js
           infra/agent-image/skills/psd-plaud/common.test.js
           infra/agent-image/skills/psd-prr/run.test.js
           infra/agent-image/skills/psd-publish-file/publish.test.js

@@ -1,11 +1,37 @@
 ---
 name: psd-deep-research
-summary: Produce cited, multi-source reports with Gemini Deep Research.
-description: Research complex topics with Gemini Deep Research and return a cited, multi-source report. Use for deep research, literature reviews, market scans, and evidence synthesis.
+summary: Produce full cited reports with Gemini Deep Research ($1–3, 5–20 minutes).
+description: Research complex topics with Gemini Deep Research and return a full cited, multi-source report. Use for deep research, literature reviews, market scans, and evidence synthesis. For a cited answer in about three minutes, use the `deep_research` tool instead; read this skill to choose between them.
 allowed-tools: Bash(node:*)
 ---
 
 # psd-deep-research
+
+## Quick or Full
+
+There are two kinds of research. Pick one; don't run both for one question.
+
+- **Quick: the `deep_research` tool.** For "look into", "check", "compare", or
+  "find sources on", when a page of cited findings answers it. It takes three
+  minutes at most and costs less than a dollar, so just run it.
+- **Full: this skill.** When the user says "deep research" or asks for a report,
+  a literature review or a market scan. If a request could be either, run quick
+  and offer the full report afterward.
+
+For a quick run, call the tool once with `action: "start"`, a new
+`idempotencyKey`, and `request.question`. Add `asOf` for time-sensitive topics,
+`sources.allowDomains` when the user names where to look, or `sources.documents`
+to research text they gave you, which keeps it off the web. The call returns when
+the research is done. Searches go to an outside service, so leave out student
+names and other private details.
+
+Give the findings in your own words with their source links, and say what it left
+unresolved. If it comes back with no findings, say so and offer the full report.
+Never fill the gap from memory.
+
+The rest of this page is about the full report.
+
+## Full Report
 
 Run a paid Gemini Deep Research job through the fixed owner-bound broker. The
 trusted web tier calls Google (Vertex AI, keyless); no Google credential

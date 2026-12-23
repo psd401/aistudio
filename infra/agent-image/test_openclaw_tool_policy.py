@@ -140,6 +140,14 @@ class AskUserIsDenied(unittest.TestCase):
         sessions = _load_config()["tools"].get("sessions", {})
         self.assertEqual(sessions.get("visibility"), "self")
 
+    def test_quick_research_is_available(self):
+        # `deep_research` finishes inside the call (three minutes at most), so it
+        # doesn't need the gateway to outlive the turn.
+        config = _load_config()
+        self.assertNotIn("deep_research", config["tools"]["deny"])
+        plugin = config["plugins"]["entries"].get("deep-research", {})
+        self.assertIsNot(plugin.get("enabled"), False)
+
     def test_the_agent_cannot_write_its_own_skills_unapproved(self):
         # Self-learning is on by default since 2026.12 and saves without
         # approval. Mode "off" stops the background review; the deny removes

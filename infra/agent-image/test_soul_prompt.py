@@ -51,6 +51,14 @@ class ConversationIsolationGuidance(unittest.TestCase):
         )
         self.assertIn("never read another thread", section)
 
+    def test_the_only_way_into_a_past_chat_is_the_skill(self) -> None:
+        section = " ".join(isolation_section().split())
+        self.assertIn(
+            "The one exception is the `psd-past-chats` skill, when the user "
+            "asks you to find or recall an earlier chat.",
+            section,
+        )
+
     def test_points_the_person_at_the_originating_thread(self) -> None:
         section = isolation_section()
         self.assertIn("Reply in thread", section)

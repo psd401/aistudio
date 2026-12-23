@@ -85,6 +85,7 @@ const SKILL_STEPS: Readonly<Record<string, string>> = {
   'psd-iready-report': 'Building an i-Ready report',
   'psd-last30days': 'Researching recent news',
   'psd-learning-simulation': 'Building a simulation',
+  'psd-past-chats': 'Looking through past chats',
   'psd-pdf-to-markdown': 'Reading a PDF',
   'psd-print-pdf': 'Making a PDF',
   'psd-publish-file': 'Preparing a file',
@@ -98,6 +99,7 @@ const SKILL_STEPS: Readonly<Record<string, string>> = {
 
 const TOOL_STEPS: Readonly<Record<string, string>> = {
   apply_patch: 'Editing a file',
+  deep_research: 'Researching',
   edit: 'Editing a file',
   image: 'Looking at an image',
   memory_get: 'Checking notes',

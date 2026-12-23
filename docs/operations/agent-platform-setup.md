@@ -1413,6 +1413,34 @@ The skill has no such switch: it is part of the image. Before an image with it
 goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
 `CHAT_LIVE_PROGRESS`, `CHAT_NATIVE_MARKDOWN`), or take those lines out.
 
+## Finding past chats
+
+"Find that chat where we..." runs the `psd-past-chats` skill, which searches
+OpenClaw's transcript database for the owner's own direct messages. OpenClaw's
+own `sessions_search` stays denied: it can't tell a direct message from a shared
+space or a consultation, and it either sees every chat or only the current one.
+
+- **When it works:** only while every running turn is a direct message from the
+  owner. The wrapper says so in `/run/psd-agent-turns/private.json`
+  (`private_turns.py`), and removes the file as soon as a shared-space or
+  consultation turn runs beside it.
+- **What it searches:** chats whose messages never carried the shared-space or
+  consultation header, used at least once since 2026-08-15. Shared spaces had no
+  header before late July 2026, so older chats can't be told apart.
+
+The file keeps the skill from answering in the wrong place. It is not a wall: the
+agent's shell runs as the same user as OpenClaw, which owns the database.
+
+## Quick research
+
+The built-in `deep_research` tool gives a cited answer inside the turn, in three
+minutes at most, on the agent's own model and web search. `psd-deep-research` is
+still the full Gemini report. The skill's first section says which one to use.
+
+The tool sets no thinking level, and OpenClaw then uses high.
+`openclaw_default_effort.mjs` changes that fallback to low when the image is
+built, for every Bedrock call that names no level.
+
 ## Plugin and skill installs are blocked
 
 `openclaw doctor --fix`, which the wrapper runs once per workspace, updates any

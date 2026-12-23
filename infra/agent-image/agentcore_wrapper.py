@@ -56,6 +56,7 @@ from check_bootstrap_budget import check_runtime_bootstrap
 from chat_files import FILES_REQUEST
 from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
+from private_turns import PrivateTurns
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
 from turn_group import Seat, TurnGroup, sharing_key
 
@@ -202,6 +203,8 @@ _AUTHORITY_LOCK_NAME = "authority.lock"
 # what it keeps for one turn is per thread, and `_pending_questions` has its own
 # lock (see harness_adapter).
 _turn_group = TurnGroup()
+# Says when the owner's other chats may be searched (see private_turns).
+_private_turns = PrivateTurns()
 # Starting OpenClaw is a no-op while it runs. If it died, only one of the turns
 # that notice may start it again.
 _gateway_start_lock = asyncio.Lock()
@@ -726,10 +729,12 @@ def _serialize_invocations(function):
         seat = await _turn_group.enter(
             sharing_key(payload, _INVOCATION_CONTEXT_RE.fullmatch)
         )
+        _private_turns.enter(seat, payload)
         logger.info("turn admitted: leads=%s", seat.leads)
 
         async def leave_group() -> bool | None:
             """Save when nobody else is running. None: left to a later turn."""
+            _private_turns.leave(seat)
             if not await _turn_group.leave(seat):
                 return None
             try:
