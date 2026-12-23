@@ -6,6 +6,57 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { verifyConsentAndGetOAuthUrl, type VerifyConsentResult } from "@/actions/agent-workspace.actions"
 
+/** The permission /cleanup needs, asked for apart from the agent's own access. */
+function ChatCleanupConsent({ result }: { result: VerifyConsentResult }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-center">
+            Let /cleanup Delete Old Sessions
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="text-sm text-muted-foreground space-y-2">
+            <p>
+              Google Chat lets only you delete the messages you wrote, so{" "}
+              <code>/cleanup</code> needs your permission to do it for you.
+            </p>
+            <p>
+              Google will say this covers <strong>all</strong> your Chat
+              messages, because it has no smaller permission. We use it only
+              for sessions you pick in your direct message with the agent.
+              It is stored separately, and the agent itself can&apos;t use it.
+            </p>
+            <p>
+              You can take it back any time at{" "}
+              <code>myaccount.google.com/permissions</code>. That also
+              disconnects your agent from your Gmail and Calendar.
+            </p>
+          </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+            <p className="text-sm text-blue-800">
+              <strong>Important:</strong> Sign in as yourself (
+              <strong>{result.ownerEmail}</strong>).
+            </p>
+          </div>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={() => {
+              if (result.googleOAuthUrl) {
+                window.location.href = result.googleOAuthUrl
+              }
+            }}
+          >
+            Allow Session Cleanup
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
 export function AgentConnectClient() {
   const searchParams = useSearchParams()
   const token = searchParams.get("token")
@@ -81,6 +132,10 @@ export function AgentConnectClient() {
   // tokens that predate the kind field.
   const kind = result.kind ?? "agent_account"
   const isUserAccount = kind === "user_account"
+
+  if (kind === "chat_cleanup") {
+    return <ChatCleanupConsent result={result} />
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">

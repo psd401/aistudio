@@ -34,6 +34,34 @@ test.describe('Agent Connect — public pages', () => {
   })
 })
 
+test.describe('Session cleanup (/cleanup)', () => {
+  // The rest of the flow needs Google Chat and Google's consent screen, so it is
+  // covered by tests/unit/agent-chat-cleanup.test.ts and by hand on dev.
+  const contexts = {
+    no: {},
+    'a forged': { 'X-Agent-Invocation-Context': 'v1.forged.token' },
+  }
+  for (const [name, headers] of Object.entries(contexts)) {
+    test(`nobody can delete sessions with ${name} signed context`, async ({ request }) => {
+      const resp = await request.post('/api/agent/chat-cleanup', {
+        headers,
+        data: {
+          action: 'delete',
+          space: 'spaces/example',
+          thread: 'spaces/example/threads/example',
+          unchangedSince: '2026-12-23T12:00:00Z',
+        },
+      })
+      expect(resp.status()).toBe(403)
+    })
+  }
+
+  test('saying no on the Google screen shows an error, not a crash', async ({ page }) => {
+    await page.goto('/agent-connect/callback?error=access_denied')
+    await expect(page.locator('body')).toContainText('access_denied')
+  })
+})
+
 test.describe('Agent Consent Link API — auth gate', () => {
   // Since the security remediation (53fd0968), this route authenticates via a
   // router-signed invocation-context header instead of a shared-secret bearer,

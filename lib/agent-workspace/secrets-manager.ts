@@ -28,8 +28,18 @@ export interface WorkspaceTokenData {
  *
  * The 'user_account' path is suffixed (-user) so revocation tools that
  * iterate by prefix can clearly distinguish the two slots.
+ *
+ * A third kind is not for the agent at all:
+ *   'chat_cleanup'  — refresh token for the user's own Google Chat messages,
+ *                     used only by /api/agent/chat-cleanup.
+ *                     Path: psd-agent-creds/{env}/chat-cleanup/{email}
+ *                     It is outside user/ and shared/ on purpose: the agent can
+ *                     read those through the credential broker.
  */
-export type WorkspaceTokenKind = "agent_account" | "user_account";
+export type WorkspaceTokenKind =
+  | "agent_account"
+  | "user_account"
+  | "chat_cleanup";
 
 export function workspaceSecretId(
   ownerEmail: string,
@@ -42,6 +52,9 @@ export function workspaceSecretId(
   }
   const environment =
     process.env.ENVIRONMENT ?? process.env.DEPLOY_ENVIRONMENT ?? "dev";
+  if (kind === "chat_cleanup") {
+    return `psd-agent-creds/${environment}/chat-cleanup/${ownerEmail}`;
+  }
   const suffix = kind === "user_account" ? "-user" : "";
   return `psd-agent-creds/${environment}/user/${ownerEmail}/google-workspace${suffix}`;
 }
@@ -504,6 +517,9 @@ function workspaceSecretDescription(
   ownerEmail: string,
   kind: WorkspaceTokenKind,
 ): string {
+  if (kind === "chat_cleanup") {
+    return `Google Chat refresh token (session cleanup only) for ${ownerEmail}`;
+  }
   return kind === "user_account"
     ? `Google Workspace refresh token (user account) for ${ownerEmail}`
     : `Google Workspace refresh token (agent account) for agent of ${ownerEmail}`;
@@ -523,6 +539,7 @@ async function putRefreshTokenSecret(
       SecretString: secretString,
     }),
   );
+  _secretCache.delete(secretId);
   log.info(message, { secretId });
   return response.ARN ?? (await describeArn(secretId));
 }
@@ -689,21 +706,23 @@ export async function deleteWorkspaceSecret(
 }
 
 /**
- * Delete BOTH refresh-token slots for a user — both the agent-account and the
- * user-account refresh tokens. Used by the user-deletion path so neither
- * slot lingers as an orphan secret. Each slot is deleted independently;
+ * Delete every refresh-token slot for a user. Used by the user-deletion path so
+ * no slot lingers as an orphan secret. Each slot is deleted independently;
  * a failure on one doesn't block the other.
  */
 export async function deleteAllWorkspaceSecrets(ownerEmail: string): Promise<{
   agent_account: boolean;
   user_account: boolean;
+  chat_cleanup: boolean;
 }> {
   const results = await Promise.allSettled([
     deleteWorkspaceSecret(ownerEmail, "agent_account"),
     deleteWorkspaceSecret(ownerEmail, "user_account"),
+    deleteWorkspaceSecret(ownerEmail, "chat_cleanup"),
   ]);
   return {
     agent_account: results[0].status === "fulfilled" ? results[0].value : false,
     user_account: results[1].status === "fulfilled" ? results[1].value : false,
+    chat_cleanup: results[2].status === "fulfilled" ? results[2].value : false,
   };
 }

@@ -102,6 +102,13 @@ import {
   withFeedbackButtons,
 } from './feedback';
 import {
+  isCleanupCommand,
+  readCleanupClick,
+  runCleanupStep,
+  type CleanupDependencies,
+  type CleanupStep,
+} from './chat-cleanup';
+import {
   isShownByDriveLink,
   readChatFiles,
   sendChatFiles,
@@ -2788,7 +2795,7 @@ const CHAT_STREAM_TIMEOUT_MS = 10_000;
 /** For Chat methods the pinned client library does not have yet. */
 async function requestChatApi(
   input: Omit<StreamRequest, 'method'> & {
-    method: StreamRequest['method'] | 'GET';
+    method: StreamRequest['method'] | 'GET' | 'DELETE';
   }
 ): Promise<Record<string, unknown>> {
   const response = await getChatAuth().request<Record<string, unknown>>({
@@ -5848,6 +5855,133 @@ async function showCardClick(
   }
 }
 
+const CHAT_CLEANUP_ROUTE = '/api/agent/chat-cleanup';
+/** Reading a long direct message, or waiting out Google's write limit. */
+const CHAT_CLEANUP_TIMEOUT_MS = 120_000;
+
+async function callChatCleanup(
+  user: AgentUser,
+  email: string,
+  input: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  // The session name is what lets this call in: no agent turn ever has it.
+  const authority = await issueInvocationContext({
+    actorEmail: email,
+    ownerEmail: email,
+    mode: 'owner',
+    sessionId: `chat-cleanup:${user.googleIdentity}`,
+    workspacePrefix: user.workspacePrefix,
+  });
+  const body = JSON.stringify(input);
+  const response = await fetch(
+    `${APP_BASE_URL.replace(/\/+$/, '')}${CHAT_CLEANUP_ROUTE}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Agent-Invocation-Context': authority.token,
+        ...createAgentRequestProof(authority.requestProofKey, {
+          method: 'POST',
+          route: CHAT_CLEANUP_ROUTE,
+          body,
+        }),
+      },
+      body,
+      signal: AbortSignal.timeout(CHAT_CLEANUP_TIMEOUT_MS),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`Chat cleanup returned HTTP ${response.status}`);
+  }
+  return (await response.json()) as Record<string, unknown>;
+}
+
+interface SessionCleanupDependencies {
+  isDuplicateMessage: typeof isDuplicateMessage;
+  getOrCreateUser: typeof getOrCreateUser;
+  callChatCleanup: typeof callChatCleanup;
+  request: CleanupDependencies['request'];
+}
+
+/** The `/cleanup` step this event asks for. Only in a direct message. */
+function readCleanupStep(event: GoogleChatEvent): CleanupStep | undefined {
+  if (event.space.type !== 'DM') return undefined;
+  if (event.type === 'CARD_CLICKED') {
+    return readCleanupClick(event.action, event.formInputs);
+  }
+  return event.type === 'MESSAGE' &&
+    event.message &&
+    event.message.sender?.type !== 'BOT' &&
+    isCleanupCommand(event.message)
+    ? { step: 'list' }
+    : undefined;
+}
+
+/** Who sent or clicked, when it is someone in the district. */
+function cleanupPerson(
+  event: GoogleChatEvent
+): { name: string; displayName: string; email: string } | undefined {
+  const person =
+    event.type === 'CARD_CLICKED' ? event.user : event.message?.sender;
+  const email = person?.email?.toLowerCase();
+  return person && email && ALLOWED_DOMAINS.includes(email.split('@')[1] ?? '')
+    ? { name: person.name, displayName: person.displayName, email }
+    : undefined;
+}
+
+/**
+ * Handle `/cleanup` and the buttons on its card (chat-cleanup.ts). Returns false
+ * for anything else. It needs no workspace, so it doesn't wait for a turn.
+ */
+async function handleSessionCleanup(
+  event: GoogleChatEvent,
+  log: ReturnType<typeof createLogger>,
+  dependencies: SessionCleanupDependencies = {
+    isDuplicateMessage,
+    getOrCreateUser,
+    callChatCleanup,
+    request: requestChatApi,
+  }
+): Promise<boolean> {
+  const step = readCleanupStep(event);
+  if (!step) return false;
+  const clicked = event.type === 'CARD_CLICKED';
+  const person = cleanupPerson(event);
+  const messageName = event.message?.name;
+  if (!person || !messageName) {
+    log.warn('Session cleanup without an allowed person or a message');
+    return true;
+  }
+  if (!clicked && (await dependencies.isDuplicateMessage(messageName, log))) {
+    return true;
+  }
+  const user = await dependencies.getOrCreateUser(
+    person.name,
+    person.email,
+    person.displayName,
+    dmSpaceForUserRecord(event.space, event.space.name),
+    log
+  );
+  await runCleanupStep(
+    {
+      space: event.space.name,
+      thread: event.message?.thread?.name,
+      ...(clicked ? { cardMessage: messageName } : {}),
+    },
+    step,
+    {
+      callApp: input => dependencies.callChatCleanup(user, person.email, input),
+      request: dependencies.request,
+      now: Date.now,
+      sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+      warn: (message, error) =>
+        log.warn(message, { error: sanitizeDiagnostic(errorMessage(error)) }),
+    }
+  );
+  log.info('Session cleanup step done', { step: step.step });
+  return true;
+}
+
 /** The same news as a message in the card's thread, when the card can't change. */
 async function sayClickArrived(
   event: GoogleChatEvent,
@@ -7454,6 +7588,7 @@ async function processRecord(
   }
   // Also before the lock: a vote changes nothing the running turn uses.
   if (await handleFeedbackVote(parsedEvent, log)) return;
+  if (await handleSessionCleanup(parsedEvent, log)) return;
   const converted = await convertMessageActionToMessage(parsedEvent, log);
   if (!converted) return;
   const chatEvent = expandShortcutCommand(
@@ -7495,6 +7630,7 @@ export const agentRouterTestHelpers = {
   convertMessageActionToMessage,
   expandShortcutCommand,
   handleFeedbackVote,
+  handleSessionCleanup,
   reserveTelemetryMessageId,
   insertTelemetrySummary,
   normalizeTelemetryParams,

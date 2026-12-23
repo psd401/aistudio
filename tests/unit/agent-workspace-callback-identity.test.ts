@@ -82,7 +82,7 @@ describe("verifyGrantedIdentity (#1234)", () => {
 let executedLabels: string[] = []
 let userRows: Array<{ id: number }> = [{ id: 1 }]
 // ownerEmail is mutable: one test drives it with directory-supplied casing.
-const nonceRow = { ownerEmail: "examplea@psd401.net", agentEmail: "agnt_examplea@psd401.net", tokenKind: "user_account" as const }
+const nonceRow: { ownerEmail: string; agentEmail: string; tokenKind: string } = { ownerEmail: "examplea@psd401.net", agentEmail: "agnt_examplea@psd401.net", tokenKind: "user_account" }
 // The user lookup's predicate is load-bearing (#1682): migration 112 makes
 // users.email unique on lower(email), so a case-sensitive compare misses a
 // differently-cased row that the index will still reject. Run that one
@@ -164,6 +164,7 @@ beforeEach(() => {
   executedLabels = []
   userRows = [{ id: 1 }]
   nonceRow.ownerEmail = "examplea@psd401.net"
+  nonceRow.tokenKind = "user_account"
   storeRefreshTokenMock.mockClear()
   mockVerifyImpl = async () => ({ getPayload: () => ({ email: "examplea@psd401.net", email_verified: true }) })
   tokenBody = {
@@ -202,6 +203,28 @@ describe("handleOAuthCallback identity enforcement (#1234)", () => {
     expect(res.data!.error).toContain("examplea@psd401.net") // names the required account
     expect(storeRefreshTokenMock).not.toHaveBeenCalled()
     expect(executedLabels).not.toContain("consumeConsentNonce") // retryable with the same link
+  })
+
+  it("stores the /cleanup permission apart, with no row in the agent's manifest", async () => {
+    nonceRow.tokenKind = "chat_cleanup"
+    tokenBody.scope = "https://www.googleapis.com/auth/chat.messages openid"
+    const res = await handleOAuthCallback("code", HEX_NONCE)
+    expect(res.data).toMatchObject({ success: true, kind: "chat_cleanup" })
+    expect(storeRefreshTokenMock).toHaveBeenCalledWith(
+      "examplea@psd401.net",
+      expect.objectContaining({ refresh_token: "rt" }),
+      "chat_cleanup"
+    )
+    expect(executedLabels).not.toContain("upsertWorkspaceTokenPending")
+    expect(executedLabels).toContain("consumeConsentNonce")
+  })
+
+  it("stores nothing when the /cleanup permission was left unchecked", async () => {
+    nonceRow.tokenKind = "chat_cleanup"
+    tokenBody.scope = "openid"
+    const res = await handleOAuthCallback("code", HEX_NONCE)
+    expect(res.data!.success).toBe(false)
+    expect(storeRefreshTokenMock).not.toHaveBeenCalled()
   })
 
   it("rejects a missing id_token without storing or consuming", async () => {

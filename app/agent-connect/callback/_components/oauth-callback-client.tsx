@@ -92,6 +92,26 @@ export function OAuthCallbackClient() {
     )
   }
 
+  if (result.kind === "chat_cleanup") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="text-center text-green-700">
+              Session Cleanup is Ready
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-center">
+            <p className="text-sm text-muted-foreground">
+              Close this tab, go back to Google Chat and send{" "}
+              <code>/cleanup</code> again.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50">
       <Card className="w-full max-w-md">

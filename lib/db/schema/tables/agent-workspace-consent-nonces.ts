@@ -40,6 +40,8 @@ export const psdAgentWorkspaceConsentNonces = pgTable("psd_agent_workspace_conse
   //                      the user pasting the value into chat (#1887,
   //                      migration 187). The target credential NAME rides in
   //                      the signed consent JWT, not on this row.
+  //  - 'chat_cleanup'  = Google OAuth for the user's own Chat messages, for
+  //                      deleting old sessions with /cleanup (migration 197).
   tokenKind: varchar("token_kind", { length: 16 })
     .$type<
       | "agent_account"
@@ -49,6 +51,7 @@ export const psdAgentWorkspaceConsentNonces = pgTable("psd_agent_workspace_conse
       | "canva"
       | "aistudio"
       | "credential_entry"
+      | "chat_cleanup"
     >()
     .notNull()
     .default("agent_account"),

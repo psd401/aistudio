@@ -35,6 +35,9 @@ const log = createLogger({ module: "consent-token" })
  *                     asking the user to paste the value into chat (#1887).
  *                     Carries the target credential name in `cred` and expires
  *                     in 15 minutes rather than 24 hours.
+ *   'chat_cleanup'  — Google OAuth for the user's own Chat messages, stored
+ *                     apart from the agent's access and used only to delete
+ *                     old sessions (/cleanup).
  */
 export type ConsentTokenKind =
   | "agent_account"
@@ -44,6 +47,7 @@ export type ConsentTokenKind =
   | "canva"
   | "aistudio"
   | "credential_entry"
+  | "chat_cleanup"
 
 export interface ConsentTokenPayload {
   /** Human user email (e.g. hagelk@psd401.net) */
