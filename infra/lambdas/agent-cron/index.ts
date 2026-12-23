@@ -96,6 +96,11 @@ import {
   ownerWorkspaceLockId,
   scheduledConversationSessionId,
 } from './workspace-identity';
+import {
+  lookupScheduleChatSession,
+  saveScheduleChatSession,
+  type ScheduleChatSession,
+} from './schedule-chat-session';
 import { recordThreadSession } from './thread-session-map';
 import {
   createPromotedRun,
@@ -249,6 +254,8 @@ const SESSION_LOCKS_TABLE = process.env.SESSION_LOCKS_TABLE || '';
 const THREAD_SESSIONS_TABLE = process.env.THREAD_SESSIONS_TABLE || '';
 /** Off unless the stack turns it on: the Chat app needs Agentic features. */
 const CHAT_SESSION_TITLES = process.env.CHAT_SESSION_TITLES === 'true';
+const SCHEDULES_SHARE_SESSION =
+  process.env.SCHEDULES_SHARE_SESSION === 'true';
 const JOB_CONTAINER_NAME = process.env.JOB_CONTAINER_NAME || 'job-runner';
 const ROUTER_QUEUE_URL = process.env.ROUTER_QUEUE_URL || '';
 const SCHEDULE_RECONCILIATION_QUEUE_URL =
@@ -497,16 +504,21 @@ function getChatAuth(): GoogleChatWifAuth {
 
 /**
  * Name the Chat session a scheduled post opened, so the person can find it in
- * their list. Best effort: the post is already delivered.
+ * their list. Best effort: the post is already delivered. False means the title
+ * did not change, so the next run should try again.
  */
 async function titleScheduledSession(
   threadName: string,
   scheduleName: string,
   log: Logger,
-): Promise<void> {
-  if (!CHAT_SESSION_TITLES) return;
+): Promise<boolean> {
+  if (!CHAT_SESSION_TITLES) return false;
   try {
-    const { url, body } = scheduledSessionTitle(threadName, scheduleName);
+    const { url, body } = scheduledSessionTitle(
+      threadName,
+      scheduleName,
+      SCHEDULES_SHARE_SESSION ? null : new Date(),
+    );
     await getChatAuth().request({
       url,
       method: 'PATCH',
@@ -514,10 +526,12 @@ async function titleScheduledSession(
       timeout: CHAT_TITLE_TIMEOUT_MS,
       retry: false,
     });
+    return true;
   } catch (error) {
     log.warn('Scheduled Chat session could not be titled', {
       error: errorDetail(error),
     });
+    return false;
   }
 }
 
@@ -1447,18 +1461,44 @@ function prepareScheduledChatMessage(
   };
 }
 
+/**
+ * A session the person deleted must not lose the post, so Chat opens a new
+ * thread instead and the caller stores the name that comes back.
+ */
+function scheduledChatCreateRequest(
+  spaceName: string,
+  requestBody: Record<string, unknown>,
+  requestId?: string,
+  sharedThreadName?: string,
+) {
+  return {
+    parent: spaceName,
+    ...(requestId ? { requestId } : {}),
+    ...(sharedThreadName
+      ? { messageReplyOption: 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD' }
+      : {}),
+    requestBody: sharedThreadName
+      ? { ...requestBody, thread: { name: sharedThreadName } }
+      : requestBody,
+  };
+}
+
 async function sendPreparedChatMessage(
   spaceName: string,
   prepared: PreparedScheduledChatMessage,
   log: Logger,
   requestId?: string,
+  sharedThreadName?: string,
 ): Promise<string | null> {
   const chatClient = await getChatClient();
-  const created = await chatClient.spaces.messages.create({
-    parent: spaceName,
-    ...(requestId ? { requestId } : {}),
-    requestBody: prepared.requestBody,
-  });
+  const created = await chatClient.spaces.messages.create(
+    scheduledChatCreateRequest(
+      spaceName,
+      prepared.requestBody,
+      requestId,
+      sharedThreadName,
+    ),
+  );
   // Google assigns the thread on create. It is the only handle a staff member
   // can reply into, so it is what the thread → session mapping is keyed on.
   const threadName = created?.data?.thread?.name ?? null;
@@ -1479,12 +1519,55 @@ async function sendChatMessage(
   text: string,
   log: Logger,
   requestId?: string,
+  sharedThreadName?: string,
 ): Promise<string | null> {
   return sendPreparedChatMessage(
     spaceName,
     prepareScheduledChatMessage(spaceName, text, log),
     log,
     requestId,
+    sharedThreadName,
+  );
+}
+
+type ScheduleIdentity = Pick<
+  AuthorizedSchedule,
+  'workspacePrefix' | 'scheduleId' | 'dmSpaceName'
+>;
+
+function scheduleSessionOwner(schedule: ScheduleIdentity) {
+  return {
+    tableName: THREAD_SESSIONS_TABLE,
+    workspacePrefix: schedule.workspacePrefix,
+    scheduleId: schedule.scheduleId,
+    spaceName: schedule.dmSpaceName,
+  };
+}
+
+/** The Chat session this schedule already posts into, if it has one. */
+async function findScheduleChatSession(
+  schedule: ScheduleIdentity,
+  log: Logger,
+): Promise<ScheduleChatSession | null> {
+  if (!SCHEDULES_SHARE_SESSION) return null;
+  return lookupScheduleChatSession(
+    threadSessionDynamoClient,
+    scheduleSessionOwner(schedule),
+    log,
+  );
+}
+
+async function keepScheduleChatSession(
+  schedule: ScheduleIdentity,
+  session: ScheduleChatSession,
+  log: Logger,
+): Promise<void> {
+  if (!SCHEDULES_SHARE_SESSION) return;
+  await saveScheduleChatSession(
+    threadSessionDynamoClient,
+    scheduleSessionOwner(schedule),
+    session,
+    log,
   );
 }
 
@@ -1493,7 +1576,7 @@ async function enqueueScheduledChatDelivery(
   text: string,
   requestId: string,
   log: Logger,
-  fireKey?: string,
+  links: { fireKey?: string; threadName?: string } = {},
 ): Promise<void> {
   if (!ROUTER_QUEUE_URL) {
     throw new Error('ROUTER_QUEUE_URL is not configured');
@@ -1502,7 +1585,8 @@ async function enqueueScheduledChatDelivery(
     spaceName,
     text,
     requestId,
-    fireKey,
+    links.fireKey,
+    links.threadName,
   );
   if (
     Buffer.byteLength(messageBody, 'utf8') >
@@ -1548,10 +1632,12 @@ function buildScheduledChatDeliveryEnvelope(
   text: string,
   requestId: string,
   fireKey?: string,
+  threadName?: string,
 ): string {
   return JSON.stringify({
     kind: 'agent-chat-delivery-v1',
     spaceName,
+    ...(threadName ? { threadName } : {}),
     text,
     deliveryContext: {
       isSharedSpace: false,
@@ -1581,6 +1667,8 @@ interface ScheduledResultContext {
   fireIdentity: ScheduleFireIdentity | null;
   result: InvokeResult;
   log: Logger;
+  /** The session earlier runs of this schedule posted into. */
+  chatSession?: ScheduleChatSession | null;
 }
 
 async function sendPromotionAcknowledgement(
@@ -1597,6 +1685,8 @@ async function sendPromotionAcknowledgement(
       schedule.dmSpaceName,
       `📋 **${scheduleName}**\n\n${acknowledgement}`,
       log,
+      undefined,
+      context.chatSession?.threadName,
     );
     // Map the ack's thread so "did this ever run?" in that thread reaches the
     // run's transcript (#1891). Only for a deadline promotion: a
@@ -1605,6 +1695,8 @@ async function sendPromotionAcknowledgement(
     // would hand it the transcript that just overflowed.
     if (reason !== 'context-overflow') {
       await recordScheduledThreadSession(context, ackThreadName);
+    } else {
+      await rememberScheduleChatSession(context, ackThreadName);
     }
   } catch (error) {
     // The job is already running, so acknowledgement delivery is best-effort.
@@ -1627,6 +1719,8 @@ async function sendPromotionAmbiguityAcknowledgement(
         'duplicating work. If it did start, I will post the result here; ' +
         'the uncertainty has been recorded for monitoring.',
       log,
+      undefined,
+      context.chatSession?.threadName,
     );
   } catch (error) {
     log.warn('Promotion ambiguity acknowledgement failed', {
@@ -1837,6 +1931,9 @@ async function tryPromoteScheduledResult(
       displayName: schedule.displayName ?? '',
       workspacePrefix: schedule.workspacePrefix,
       spaceName: schedule.dmSpaceName,
+      ...(context.chatSession
+        ? { threadName: context.chatSession.threadName }
+        : {}),
       originalPrompt: schedule.prompt,
       scheduleName,
       reason,
@@ -1937,6 +2034,8 @@ interface ScheduledDeliveryDependencies {
   sendChatMessage: typeof sendChatMessage;
   mintOwnerConsentLink: typeof mintOwnerConsentLink;
   titleScheduledSession: typeof titleScheduledSession;
+  findScheduleChatSession: typeof findScheduleChatSession;
+  keepScheduleChatSession: typeof keepScheduleChatSession;
 }
 
 const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
@@ -1949,6 +2048,8 @@ const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
   sendChatMessage,
   mintOwnerConsentLink,
   titleScheduledSession,
+  findScheduleChatSession,
+  keepScheduleChatSession,
 };
 
 function deliverScheduledResult(
@@ -1995,6 +2096,7 @@ async function deliverScheduledResultWithDependencies(
       preparedDelivery,
       log,
       deliveryRequestId,
+      context.chatSession?.threadName,
     );
   } catch (error) {
     const initialDetail = errorDetail(error);
@@ -2009,7 +2111,10 @@ async function deliverScheduledResultWithDependencies(
         // that succeeded: a failed run is not waiting on its delivery to know
         // its outcome, and a key here would let the router settle it as
         // `success` the moment its error message reached the owner.
-        result.ok ? context.fireIdentity?.key : undefined,
+        {
+          fireKey: result.ok ? context.fireIdentity?.key : undefined,
+          threadName: context.chatSession?.threadName,
+        },
       );
     } catch (enqueueError) {
       const enqueueDetail = errorDetail(enqueueError);
@@ -2048,6 +2153,14 @@ async function deliverScheduledResultWithDependencies(
       );
       return { status: 'error', scheduleId: schedule.scheduleId };
     }
+    // The retry posts into the shared session, so a reply there must reach this
+    // run and not the previous one. A schedule with no session yet has no
+    // thread name to map until the retry lands.
+    await recordScheduledThreadSession(
+      context,
+      context.chatSession?.threadName ?? null,
+      dependencies,
+    );
     // A failed run is `error` however its delivery goes (Codex P2 on PR
     // #1925): recorded as `deferred`, the router would settle it as `success`
     // once the queued error message landed, and a schedule failing on every
@@ -2113,7 +2226,7 @@ async function recordScheduledThreadSession(
   dependencies: ScheduledDeliveryDependencies = scheduledDeliveryDependencies,
 ): Promise<void> {
   if (!threadName) return;
-  const { schedule, scheduleName, sessionId, log } = context;
+  const { schedule, sessionId, log } = context;
   await dependencies.recordThreadSession(
     threadSessionDynamoClient,
     {
@@ -2125,7 +2238,31 @@ async function recordScheduledThreadSession(
     },
     log,
   );
-  await dependencies.titleScheduledSession(threadName, scheduleName, log);
+  await rememberScheduleChatSession(context, threadName, dependencies);
+}
+
+/**
+ * Keep the thread this run posted into for the schedule's next run, and title
+ * it when it is new or the schedule was renamed. Titling only then leaves a
+ * name the person gave the session alone.
+ */
+async function rememberScheduleChatSession(
+  context: ScheduledResultContext,
+  threadName: string | null,
+  dependencies: ScheduledDeliveryDependencies = scheduledDeliveryDependencies,
+): Promise<void> {
+  if (!threadName) return;
+  const { schedule, scheduleName, chatSession, log } = context;
+  const titled =
+    (chatSession?.threadName === threadName &&
+      chatSession.title === scheduleName) ||
+    (await dependencies.titleScheduledSession(threadName, scheduleName, log));
+  await dependencies.keepScheduleChatSession(
+    schedule,
+    // An empty title never matches, so the next run titles it again.
+    { threadName, title: titled ? scheduleName : '' },
+    log,
+  );
 }
 
 /**
@@ -2265,6 +2402,8 @@ async function notifyOwnerIfScheduleFailing(
         consentUrl,
       }),
       log,
+      undefined,
+      (await dependencies.findScheduleChatSession(target, log))?.threadName,
     );
     // Stamp only now that Chat has accepted the message. Stamping first would
     // silence the schedule on a send that never landed — the same silence
@@ -2398,6 +2537,7 @@ async function executeLockedScheduledTurn(
     fireIdentity: context.fireIdentity,
     result,
     log,
+    chatSession: await findScheduleChatSession(schedule, log),
   };
   if (await tryPromoteScheduledResult(scheduledResult, lockToken)) {
     return {
@@ -3049,6 +3189,7 @@ async function handleScheduledRunReconciliationEvent(
 
 export const agentCronTestHelpers = {
   buildScheduledChatDeliveryEnvelope,
+  scheduledChatCreateRequest,
   prepareScheduledChatMessage,
   invokeFailure,
   toInvokeResult,

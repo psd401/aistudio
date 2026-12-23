@@ -303,6 +303,16 @@ describe("POST /api/agent/workspace-storage", () => {
         invocationNonce: "nonce-1",
         expiresAt: 2_000_000_000,
       },
+      undefined,
+    )
+
+    await POST(
+      request({ operation: "ensure-checkpoint", workspaceGeneration }),
+    )
+    expect(ensureWorkspaceCheckpointMock).toHaveBeenLastCalledWith(
+      "workspaces/owner/",
+      expect.anything(),
+      workspaceGeneration,
     )
 
     const committed = await POST(

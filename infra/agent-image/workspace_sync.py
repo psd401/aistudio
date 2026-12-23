@@ -51,7 +51,7 @@ import uuid
 from contextlib import closing
 from dataclasses import dataclass, field, replace as dataclass_replace
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 logger = logging.getLogger("workspace_sync")
 
@@ -1937,10 +1937,19 @@ def _is_valid_checkpoint_finalization_proof(value: object) -> bool:
 def _ensure_workspace_checkpoint(
     prefix: str,
     deadline_monotonic: float | None = None,
+    held_generation: str | None = None,
 ) -> _EnsuredWorkspaceCheckpoint:
-    """Recover or establish the broker's last complete workspace checkpoint."""
+    """Recover or establish the broker's last complete workspace checkpoint.
+
+    ``held_generation`` is the checkpoint this container already has on disk.
+    The broker then skips listing the whole workspace when nothing changed. An
+    older broker accepts the field and lists as before.
+    """
+    request = {"operation": "ensure-checkpoint"}
+    if held_generation is not None:
+        request["workspaceGeneration"] = held_generation
     result = _broker_request(
-        {"operation": "ensure-checkpoint"},
+        request,
         deadline_monotonic,
         maximum_timeout_seconds=(
             WORKSPACE_CHECKPOINT_BROKER_TIMEOUT_SECONDS
@@ -2675,15 +2684,26 @@ def pull_workspace(
     return count
 
 
-def refresh_workspace(prefix: str) -> int:
-    """Refresh a warm workspace after the owner-wide lock changes hands."""
+def refresh_workspace(
+    prefix: str,
+    before_restore: Callable[[], None] | None = None,
+) -> int:
+    """Refresh a warm workspace after the owner-wide lock changes hands.
+
+    ``before_restore`` runs only when the saved workspace changed, before any
+    file here does. It must stop a gateway that is still running.
+    """
     if not prefix:
         return 0
-    # The gateway is stopped before refresh. Remove retired OpenClaw host
+    # Nothing is using these files, even when a gateway waits for the turn. Remove retired OpenClaw host
     # control files even when the durable generation is unchanged; otherwise
     # its migration gate can keep a reused microVM permanently bricked.
     _discard_retired_local_control_state()
-    checkpoint = _ensure_workspace_checkpoint(prefix)
+    cached = _remote_workspace_snapshots.get(prefix)
+    held_generation = cached.generation if cached is not None else None
+    checkpoint = _ensure_workspace_checkpoint(
+        prefix, held_generation=held_generation
+    )
     if (
         checkpoint.atomic_checkpoint_commit_version == 1
         and checkpoint.checkpoint_finalization_proof is not None
@@ -2697,6 +2717,9 @@ def refresh_workspace(prefix: str) -> int:
     else:
         _atomic_checkpoint_finalization_capabilities.pop(prefix, None)
     snapshot = checkpoint.snapshot
+    if snapshot is None and checkpoint.generation == held_generation:
+        # Nothing changed since this container's last save.
+        snapshot = cached
     if snapshot is None:
         # Rolling compatibility: an older broker does not include the
         # authoritative snapshot captured while establishing the checkpoint.
@@ -2709,7 +2732,6 @@ def refresh_workspace(prefix: str) -> int:
         raise WorkspaceGenerationConflict(
             "workspace broker did not restore the committed checkpoint"
         )
-    cached = _remote_workspace_snapshots.get(prefix)
     if (
         cached is not None
         and cached.generation == snapshot.generation
@@ -2731,6 +2753,8 @@ def refresh_workspace(prefix: str) -> int:
     # were deleted remotely and the next push would resurrect them. The
     # gateway is stopped before refresh, so prune every sync-eligible local
     # path absent from the committed generation before downloading it.
+    if before_restore is not None:
+        before_restore()
     _force_exact_workspace_restores.add(prefix)
     logger.info(
         "workspace refresh: prefix=%s generation=%s action=restore",
