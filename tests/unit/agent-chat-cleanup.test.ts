@@ -192,21 +192,25 @@ describe("sessions", () => {
     expect(deletes).toEqual([])
   })
 
-  it("stops when somebody writes while it is deleting", async () => {
+  it.each([
+    { firstMessage: "can't be deleted", locked: true, status: "in-use", deleted: [] },
+    { firstMessage: "is already gone", locked: false, status: "partial", deleted: ["a"] },
+  ])("stops when somebody writes meanwhile and the first message $firstMessage", async ({ locked, status, deleted }) => {
     const messages: Message[] = [
-      { id: "a", thread: THREAD, at: "2026-12-01T00:00:00Z", type: "BOT", locked: true },
+      { id: "a", thread: THREAD, at: "2026-12-01T00:00:00Z", locked },
       { id: "b", thread: THREAD, at: "2026-12-01T00:01:00Z" },
     ]
     const deletes = chat(messages)
     const answer = global.fetch
     global.fetch = jest.fn(async (url: string, init: { method: string }) => {
-      if (init.method === "DELETE" && messages.length === 2) {
+      const response = await answer(url, init)
+      if (init.method === "DELETE") {
         messages.push({ id: "c", thread: THREAD, at: "2026-12-23T12:00:05Z" })
       }
-      return answer(url, init)
+      return response
     }) as unknown as typeof fetch
-    expect((await call(remove)).body).toEqual({ status: "in-use", appMessages: [] })
-    expect(deletes).toEqual([])
+    expect((await call(remove)).body).toEqual({ status, appMessages: [] })
+    expect(deletes).toEqual(deleted)
   })
 
   it("deletes nothing when it can't read the whole session", async () => {

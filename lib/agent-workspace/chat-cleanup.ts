@@ -213,11 +213,13 @@ export async function deleteChatSession(
   const [first] = before
   if (!first) return { status: "deleted", appMessages: [] }
 
-  await deleteMessage(accessToken, first.name, true)
-  // Look again: that call can wait on Google's limit, and somebody may have
-  // written meanwhile. A message that lands during the call itself still goes.
+  const cleared = await deleteMessage(accessToken, first.name, true)
+  // Stop here if somebody wrote meanwhile. This can't bring back what the call
+  // above removed, including a message that landed while it was running.
   const left = await inThread()
-  if (usedSince(left)) return { status: "in-use", appMessages: [] }
+  if (usedSince(left)) {
+    return { status: cleared ? "partial" : "in-use", appMessages: [] }
+  }
   const appMessages: string[] = []
   let refused = false
   for (const message of left.reverse()) {
