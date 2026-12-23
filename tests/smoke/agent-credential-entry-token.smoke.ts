@@ -159,4 +159,23 @@ await check("OAuth kinds keep a 24h window and carry no cred claim", async () =>
   assert.equal(payload?.cred, undefined);
 });
 
+// Every link the app sends has to open: a kind that signs but doesn't verify
+// shows "Invalid or expired consent link" (/cleanup, 2026-12-23).
+const KINDS: Record<NonNullable<Payload["kind"]>, true> = {
+  agent_account: true,
+  user_account: true,
+  cognito_data: true,
+  plaud: true,
+  canva: true,
+  aistudio: true,
+  credential_entry: true,
+  chat_cleanup: true,
+};
+for (const kind of Object.keys(KINDS) as Array<NonNullable<Payload["kind"]>>) {
+  await check(`a ${kind} link verifies`, async () => {
+    const token = await signConsentToken(basePayload({ kind }));
+    assert.equal((await verifyConsentToken(token))?.kind, kind);
+  });
+}
+
 console.log(`\n${passed} checks passed`);

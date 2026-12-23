@@ -49,7 +49,7 @@ RUN --mount=type=cache,target=/root/.bun/install/cache,id=bun-arm64 \
 # ============================================================================
 # Stage 2: Builder
 # ============================================================================
-FROM --platform=linux/arm64 node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85 AS builder
+FROM --platform=linux/arm64 node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS builder
 WORKDIR /app
 
 # Install build dependencies for native modules on ARM64
@@ -104,7 +104,7 @@ RUN node scripts/build-voice-ws-handler.mjs \
 # ============================================================================
 # Stage 3: Production Runner
 # ============================================================================
-FROM --platform=linux/arm64 node:22-alpine@sha256:b6f26b36c8ff49624cfdac716b8ea1138d606df02586a77d364bb5536a634f85 AS runner
+FROM --platform=linux/arm64 node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runner
 WORKDIR /app
 
 # Install runtime dependencies optimized for ARM64
@@ -144,8 +144,8 @@ RUN set -eux; \
 # GitHub CLI is likewise confined to the trusted web tier. The agent-side
 # compatibility command sends argv to /api/agent/github-execute and never sees
 # a PAT. The server applies a second strict allowlist before this binary runs.
-ARG GH_VERSION=2.92.0
-ARG GH_SHA256=c2248526dd0160c08d3fccca2332c3c1a07c15a78b23978e77735f1b5a18cfee
+ARG GH_VERSION=2.108.0
+ARG GH_SHA256=46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02
 RUN set -eux; \
     curl -fsSL -o /tmp/gh.tar.gz \
       "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_arm64.tar.gz"; \
