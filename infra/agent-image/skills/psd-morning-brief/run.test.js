@@ -129,6 +129,12 @@ describe('configuration and self-check', () => {
     expect(config.news.topics.length).toBeGreaterThan(0);
   });
 
+  test('a saved copy of the old default voice moves to the current one', () => {
+    const saved = (engine) => normalizeConfig({ podcast: { engine } }).podcast.engine;
+    expect(saved('long-form')).toBe('generative');
+    expect(saved('neural')).toBe('neural');
+  });
+
   test('custom sections are normalized into first-class stable ids', () => {
     const config = normalizeConfig({
       customSections: [
@@ -240,7 +246,7 @@ describe('configuration and self-check', () => {
             status: 'ok',
             url: 'https://example.net/audio/default.mp3',
             voice: 'Ruth',
-            engine: 'long-form',
+            engine: 'generative',
           }),
           stderr: '',
         }),
@@ -661,7 +667,7 @@ describe('Atrium delivery and podcast', () => {
               status: 'ok',
               url: 'https://example.net/audio/today.mp3',
               voice: 'Ruth',
-              engine: 'long-form',
+              engine: 'generative',
             }),
             stderr: '',
           };
@@ -690,7 +696,7 @@ describe('Atrium delivery and podcast', () => {
       skill: 'tts',
       args: expect.arrayContaining([
         '--engine',
-        'long-form',
+        'generative',
         '--name',
         'Morning Brief 2026-07-29',
       ]),

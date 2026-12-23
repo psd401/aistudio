@@ -56,7 +56,7 @@ const DEFAULT_CONFIG = Object.freeze({
   },
   people: [],
   customSections: [],
-  podcast: { enabled: true, voice: 'Ruth', engine: 'long-form' },
+  podcast: { enabled: true, voice: 'Ruth', engine: 'generative' },
   leadWeights: {
     calendar: 4,
     inbox: 5,
@@ -439,7 +439,9 @@ function normalizeConfig(raw = {}) {
         DEFAULT_CONFIG.podcast.voice,
         80,
       ),
-      engine: ['generative', 'neural', 'long-form', 'standard'].includes(
+      // A saved 'long-form' was the old default, not someone's choice, and costs
+      // more than three times as much. It becomes the current default.
+      engine: ['generative', 'neural', 'standard'].includes(
         podcast.engine,
       )
         ? podcast.engine

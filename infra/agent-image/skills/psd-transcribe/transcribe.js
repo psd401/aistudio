@@ -23,7 +23,7 @@ const {
 
 // What Transcribe itself accepts. Anything else needs psd-media first.
 const TRANSCRIBABLE = ['.mp3', '.mp4', '.m4a', '.wav', '.flac', '.ogg', '.amr', '.webm'];
-const LANGUAGE_RE = /^[a-z]{2}-[A-Z]{2}$/;
+const LANGUAGE_RE = /^(?:[a-z]{2}-[A-Z]{2}|auto)$/;
 
 function emit(object) {
   process.stdout.write(`${JSON.stringify(object, null, 2)}\n`);
@@ -67,7 +67,7 @@ async function main() {
   const args = parseArgs(process.argv);
   if (args.help) {
     console.log(
-      'Usage: transcribe.js --file <recording.m4a> [--language en-US] [--out transcript.txt]\n' +
+      'Usage: transcribe.js --file <recording.m4a> [--language en-US|auto] [--out transcript.txt]\n' +
         '\n' +
         `Accepts: ${TRANSCRIBABLE.join(', ')}\n` +
         'Anything else: convert it first with psd-media --preset audio-mp3.\n' +
@@ -103,7 +103,7 @@ async function main() {
 
   const language = valued(args, 'language', '--language') || 'en-US';
   if (!LANGUAGE_RE.test(language)) {
-    fail('--language must look like en-US or es-US', 'bad_args');
+    fail('--language must look like en-US or es-US, or be auto', 'bad_args');
   }
   const out = valued(args, 'out', '--out');
 
@@ -120,6 +120,7 @@ async function main() {
       transcript: result.transcript,
       characters: result.characters,
       truncated: result.truncated,
+      speakers: result.speakers,
       language: result.languageCode,
       ...(out ? { file: out } : {}),
     });

@@ -70,7 +70,7 @@ Optional:
 
 1. **Ingest** the source → markdown.
 2. **Derive/accept** learning targets + bullet summary + quiz + narration script (rubric-driven).
-3. **Narration** → `psd-tts` (`--engine long-form --voice Ruth`) → an MP3 URL (used both as
+3. **Narration** → `psd-tts` (`--engine generative --voice Ruth`) → an MP3 URL (used both as
    the audio intro and the video's audio track).
 4. **Video** → `psd-hyperframes` (a title-card composition, `--audio-url` muxed, `--fps 20` so a
    full-length video fits the render budget) → an MP4 URL. The video runs the full narration up

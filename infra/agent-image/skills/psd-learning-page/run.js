@@ -1140,7 +1140,7 @@ async function resolveAudio(args, narration, deps, dryRunPlaceholders) {
   }
   const res = run({
     skill: 'tts',
-    args: ['--user', String(args.user), '--engine', 'long-form', '--voice', 'Ruth'],
+    args: ['--user', String(args.user), '--engine', 'generative', '--voice', 'Ruth'],
     input: narration.script,
   });
   const out = lastJson(res.stdout);

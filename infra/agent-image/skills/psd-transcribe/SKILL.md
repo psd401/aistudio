@@ -17,7 +17,14 @@ Returns JSON with the transcript inline:
 
 ```json
 { "transcript": "Starting our week off strong…", "characters": 4820,
-  "truncated": false, "language": "en-US" }
+  "truncated": false, "speakers": 1, "language": "en-US" }
+```
+
+With two or more speakers, each turn is on its own line with the time it starts:
+
+```
+[00:04] Speaker 1: Thanks for coming in today.
+[00:09] Speaker 2: Of course. Where should we start?
 ```
 
 Add `--out /home/node/.openclaw/work/transcript.txt` to also write it to a file
@@ -42,7 +49,9 @@ Video works directly; there is no need to strip the audio yourself.
 Defaults to `en-US`. Pass `--language es-US` (or any `xx-XX` code) when the
 recording is not English. Getting this wrong produces confident nonsense rather
 than an error, so if a user mentions the recording is in another language, set
-it.
+it. If you don't know the language, use `--language auto`. It needs about 30
+seconds of speech to be reliable, and `language` in the result says what it
+heard.
 
 ## Limits
 
@@ -54,8 +63,7 @@ it.
 
 ## What to do with the result
 
-The transcript is **raw**: no speaker labels, punctuation from the recogniser,
-and verbatim filler. That is usually not what the user wants as a deliverable.
+The transcript is **raw**: punctuation from the recogniser and verbatim filler. That is usually not what the user wants as a deliverable.
 
 - Asked for a **script** or **notes** — clean it up and structure it yourself.
   That is your work, not the recogniser's.
@@ -63,6 +71,14 @@ and verbatim filler. That is usually not what the user wants as a deliverable.
   `psd-print-pdf`.
 - Asked for the **exact words** — hand back the transcript as-is and say it is
   unedited.
+
+## Who is speaking
+
+Speakers are numbered, not named, and the numbers can be wrong when people talk
+over each other or sound alike. If names matter, show the user a line or two
+from each speaker and ask who they are, then replace the numbers. Use a name
+without asking only when the recording makes it certain, such as "This is Dana".
+Never work out who someone is from what they say about a student.
 
 ## Privacy
 
