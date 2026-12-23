@@ -175,9 +175,14 @@ async function filesAt(
   const newest = new Map<string, ObjectVersion>()
   const prefix = `${workspacePrefix}/`
   for await (const version of versionsUnder(client, bucket, prefix)) {
+    if (version.modified >= before.getTime()) continue
+    const newestAt = newest.get(version.key)?.modified ?? -1
+    // S3 times are whole seconds, and it lists files before delete markers. On a
+    // tie the current one is the newer. Between two older ones the file is kept:
+    // bringing back a deleted file does less harm than losing one.
     if (
-      version.modified < before.getTime() &&
-      version.modified > (newest.get(version.key)?.modified ?? -1)
+      version.modified > newestAt ||
+      (version.modified === newestAt && version.latest)
     ) {
       newest.set(version.key, version)
     }

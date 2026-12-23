@@ -200,16 +200,16 @@ class VersionedS3 {
           deleted: version.deleteMarker === true,
         })),
       )
-    // One item a page, so a caller that reads only the first page fails.
+    // Small pages, so a caller that reads only the first one fails.
     const start = Number(input.VersionIdMarker ?? 0)
-    const page = items.slice(start, start + 1)
-    const truncated = start + 1 < items.length
+    const page = items.slice(start, start + 2)
+    const truncated = start + 2 < items.length
     return {
       Versions: page.filter((item) => !item.deleted),
       DeleteMarkers: page.filter((item) => item.deleted),
       IsTruncated: truncated,
       ...(truncated
-        ? { NextKeyMarker: "more", NextVersionIdMarker: String(start + 1) }
+        ? { NextKeyMarker: "more", NextVersionIdMarker: String(start + 2) }
         : {}),
     }
   }
@@ -2536,6 +2536,10 @@ describe("rolling a workspace back to before a release", () => {
     store.add(DATABASE, file("schema 16"))
     store.add(MEMORY, file("old notes"))
     store.add(MEMORY, file("notes"))
+    // Written and deleted within the same second.
+    const deleted = `${PREFIX}/deleted.md`
+    store.add(deleted, file("gone"))
+    store.add(deleted, { size: 0, eTag: '"marker"', deleteMarker: true })
     store.now = AFTER
     store.add(DATABASE, file("schema 48"))
     store.add(ADDED, file("new"))
@@ -2551,6 +2555,7 @@ describe("rolling a workspace back to before a release", () => {
     expect(store.current(DATABASE)?.body).toBe("schema 16")
     expect(store.current(MEMORY)?.body).toBe("notes")
     expect(store.current(ADDED)).toBeUndefined()
+    expect(store.current(deleted)).toBeUndefined()
     expect(deletedVersions()).toEqual([])
   })
 })
