@@ -186,6 +186,11 @@ import {
   waitInLine,
   type WaitingTurn,
 } from './turn-line';
+import {
+  ACCOUNT_SETUP_NOTICE,
+  saveAccountStatus,
+  type AccountStatus,
+} from './account-setup';
 import { withWhatsNew } from './whats-new';
 import {
   sanitizeDiagnostic,
@@ -603,7 +608,7 @@ interface AgentUser {
   //   requested — a username row is queued on the OneSync sheet; awaiting sync
   //   active    — the agnt_ account exists (broker probe succeeded)
   //   excluded  — a student (numeric-prefix) username; never provisioned
-  agentAccountStatus?: 'none' | 'requested' | 'active' | 'excluded';
+  agentAccountStatus?: AccountStatus;
   agentAccountCheckedAt?: string;
   // Resource name of this user's 1:1 DM space with the bot ("spaces/..."),
   // captured from live DM events. Scheduled runs post their results here, and
@@ -1471,7 +1476,8 @@ async function issueInvocationContext(input: {
 async function maybeProvisionAgentAccount(
   user: AgentUser,
   senderEmail: string,
-  log: ReturnType<typeof createLogger>
+  log: ReturnType<typeof createLogger>,
+  onFirstRequest: () => Promise<void>
 ): Promise<void> {
   if (!shouldCheckAgentAccount(user)) return;
   const localPart = (senderEmail.split('@')[0] || '').toLowerCase();
@@ -1482,7 +1488,35 @@ async function maybeProvisionAgentAccount(
 
   if (!(await claimAgentAccountCheck(user, log))) return;
   const status = await requestAgentAccountStatus(user, senderEmail, log);
-  if (status) await persistAgentAccountStatus(user, status, log);
+  if (!status) return;
+  await saveAccountStatus(
+    user.agentAccountStatus,
+    status,
+    value => persistAgentAccountStatus(user, value, log),
+    onFirstRequest
+  );
+}
+
+/** Tell a new person about the wait, in their own direct message only. */
+async function sendAccountSetupNotice(
+  human: HumanMessage,
+  log: ReturnType<typeof createLogger>,
+  send: typeof sendGoogleChatResponse = sendGoogleChatResponse
+): Promise<void> {
+  if (human.isSharedSpace) return;
+  try {
+    await send(
+      human.spaceName,
+      human.threadName,
+      ACCOUNT_SETUP_NOTICE,
+      log,
+      humanChatDeliveryContext(human)
+    );
+  } catch (error) {
+    log.warn('Account setup notice could not be sent', {
+      error: sanitizeDiagnostic(errorMessage(error)),
+    });
+  }
 }
 
 function shouldCheckAgentAccount(user: AgentUser): boolean {
@@ -1596,7 +1630,7 @@ async function persistAgentAccountStatus(
   user: AgentUser,
   status: 'active' | 'requested',
   log: ReturnType<typeof createLogger>
-): Promise<void> {
+): Promise<boolean> {
   try {
     await dynamoClient.send(
       new UpdateCommand({
@@ -1607,10 +1641,12 @@ async function persistAgentAccountStatus(
         ExpressionAttributeValues: { ':s': status },
       })
     );
+    return true;
   } catch (error) {
     log.error('Failed to persist agent-account status', {
       error: error instanceof Error ? error.message : String(error),
     });
+    return false;
   }
 }
 
@@ -6316,7 +6352,9 @@ async function prepareHumanTurn(
     dmSpaceForUserRecord(human.chatEvent.space, human.spaceName),
     log
   );
-  void maybeProvisionAgentAccount(user, human.senderEmail, log);
+  void maybeProvisionAgentAccount(user, human.senderEmail, log, () =>
+    sendAccountSetupNotice(human, log)
+  );
   const guardrailResult = await applyGuardrails(human.messageText, log);
   const topic = isPrivateMessage(human.messageText)
     ? null
@@ -7630,6 +7668,7 @@ export const agentRouterTestHelpers = {
   convertMessageActionToMessage,
   expandShortcutCommand,
   handleFeedbackVote,
+  sendAccountSetupNotice,
   handleSessionCleanup,
   reserveTelemetryMessageId,
   insertTelemetrySummary,

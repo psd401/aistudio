@@ -204,10 +204,27 @@ function resolveCredentialName(
   return { credentialName: body.name }
 }
 
+/**
+ * What the link is for, beyond its kind: the key's name, or that Google only
+ * needs one more permission. agent-cron reads it to decide whether a scheduled
+ * job must wait for its owner (`infra/lambdas/agent-cron/sign-in-pause.ts`).
+ */
+function requestDetail(
+  body: Record<string, unknown>,
+  kind: Kind,
+  credentialName: string | null
+): string | null {
+  if (credentialName) return credentialName
+  return kind === "user_account" && body.reason === "scope-upgrade"
+    ? "scope-upgrade"
+    : null
+}
+
 async function createConsentNonce(
   ownerEmail: string,
   agentEmail: string,
-  kind: Kind
+  kind: Kind,
+  detail: string | null
 ): Promise<string> {
   const nonce = randomBytes(32).toString("hex")
   const needsPkce = kind === "plaud" || kind === "canva" || kind === "aistudio"
@@ -224,6 +241,7 @@ async function createConsentNonce(
           agentEmail,
           tokenKind: kind,
           codeVerifier,
+          requestDetail: detail,
         }),
     "insertConsentNonce"
   )
@@ -269,7 +287,12 @@ export async function POST(request: NextRequest) {
   // row so the OAuth callback can recover identity AND target slot from the
   // nonce alone (the OAuth state parameter no longer carries the full JWT —
   // see migration 072).
-  const nonce = await createConsentNonce(ownerEmail, agentEmail, kind)
+  const nonce = await createConsentNonce(
+    ownerEmail,
+    agentEmail,
+    kind,
+    requestDetail(parsedBody.body, kind, credentialName)
+  )
 
   // Sign the consent token. The JWT is the URL token (carried in chat) so a
   // forged URL can't redirect to Google for the wrong user. The OAuth state,

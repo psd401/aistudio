@@ -63,8 +63,16 @@ function formatTime(iso, timeZone) {
   }
 }
 
+/** Stopped by the platform, not the owner; it resumes after the sign-in. */
+function waitsForSignIn(schedule) {
+  return schedule.signInNeeded?.paused === true;
+}
+
 function nextRunText(schedule) {
   if (schedule.enabled === false) return 'Paused';
+  if (waitsForSignIn(schedule)) {
+    return `Paused until you sign in to ${shorten(schedule.signInNeeded.service, MAX_NAME_CHARS)}`;
+  }
   const next = Array.isArray(schedule.nextRuns) ? schedule.nextRuns[0] : null;
   const time = next ? formatTime(next, schedule.timezone) : null;
   return time ? `Next: ${time}` : 'Next run not known';
@@ -98,7 +106,7 @@ function button(text, intent, scheduleId) {
 
 function scheduleSection(schedule) {
   const id = schedule.scheduleId;
-  const paused = schedule.enabled === false;
+  const paused = schedule.enabled === false || waitsForSignIn(schedule);
   return {
     widgets: [
       {
@@ -135,6 +143,7 @@ function scheduleSection(schedule) {
 function isFinished(schedule) {
   return (
     schedule.enabled !== false &&
+    !waitsForSignIn(schedule) &&
     String(schedule.schedulerExpression ?? '').startsWith('at(') &&
     Array.isArray(schedule.nextRuns) &&
     schedule.nextRuns.length === 0 &&
@@ -156,7 +165,9 @@ function leftOutText(hidden, finished) {
 function renderScheduleCard(schedules) {
   // What needs attention first, then what runs, then what is paused.
   const rank = (schedule) =>
-    schedule.enabled === false ? 2 : schedule.failing ? 0 : 1;
+    schedule.enabled === false
+      ? 2
+      : schedule.failing || waitsForSignIn(schedule) ? 0 : 1;
   const nextTime = (schedule) => {
     const time = Date.parse(schedule.nextRuns?.[0] ?? '');
     return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
@@ -167,7 +178,9 @@ function renderScheduleCard(schedules) {
   );
   const shown = ordered.slice(0, MAX_SCHEDULES);
   const hidden = ordered.length - shown.length;
-  const paused = ordered.filter(({ enabled }) => enabled === false).length;
+  const paused = ordered.filter(
+    (schedule) => schedule.enabled === false || waitsForSignIn(schedule),
+  ).length;
   const count = `${ordered.length} ${ordered.length === 1 ? 'schedule' : 'schedules'}`;
   const sections = shown.map(scheduleSection);
   const leftOut = leftOutText(hidden, schedules.length - current.length);

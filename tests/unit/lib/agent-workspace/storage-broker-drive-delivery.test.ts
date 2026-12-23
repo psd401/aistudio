@@ -18,6 +18,7 @@ import {
   it,
   jest,
 } from "@jest/globals"
+import { AccountNotProvisionedError } from "@/lib/agent-workspace/dwd-token-broker"
 
 type AsyncUnknownMock = (...args: unknown[]) => Promise<unknown>
 
@@ -541,7 +542,7 @@ describe("deliverStagedUploadToDrive containment", () => {
     })
     installS3()
     mintMock.mockRejectedValue(
-      new Error("Agent account agnt_jsmith@psd401.net is not provisioned yet"),
+      new AccountNotProvisionedError("agnt_jsmith@psd401.net"),
     )
     const error = await broker
       .deliverStagedUploadToDrive(OWNER, RESERVATION, {
@@ -553,8 +554,8 @@ describe("deliverStagedUploadToDrive containment", () => {
         },
         (caught: unknown) => caught as Error & { code?: string },
       )
-    expect(error.code).toBe("create_failed")
-    expect(error.message).toContain("not provisioned")
+    expect(error.code).toBe("account_not_ready")
+    expect(error.message).toContain("30 to 60 minutes")
     // Nothing was created, and the staged bytes are handed back for a retry.
     expect(executeQueryMock).toHaveBeenCalledWith(
       expect.any(Function),

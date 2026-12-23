@@ -90,6 +90,34 @@ function harness(task: JobTaskSnapshot) {
   return { dependencies, writeRun, recordFailure, log }
 }
 
+describe("agent job STOPPED-state monitor and sign-ins", () => {
+  it("settles sign-ins after a clean exit only, when it can reach the owner", async () => {
+    const payload = JSON.stringify({
+      ...scheduledPayloadValue,
+      spaceName: "spaces/dm",
+      workspacePrefix: "owner",
+    })
+    const settle = async (exitCode: number, value: string) => {
+      const { dependencies, log } = harness(snapshot(exitCode, value))
+      const settleSignIn = jest.fn().mockResolvedValue(undefined)
+      await monitorStoppedJob(
+        event,
+        "job-runner",
+        { ...dependencies, settleSignIn },
+        log,
+      )
+      return settleSignIn
+    }
+
+    expect(await settle(0, payload)).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "success" }),
+      expect.objectContaining({ dmSpaceName: "spaces/dm" }),
+    )
+    expect(await settle(1, payload)).not.toHaveBeenCalled()
+    expect(await settle(0, scheduledPayload)).not.toHaveBeenCalled()
+  })
+})
+
 describe("agent job STOPPED-state monitor", () => {
   it("wires the supervisor to the strict failure-mirror writer", () =>
     expect(cronHandlerSource).toContain(strictFailureWriterCall))

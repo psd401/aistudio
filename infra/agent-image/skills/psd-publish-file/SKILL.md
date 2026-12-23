@@ -156,6 +156,11 @@ The error carries a machine-readable `code`:
   Do **not** fall back to `--to public`; that is the whole thing this path
   exists to avoid. If a retry fails too, tell the user the delivery is broken
   and what the file is.
+- `account_not_ready` — your Google account is still being created, so nothing
+  was delivered. **Do not retry in this turn, and do not use `--to public`.**
+  Tell the user that first-time setup can take 30 to 60 minutes, that there is
+  nothing for them to do, and to ask for the file again after that. Keep the
+  file in your workspace so you can deliver it then.
 - `unsupported_type` — the extension is not deliverable. The message lists what
   is. Convert, or use the destination it names.
 - `content_type_mismatch` — drop the `--content-type` flag and let the

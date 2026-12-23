@@ -322,6 +322,29 @@ describe("agent router event normalization", () => {
     })
   })
 
+  test("sends the account setup notice to a direct message, never a shared space", async () => {
+    const sentTo: string[] = []
+    const send = async (space: string) => {
+      sentTo.push(space)
+      return "delivered" as const
+    }
+    const human = {
+      spaceName: "spaces/dm",
+      threadName: "spaces/dm/threads/one",
+      senderEmail: "user@psd401.net",
+      isSharedSpace: false,
+    } as Parameters<typeof agentRouterTestHelpers.sendAccountSetupNotice>[0]
+
+    await agentRouterTestHelpers.sendAccountSetupNotice(human, TEST_LOG, send)
+    await agentRouterTestHelpers.sendAccountSetupNotice(
+      { ...human, spaceName: "spaces/room", isSharedSpace: true },
+      TEST_LOG,
+      send
+    )
+
+    expect(sentTo).toEqual(["spaces/dm"])
+  })
+
   test("welcomes the person who added the app, in Chat's own event format", async () => {
     const welcomed: unknown[] = []
     const added = (email: string) =>

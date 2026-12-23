@@ -89,8 +89,8 @@ and ask them to re-attach the file (or share it via Drive as a fallback).
 
 `drive files get --params '{"fileId":"…","alt":"media"}'` downloads the file in
 the trusted broker. The JSON you get back describes it — `{bytes, mimeType,
-saved_file}` — and now also carries a `media` object telling you where the bytes
-actually are:
+saved_file}` — and also carries a `media` object telling you how to get the
+bytes:
 
 ```json
 {"media": {"workspacePath": "downloads/download.pdf",
@@ -99,14 +99,13 @@ actually are:
            "bytes": 481920, "contentType": "application/pdf"}}
 ```
 
-- **`media.workspacePath`** — the file inside YOUR private workspace. It is not
-  public: nothing here is ever written to the public `public-images/` prefix,
-  because a board agenda or IEP form must not become readable by anyone holding
-  a URL.
-- **`media.downloadUrl`** — a short-lived (about 2 minutes) presigned link to
-  the same object, so you can use it in THIS turn rather than waiting for the
-  next workspace sync. Treat it as a credential: never paste it into chat or
-  into a document.
+- **`media.downloadUrl`** — a short-lived (about 2 minutes) presigned link to a
+  private, temporary copy. Fetch it now, in THIS turn; the copy does not stay.
+  It is never in the public `public-images/` prefix, because a board agenda or
+  IEP form must not become readable by anyone holding a URL. Treat the link as
+  a credential: never paste it into chat or into a document.
+- **`media.workspacePath`** — where to save your copy, under
+  `/home/node/.openclaw/`. Nothing is there until you fetch it.
 - **`media.requiredHeaders` is not optional.** The URL is signed for a bounded
   request with `Range` in the signature, so a plain fetch fails on a
   signature/range mismatch. Send the header exactly as given.
@@ -117,6 +116,7 @@ To get text out of a PDF, hand the local copy to pdf-to-markdown:
 node /opt/psd-skills/psd-workspace/run.js --user <caller> \
   --command "drive files get --params '{\"fileId\":\"<id>\",\"alt\":\"media\"}'"
 # then fetch it WITH the required Range header, and convert the local copy:
+mkdir -p /home/node/.openclaw/downloads
 curl -fsS -H "Range: $(…media.requiredHeaders.Range…)" "$(…media.downloadUrl…)" \
   -o /home/node/.openclaw/downloads/download.pdf
 /opt/agentcore-venv/bin/python3 /opt/psd-skills/psd-pdf-to-markdown/scripts/convert.py \
@@ -617,7 +617,7 @@ health), not runtime availability.
 - **Token revoked (exit 11):** stdout is `{"status":"token-revoked","consent_url":"...","consent_chat_hyperlink":"<url|label>","kind":"...","message":"..."}`. Same rule: paste `consent_chat_hyperlink` on its own line, no surrounding markdown, then ask the user to re-authorize on a separate line.
 - **Broker rejection or transport error (exit 12):** trusted command-validator failures emit stdout JSON `{"status":"workspace-command-rejected","error":"...","reason":"operation_not_allowed|workspace_command_rejected","operation":"..."}`. Use `reason` and `operation` directly; do not parse `error`. Other exit-12 failures remain `gws`-style stderr because the skill couldn't reach the broker or Google (network/5xx); those are transient, so tell the user Workspace access is temporarily unavailable and to try again shortly. Do not paste a consent link (there isn't one). **`error[api]: File not found: <id>` is NOT one of the transient ones — never retry it.** See *When Drive says a file does not exist* below.
 - **Phase 1 forbidden (exit 13):** stdout is `{"status":"phase1-forbidden","reason":"<short>","message":"<longer>"}`. The user asked you to do something Phase 1 disallows (send mail, delete, etc.). Tell them what you can do instead — usually "I'll draft it; reply 'send' if it's right." Do **not** retry with a workaround.
-- **Account provisioning (exit 14):** stdout is `{"status":"account-provisioning","kind":"agent_account","message":"..."}`. Only the **agent slot** produces this: your `agnt_` Workspace account is being created automatically. Tell the user their agent account is being set up and to try again in about 30 minutes. There is **NOTHING to click** — do not show a consent link, do not retry in the same turn.
+- **Account provisioning (exit 14):** stdout is `{"status":"account-provisioning","kind":"agent_account","message":"..."}`. Only the **agent slot** produces this: your `agnt_` Workspace account is being created automatically. Tell the user that your account is being set up, that first-time setup can take 30 to 60 minutes, and to ask again after that. There is **NOTHING to click** — do not show a consent link, do not retry in the same turn.
 - **Scope upgrade required (exit 15):** stdout is `{"status":"scope-upgrade-required","consent_url":"...","consent_chat_hyperlink":"<url|label>","kind":"user_account","missing_scopes":[...],"message":"..."}`. Only the **user slot** produces this, and only for the Drive read/organize operations added in #1305: the user authorized you *before* that feature existed, so their stored token predates the scope. Same rule as exits 10/11 — paste `consent_chat_hyperlink` on its own line, no surrounding markdown, then on a separate line say *"I need one more permission to read your Drive — click the link to grant it."* Frame it as **one more permission**, not as "you never authorized me" (exit 10) or "your access was revoked" (exit 11). Do not retry until the user confirms they clicked it.
 - **gws failure (exit 2+):** `gws` stderr is surfaced. Report the error to the user; do not invent workarounds.
 

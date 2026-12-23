@@ -355,6 +355,8 @@ class VersionedS3 {
   }
 }
 
+let handOffPrivateDownload:
+  typeof import("@/lib/agent-workspace/storage-broker").handOffPrivateDownload
 let ensureWorkspaceCheckpoint:
   typeof import("@/lib/agent-workspace/storage-broker").ensureWorkspaceCheckpoint
 let commitWorkspaceCheckpoint:
@@ -554,6 +556,7 @@ function returnActiveReservationAsVerifying(): void {
 
 beforeAll(async () => {
   const broker = await import("@/lib/agent-workspace/storage-broker")
+  handOffPrivateDownload = broker.handOffPrivateDownload
   ensureWorkspaceCheckpoint = broker.ensureWorkspaceCheckpoint
   commitWorkspaceCheckpoint = broker.commitWorkspaceCheckpoint
   completeWorkspaceUpload = broker.completeWorkspaceUpload
@@ -1732,14 +1735,14 @@ describe("durable workspace checkpoints", () => {
       '"a-new"',
       "nnnn",
     )
-    store.add(`${PREFIX}/state/a.sqlite`, {
-      size: 7,
-      eTag: '"unknown"',
-      body: "unknown",
-      checksum: "not-the-reserved-checksum",
-      contentType: "text/plain",
-      scope: "Scope=private",
-    })
+    store.beforeCommand = async (name, input) => {
+      if (
+        name === "HeadObjectCommand" &&
+        input.Key === `${PREFIX}/state/a.sqlite`
+      ) {
+        throw new Error("S3 is unavailable")
+      }
+    }
 
     await expect(
       finalizeWorkspaceCheckpoint(
@@ -1752,7 +1755,7 @@ describe("durable workspace checkpoints", () => {
         "invocation-recovery-reject",
         expiresAt,
       ),
-    ).rejects.toThrow("unknown version")
+    ).rejects.toThrow("S3 is unavailable")
 
     expect(
       executeQueryMock.mock.calls.some(
@@ -1760,6 +1763,96 @@ describe("durable workspace checkpoints", () => {
           call[1] === "resetWorkspaceUploadCompletionClaim",
       ),
     ).toBe(true)
+  })
+
+  // A read of a Drive file used to write `downloads/download.pdf` into the
+  // workspace behind the checkpoint, and the agent then saved its own copy to
+  // the same path. Each case is a target the committed checkpoint does not name.
+  it.each([
+    {
+      name: "a new file somebody else already wrote",
+      committed: false,
+      stray: { eTag: '"broker-pdf"', body: "pdf!", contentType: "application/pdf" },
+    },
+    {
+      name: "a committed file that was replaced",
+      committed: true,
+      stray: { eTag: '"other"', body: "other", contentType: "application/pdf" },
+    },
+    {
+      name: "a committed file rewritten with the same bytes",
+      committed: true,
+      stray: { eTag: '"base"', body: "base", contentType: "application/pdf" },
+    },
+    { name: "a committed file that was removed", committed: true, stray: null },
+  ])("saves the whole batch over $name", async ({ committed, stray }) => {
+    const relativePath = "downloads/download.pdf"
+    const targetKey = `${PREFIX}/${relativePath}`
+    store.add(`${PREFIX}/state/keep.txt`, { size: 4, eTag: '"keep"', body: "keep" })
+    if (committed) {
+      store.add(targetKey, { size: 4, eTag: '"base"', body: "base" })
+    }
+    const expiresAt = Math.floor(Date.now() / 1000) + 60
+    const nonce = "invocation-stray-target"
+    const checkpoint = await ensureFinalizationCheckpoint(nonce, expiresAt)
+    stageWorkspaceUpload(RESERVATION_ONE, relativePath, '"new"', "nnnn")
+    const strayVersion = store.add(
+      targetKey,
+      stray
+        ? { size: Buffer.byteLength(stray.body), ...stray }
+        : { size: 0, eTag: '"gone"', deleteMarker: true },
+    )
+
+    const result = await finalizeWorkspaceCheckpoint(
+      "owner@example.com",
+      PREFIX,
+      checkpoint.workspaceGeneration,
+      [RESERVATION_ONE],
+      [],
+      checkpoint.proof,
+      nonce,
+      expiresAt,
+    )
+
+    expect(result.uploads[0]?.eTag).toBe('"new"')
+    expect(store.current(targetKey)?.body).toBe("nnnn")
+    expect(manifest().entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: relativePath, eTag: '"new"' }),
+        expect.objectContaining({ path: "state/keep.txt", eTag: '"keep"' }),
+      ]),
+    )
+    // Nothing is destroyed: the replaced object is still in version history.
+    expect(store.versions(targetKey)).toContain(strayVersion)
+    // The next turn finds a complete checkpoint and has nothing to repair.
+    const next = await ensureWorkspaceCheckpoint(PREFIX)
+    expect(next.workspaceGeneration).toBe(result.workspaceGeneration)
+  })
+
+  it("hands off a Drive download without touching the checkpoint", async () => {
+    store.add(`${PREFIX}/state/keep.txt`, { size: 4, eTag: '"keep"', body: "keep" })
+    const before = await ensureWorkspaceCheckpoint(PREFIX)
+    process.env.AWS_REGION = "us-east-1"
+
+    await handOffPrivateDownload({
+      signedWorkspacePrefix: PREFIX,
+      extension: "PDF",
+      body: Buffer.from("%PDF"),
+      contentType: "application/pdf",
+    })
+
+    const put = store.commands.findLast(({ name }) => name === "PutObjectCommand")
+    expect(put?.input).toEqual(
+      expect.objectContaining({
+        Key: expect.stringMatching(
+          /^users\/owner\/\.media-scratch\/[\da-f-]{36}\.pdf$/,
+        ),
+        // The one-day lifecycle rule matches this tag.
+        Tagging: "Scope=media-scratch",
+      }),
+    )
+    const after = await ensureWorkspaceCheckpoint(PREFIX)
+    expect(after.workspaceGeneration).toBe(before.workspaceGeneration)
   })
 
   it("rejects a mismatched proof and never starts its pending journal or mutations", async () => {

@@ -215,6 +215,7 @@ Notes:
 - **`public_needs_confirmation`** — `--to public` without `--public-confirmed`. Nothing was
   rendered. Deliver privately (omit `--to public`), or ask the user and only on their yes re-run
   with both flags.
+- **`account_not_ready`** — your Google account is still being created, so nothing was delivered. Tell the user that first-time setup can take 30 to 60 minutes, that there is nothing for them to do, and to ask again after that. Do not retry in this turn or fall back to a public link.
 - **`download_failed` / `share_failed` / `create_failed` / `delivery_failed`** — the video rendered
   but could not be delivered to Drive. Nothing became public. Retry once; never fall back to a
   public link.

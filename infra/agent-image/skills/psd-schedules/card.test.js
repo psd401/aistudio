@@ -55,6 +55,24 @@ describe('schedules card', () => {
     expect(value.sections[3].widgets[2].buttonList.buttons[1].text).toBe('Resume');
   });
 
+  it('puts a schedule that waits for a sign-in first and offers to resume it', () => {
+    const value = card([
+      schedule({ name: 'Fine' }),
+      schedule({
+        name: 'Waiting',
+        nextRuns: [],
+        signInNeeded: { service: 'Plaud', paused: true },
+      }),
+      schedule({ name: 'Partial', signInNeeded: { service: 'Canva', paused: false } }),
+    ]);
+    expect(titles(value)[0]).toBe('<b>Waiting</b>');
+    expect(value.header.subtitle).toBe('3 schedules, 1 paused');
+    expect(value.sections[0].widgets[1].textParagraph.text).toContain(
+      'Paused until you sign in to Plaud',
+    );
+    expect(value.sections[0].widgets[2].buttonList.buttons[1].text).toBe('Resume');
+  });
+
   it('says so when a run is missing or unreadable', () => {
     const text = (overrides) =>
       card([schedule(overrides)]).sections[0].widgets[1].textParagraph.text;

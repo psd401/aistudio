@@ -90,6 +90,14 @@ export interface JobMonitorDependencies {
     run: ScheduledRunRecord,
     target: ScheduledJobNoticeTarget,
   ) => Promise<void>;
+  /**
+   * A job that ended normally can still have met a missing sign-in, or show
+   * that a paused schedule works again. Never throws.
+   */
+  settleSignIn?: (
+    run: ScheduledRunRecord,
+    target: ScheduledJobNoticeTarget,
+  ) => Promise<void>;
 }
 
 export interface JobMonitorResult {
@@ -292,6 +300,15 @@ async function tellOwnerIfPossible(
   );
 }
 
+async function settleSignInIfPossible(
+  record: ScheduledRunRecord,
+  rawPayload: string,
+  dependencies: JobMonitorDependencies,
+): Promise<void> {
+  const target = scheduledJobNoticeTarget(rawPayload);
+  if (target) await dependencies.settleSignIn?.(record, target);
+}
+
 export async function monitorStoppedJob(
   event: JobRunnerStoppedEvent,
   containerName: string,
@@ -348,8 +365,6 @@ export async function monitorStoppedJob(
       scheduleId: identity.scheduleId,
       taskArn: event.detail.taskArn,
     });
-  }
-  if (errorMessage) {
     log.error('Scheduled background job stopped unsuccessfully', {
       scheduleId: identity.scheduleId,
       owner: sanitizeEmailForLog(identity.userEmail),
@@ -357,6 +372,7 @@ export async function monitorStoppedJob(
       exitCode: container?.exitCode ?? null,
     });
   } else {
+    await settleSignInIfPossible(record, payload, dependencies);
     log.info('Scheduled background job terminal state confirmed', {
       scheduleId: identity.scheduleId,
       owner: sanitizeEmailForLog(identity.userEmail),

@@ -59,8 +59,13 @@ export const psdAgentWorkspaceConsentNonces = pgTable("psd_agent_workspace_conse
   // at mint time, read back at the callback to exchange the auth code. Never
   // placed in a URL (only the S256 challenge is). Null for the non-PKCE kinds.
   codeVerifier: varchar("code_verifier", { length: 128 }),
+  // What the link is for, beyond its kind (migration 198): the saved key's NAME
+  // for 'credential_entry', or 'scope-upgrade' for a Google link that only adds
+  // a permission. Never a secret. Lets a paused schedule find its own sign-in.
+  requestDetail: varchar("request_detail", { length: 128 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   consumedAt: timestamp("consumed_at", { withTimezone: true }),
 }, (table) => [
   index("idx_agent_workspace_nonces_cleanup").on(table.createdAt),
+  index("idx_agent_workspace_nonces_owner").on(table.ownerEmail, table.createdAt),
 ]);
