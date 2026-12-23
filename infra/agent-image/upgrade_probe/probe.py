@@ -135,6 +135,9 @@ def main() -> None:
         if upgraded <= version:
             raise RuntimeError(f"{path.name} is still on schema {upgraded}")
         print(f"{path.name}: schema {version} -> {upgraded}")
+    expected = harness_adapter.AGENT_SCHEMA_VERSION
+    if schema_version(DATABASES["agent.sql"]) != expected:
+        raise RuntimeError(f"set AGENT_SCHEMA_VERSION to match, not {expected}")
     with sqlite3.connect(DATABASES["agent.sql"]) as database:
         kept = database.execute(
             "SELECT count(*) FROM transcript_events "

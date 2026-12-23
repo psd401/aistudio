@@ -21,6 +21,7 @@ ask about something that isn't here, say you don't know of a recent change to it
   build an interactive 3D or animated page that students can experiment with.
 - **One chat per schedule.** Each schedule now posts all its results in the same
   chat, so a daily briefing no longer starts a new one every day.
+- **`/cleanup`** lists your old chats with me and deletes the ones you pick.
 
 ## 2026-12-22
 

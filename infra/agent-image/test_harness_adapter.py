@@ -17,6 +17,8 @@ Instantiating OpenClawAdapter runs no subprocess/network — __init__ only sets
 plain attributes.
 """
 
+import tempfile
+import contextlib
 import json
 import os
 import pathlib
@@ -1549,6 +1551,35 @@ class TestUpstreamRetry(unittest.TestCase):
 
         self.assertEqual(len(calls), 1, "no budget left — must not retry")
         self.assertTrue(result.failed)
+
+
+class TestUpgradeStart(unittest.TestCase):
+    """The first start on a new release rewrites every saved message."""
+
+    def _timeout(self, version):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "agent.sqlite")
+            if version is not None:
+                with contextlib.closing(sqlite3.connect(path)) as database:
+                    database.execute(f"PRAGMA user_version = {version}")
+            adapter = OpenClawAdapter()
+            with mock.patch.object(harness_adapter, "AGENT_DATABASE", path), \
+                    mock.patch.object(harness_adapter.subprocess, "Popen"), \
+                    mock.patch.object(adapter, "_wait_for_ready") as wait:
+                adapter.configure({"gateway_port": 3100})
+            return wait.call_args.kwargs["timeout"]
+
+    def test_older_chats_get_longer(self):
+        self.assertEqual(
+            self._timeout(16), harness_adapter.UPGRADE_START_SECONDS
+        )
+
+    def test_everyone_else_gets_the_usual_wait(self):
+        for version in (None, 0, harness_adapter.AGENT_SCHEMA_VERSION):
+            with self.subTest(version=version):
+                self.assertEqual(
+                    self._timeout(version), harness_adapter.START_SECONDS
+                )
 
 
 class TestWaitForReady(unittest.TestCase):

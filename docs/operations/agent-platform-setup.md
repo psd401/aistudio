@@ -420,6 +420,15 @@ shell. `jq`, Bun, Docker, and authenticated AWS/CDK CLIs are required. Do not
 run the AgentCore deployment command printed by `build-and-push.sh` until
 step 5.
 
+`scripts/agent-workspace/agent-pause.sh pause dev <state-folder>` does steps 1
+and 2 up to the workspace audit, and `resume` does step 6. Both take `prod` too.
+The commands they run are below.
+
+For production, use `CUTOVER_ENV=prod`, the `-Prod` stack names,
+`psd-agent-prod`, `psd-agent-jobs-prod`, `psd-agent-base-prod`, `aistudio-prod`
+and `/aistudio/prod/`. Production's `BASE_DOMAIN` is the one in its usual deploy
+command, which also carries context values that must stay the same.
+
 ##### 1. Pause every persistent-workspace invocation source
 
 ```bash
@@ -1007,9 +1016,12 @@ OpenClaw 2026.7.2-beta.5 can't open an upgraded database. Two things follow:
   fail for any user whose workspace the new image has already saved. Use the
   paused cutover in "Dev workspace-generation cutover" above.
 - **Redeploying the old image is not a rollback.** Every workspace used since the
-  upgrade must also go back to its S3 object versions from before it, including
-  the checkpoint manifest. S3 keeps replaced versions for 30 days. There is no
-  script for this yet, so write and test one before upgrading prod.
+  upgrade must also go back to its checkpoint from before it. See "Rolling back
+  an OpenClaw upgrade" below.
+
+The upgrade rewrites every saved message in one transaction, at about 5 ms a
+message, and starts over if it is stopped. The adapter waits up to 10 minutes for
+that first start (`UPGRADE_START_SECONDS`) instead of the usual 2.
 
 The upgrade leaves a full copy of each database next to it
 (`*.sqlite.pre-startup-migration-*.bak` and
@@ -1028,6 +1040,30 @@ inode of `state/openclaw.sqlite`. If the old files come back with a restored
 database, the gateway exits with status 78 and the user sees "couldn't start its
 runtime". `workspace_sync.py` therefore stops restoring the two files once the
 workspace has a saved `client/credentials.sqlite`. The originals stay in S3.
+
+### Rolling back an OpenClaw upgrade
+
+`scripts/agent-workspace/roll-back-workspaces.ts` puts each workspace's
+checkpoint manifest back to its last version before a time you give. On the
+owner's next message, the storage broker sees that the files differ from the
+manifest and restores them from the versions it names. Every version stays in S3.
+It works for 30 days after the release.
+
+People lose the chats, memories and files their agent saved after that time.
+Files they sent in Chat stay, because checkpoints don't cover them.
+
+1. Before the release, once everything is paused, write down the time in UTC. A
+   time while people are working would split somebody's turn.
+2. To go back, pause again with `agent-pause.sh`, and remove the runtime (step 3
+   of the cutover above). A running container would save the new format again.
+3. Run the script with that time and without `--apply`. `blocked` and `failed`
+   must be 0. Each person listed under `problems` keeps a workspace that the
+   older image can't open.
+4. Run it again with `--apply`. The next run should report only `unchanged`.
+5. Deploy the agent platform stack from the commit that built the older image,
+   with that image's tag and digest. Its router must match: an older image can't
+   run chats side by side.
+6. Resume, and send one message.
 
 ### Direct-AWS skill credential boundary
 
@@ -1246,7 +1282,7 @@ reply. It uses `spaces.streamMessages` and lives in
 `infra/lambdas/agent-router/live-progress.ts`.
 
 **Where it is on.** `CHAT_LIVE_PROGRESS` on the router Lambda, set in
-`agent-platform-stack.ts`. Only `dev` has it. `/ask` turns and
+`agent-platform-stack.ts`. `/ask` turns and
 background jobs still post an ordinary message. To switch it off in a hurry, set
 the variable to `false` on the Lambda; no image or code change is needed.
 
@@ -1292,7 +1328,7 @@ then shows progress as a status line only, and Stop has no effect.
 
 ### Chats side by side
 
-With `CHATS_SIDE_BY_SIDE` on (dev only, set in `agent-platform-stack.ts`), up to
+With `CHATS_SIDE_BY_SIDE` on (set in `agent-platform-stack.ts`), up to
 three of a person's chats can run at once. Two messages in the same chat still
 run one after the other. `/ask`, scheduled runs and background jobs still have
 the workspace to themselves.
@@ -1350,8 +1386,8 @@ message. The router only asks when Chat's event says
 `space.sessionState: THREAD`, so nothing changes until the setting is on.
 
 **Scheduled posts** are titled with the schedule's name and the day, such as
-"Morning brief · Dec 22". `CHAT_SESSION_TITLES` on the cron Lambda turns this on
-and is set for `dev` only. A post delivered through the retry queue keeps Chat's
+"Morning brief · Dec 22". `CHAT_SESSION_TITLES` on the cron Lambda turns this on.
+The Chat app needs Agentic features on first. A post delivered through the retry queue keeps Chat's
 default title.
 
 **Starter prompts** exist only in the same console page (Starter prompts, Add
@@ -1424,8 +1460,7 @@ change `WHATS_NEW_VERSION` and the note in `whats-new.ts`. A test keeps the two
 dates the same. Leave out small fixes: every new version shows a note to
 everyone. Deploy the image and the router together.
 
-`WHATS_NEW_NOTE` on the router turns the note on. It is set for dev only, because
-the note names features that are dev only.
+`WHATS_NEW_NOTE` on the router turns the note on.
 
 The skill has no such switch: it is part of the image. Before an image with it
 goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
@@ -1485,7 +1520,7 @@ message sets `markupSyntax: MARKUP_SYNTAX_MARKDOWN`. Without it, a reply uses
 Chat's older syntax, where a table becomes flat text with `|` between cells.
 
 **Where it is on.** `CHAT_NATIVE_MARKDOWN` on the router Lambda, set in
-`agent-platform-stack.ts`. Only `dev` has it, and only for an owner's own turns.
+`agent-platform-stack.ts`, and only for an owner's own turns.
 `/ask` turns, scheduled posts and background jobs still use the older syntax. To
 switch it off, set the variable to `false` on the Lambda.
 

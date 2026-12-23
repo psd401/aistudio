@@ -674,6 +674,29 @@ async def _relay_turn_events(
         next_event.cancel()
 
 
+async def _start_gateway() -> None:
+    """Start OpenClaw for a turn, or use the one already started for it."""
+    loop = asyncio.get_running_loop()
+    async with _gateway_start_lock:
+        await loop.run_in_executor(None, _standby.wait)
+        await loop.run_in_executor(
+            None, adapter.configure, {"gateway_port": 3100}
+        )
+
+
+async def _start_gateway_events(quiet_seconds: float = 30):
+    """Start OpenClaw, yielding heartbeats until it is ready.
+
+    The first start after an OpenClaw upgrade can take minutes, and the caller's
+    connection closes if nothing is sent for that long. Raises if it can't start.
+    """
+    began = time.time()
+    start = asyncio.ensure_future(_start_gateway())
+    while not (await asyncio.wait({start}, timeout=quiet_seconds))[0]:
+        yield {"type": "heartbeat", "elapsed_s": int(time.time() - began)}
+    start.result()
+
+
 ABANDONED_TURN_STOP_SECONDS = 30
 
 
@@ -2070,15 +2093,8 @@ def main():
             if workspace_prefix:
                 _workspace_local_clean = False
                 _workspace_turn_writable = True
-            async with _gateway_start_lock:
-                await asyncio.get_running_loop().run_in_executor(
-                    None, _standby.wait
-                )
-                await asyncio.get_running_loop().run_in_executor(
-                    None,
-                    adapter.configure,
-                    {"gateway_port": 3100},
-                )
+            async for event in _start_gateway_events():
+                yield event
             if workspace_prefix:
                 _workspace_prefix_hydrated = True
             if seat.leads:

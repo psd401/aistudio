@@ -1542,7 +1542,7 @@ function checkpointNamespace(signedWorkspacePrefix: string): string {
   )
 }
 
-function checkpointManifestKey(signedWorkspacePrefix: string): string {
+export function checkpointManifestKey(signedWorkspacePrefix: string): string {
   return `${checkpointNamespace(signedWorkspacePrefix)}/manifest.json`
 }
 
@@ -1555,7 +1555,7 @@ function legacyCheckpointManifestKey(
   )}/manifest.json`
 }
 
-function checkpointAnchorKey(
+export function checkpointAnchorKey(
   signedWorkspacePrefix: string,
   relativePath: string,
 ): string {
@@ -1902,7 +1902,7 @@ async function writeWorkspaceCheckpointManifest(
   }
 }
 
-function versionedCopySource(
+export function versionedCopySource(
   bucket: string,
   key: string,
   versionId: string,
@@ -4114,7 +4114,7 @@ type WorkspaceFinalizationJournal =
   | PendingWorkspaceFinalizationJournal
   | PreparedWorkspaceFinalizationJournal
 
-function workspaceFinalizationJournalKey(
+export function workspaceFinalizationJournalKey(
   signedWorkspacePrefix: string,
 ): string {
   return `${checkpointNamespace(signedWorkspacePrefix)}/last-finalization.json`

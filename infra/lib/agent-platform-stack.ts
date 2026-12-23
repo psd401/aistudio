@@ -2163,7 +2163,7 @@ export class AgentPlatformStack extends cdk.Stack {
       APP_BASE_URL: props.appBaseUrl ?? '',
       // Start OpenClaw for the next turn as soon as one is saved, instead of
       // when the next message arrives.
-      START_GATEWAY_AHEAD: String(environment === 'dev'),
+      START_GATEWAY_AHEAD: 'true',
       // Service credentials and their endpoint selectors intentionally stay out
       // of the model-facing runtime environment. Skills reach the fixed,
       // allowlisted web-tier brokers via APP_BASE_URL.
@@ -2526,12 +2526,12 @@ export class AgentPlatformStack extends cdk.Stack {
         // reaches this run's conversation (#1891), and one per schedule naming
         // the Chat session its runs share.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,
-        // Gives each scheduled post's Chat session a title. Only where the Chat
-        // app has Agentic features on; elsewhere Google refuses the update.
-        CHAT_SESSION_TITLES: String(environment === 'dev'),
+        // Gives each scheduled post's Chat session a title. The Chat app needs
+        // Agentic features on; without it Google refuses the update.
+        CHAT_SESSION_TITLES: 'true',
         // Every run of a schedule posts into one Chat session instead of
         // opening a new one each time.
-        SCHEDULES_SHARE_SESSION: String(environment === 'dev'),
+        SCHEDULES_SHARE_SESSION: 'true',
         // Used for exactly one call: minting the owner's re-authorization
         // link for a schedule that failed on a revoked Google grant (#1890).
         // Empty → the owner still gets the failure DM, worded without a link.
@@ -3491,18 +3491,15 @@ export class AgentPlatformStack extends cdk.Stack {
         MESSAGE_DEDUP_TABLE: resources.messageDedupTable.tableName,
         ROUTER_QUEUE_URL: resources.routerQueue.queueUrl,
         SESSION_LOCKS_TABLE: resources.sessionLocksTable.tableName,
-        // Live message with a Stop button while a turn runs. Dev only until it
-        // has been used there; add an environment here to turn it on.
-        CHAT_LIVE_PROGRESS: String(environment === 'dev'),
-        // Replies Chat renders as Markdown itself, tables included. Dev only,
-        // for the same reason.
-        CHAT_NATIVE_MARKDOWN: String(environment === 'dev'),
-        // Up to three of a person's chats at once. Dev only, for the same
-        // reason. The agent image must support it (turn_group.py).
-        CHATS_SIDE_BY_SIDE: String(environment === 'dev'),
-        // The one-time "New:" note (whats-new.ts). Dev only, because it names
-        // features that are dev only.
-        WHATS_NEW_NOTE: String(environment === 'dev'),
+        // Live message with a Stop button while a turn runs.
+        CHAT_LIVE_PROGRESS: 'true',
+        // Replies Chat renders as Markdown itself, tables included.
+        CHAT_NATIVE_MARKDOWN: 'true',
+        // Up to three of a person's chats at once. The agent image must support
+        // it (turn_group.py), so an older image needs this turned off.
+        CHATS_SIDE_BY_SIDE: 'true',
+        // The one-time "New:" note (whats-new.ts).
+        WHATS_NEW_NOTE: 'true',
         // Read-only here: the router resolves a reply in a scheduled post's
         // thread to that run's conversation (#1891). Cron owns the writes.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,
