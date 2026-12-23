@@ -10,8 +10,8 @@ allowed-tools: Bash(/opt/agentcore-venv/bin/python3:*)
 Research **what people actually said about a topic in the last ~30 days** across
 free, keyless social and community sources, then hand you a grounded, cited brief
 to synthesize from. This is a lean PSD port of the open-source
-[last30days](https://github.com/mvanhorn/last30days-skill) skill (MIT), fitted to
-the AgentCore runtime.
+[last30days](https://github.com/mvanhorn/last30days-skill) skill (MIT, see
+`LICENSE-last30days`), fitted to the AgentCore runtime.
 
 The engine fans out, filters to the window, ranks each source by its native
 engagement signal (or recency), de-duplicates, and returns the ranked findings.
@@ -23,13 +23,17 @@ the engine does the grounding, you do the sense-making.
 | Source | Signal | Notes |
 |--------|--------|-------|
 | **Hacker News** | points, comments | Algolia search, window-filtered |
-| **Reddit** | recency | Public search RSS; may be rate-limited (429) from cloud IPs — degrades gracefully |
+| **Reddit** | upvotes, comments | Threads from our web search and Reddit's public feed; scores and top comments from the Arctic Shift archive |
 | **arXiv** | recency | Research pre-prints, newest first |
 | **GitHub** | stars | Repos pushed within the window; borrows your `gh auth token` for a higher rate limit if you have one, otherwise keyless |
-| **Web (Google News)** | recency | Recent press/editorial coverage |
+| **Web** | none | Our web search (Amazon) and Google News |
 
 Paid sources (X/xAI, TikTok/Instagram via ScrapeCreators, Perplexity, Brave) are
 **out of scope** until a district key is provisioned via `psd-credentials`.
+
+**The topic goes to these outside sites.** Never put a student's, parent's or
+staff member's name, or anything private, in `--topic`. Ask the user for a
+general topic instead.
 
 ## Identity
 
@@ -132,21 +136,23 @@ them and degrades to the Markdown brief plus a warning (see **Errors**).
 
 - **Graceful degradation.** A source that errors or is rate-limited contributes
   nothing and is listed under `warnings` — the brief is still built from the
-  sources that answered. Expect Reddit to 429 intermittently from cloud IPs.
-- **Engagement vs recency.** Only Hacker News (points/comments) and GitHub
-  (stars) carry a keyless engagement signal; Reddit, arXiv, and Web are ranked by
-  recency. Don't over-read the ordering of the recency-ranked sources.
-- **Reddit relevance is loose.** Keyless Reddit search returns recent posts that
-  loosely match; treat low-signal Reddit hits with skepticism when you synthesize.
+  sources that answered.
+- **Engagement.** Hacker News, GitHub and Reddit show how much attention an item
+  got. arXiv and Web don't, so don't read their order as importance. A Reddit
+  thread with no upvote count means the archive didn't have it, not that nobody
+  voted.
+- **Reddit comments are individual opinions.** Say "one commenter" or "several
+  commenters", never "people think", unless many of them agree.
+- **Same story in several places** lists stories that more than one source
+  covered. Lead your synthesis with these. The match compares titles, so check
+  that the items really are one story.
 - **No dedicated secrets.** The engine needs no API key and uploads nothing.
   GitHub access uses the allowlisted GitHub broker; no credentials enter the
   model process.
-- **De-duplication is mechanical.** Items with the same normalized title or URL
-  are folded to their first occurrence; the same story *retitled* by two outlets
-  can still appear twice — fold those in your synthesis.
-- **Web citations are Google News redirect links** (`news.google.com/rss/...`),
-  not the publisher's URL — they open the article, but don't cite them as the
-  publisher's own domain.
+- **De-duplication is mechanical.** Items with the same title or URL are folded
+  to their first occurrence.
+- **Some web links are Google News redirects** (`news.google.com/rss/...`). They
+  open the article, but don't cite them as the publisher's own address.
 - **Window & size caps.** `--days` ≤ 90, `--limit` ≤ 25 per source, topic ≤ 300
   chars, and all sources share a combined 60s fetch budget (a source that blows
   it is reported under `warnings`).

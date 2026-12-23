@@ -11,7 +11,12 @@ Design (why this differs from upstream):
 - Upstream assumes a developer laptop: a first-run wizard, ~/.config credential
   store, paid API keys, and a host WebSearch tool. This runtime has none of
   those, so the engine fetches its OWN sources over stdlib urllib and scopes v1
-  to KEYLESS sources only: Hacker News, Reddit, arXiv, GitHub, and Google News.
+  to KEYLESS sources only: Hacker News, Reddit, arXiv, GitHub, and the web
+  (Google News plus the district's own Amazon web search, through the root
+  relay). Reddit thread scores and comments come from the public Arctic Shift
+  archive, which only ever receives thread ids, never the topic. Upstream also
+  reads Reddit's internal page fragments while posing as a browser; this port
+  doesn't.
 - Pure Python stdlib (urllib + xml.etree + json) — NO new pip dependency, so the
   image footprint stays lean and the AgentCore Firecracker microVM boot is not
   put at risk (the matplotlib/pymupdf1.x precedent). Optional HTML artifacts
@@ -45,6 +50,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import math
 import os
 import re
 import shlex
@@ -69,6 +75,7 @@ ALLOWED_HOSTS = frozenset({
     "export.arxiv.org",
     "api.github.com",
     "news.google.com",
+    "arctic-shift.photon-reddit.com",
 })
 
 ALL_SOURCES = ("hackernews", "reddit", "arxiv", "github", "web")
@@ -85,6 +92,22 @@ GATHER_DEADLINE = 60  # seconds
 # The feeds we fetch are JSON/XML in the tens-to-hundreds of KB; 8 MB is generous.
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 MAX_TOPIC_CHARS = 300
+
+# The root-owned loopback relay (mantle_proxy.py). It makes the one Amazon web
+# search call the agent may ask for; this process never holds an AWS credential.
+WEB_SEARCH_RELAY_URL = "http://127.0.0.1:18791/aws-skill/web-search"
+WEB_SEARCH_MAX_CHARS = 200
+WEB_SEARCH_MAX_RESULTS = 10
+
+ARCTIC_API = "https://arctic-shift.photon-reddit.com/api"
+# Reddit makes several requests in a row, so it stops adding detail well before
+# GATHER_DEADLINE and returns what it has.
+REDDIT_DETAIL_BUDGET = 35  # seconds
+REDDIT_COMMENT_THREADS = 5
+REDDIT_COMMENTS_SHOWN = 2
+QUOTE_CHARS = 240
+# How much of the topic a loosely matched result must mention to be kept.
+MIN_RELEVANCE = 0.5
 
 _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
@@ -311,17 +334,84 @@ def source_hackernews(query, cutoff, limit):
     return items[:limit]
 
 
-def source_reddit(query, cutoff, limit, days):
+def _amazon_search(query, cutoff, limit, domains=None):
+    """Search the web through the root relay. Returns the relay's result list."""
+    payload = {
+        "query": query[:WEB_SEARCH_MAX_CHARS].strip(),
+        "maxResults": min(limit, WEB_SEARCH_MAX_RESULTS),
+        "publishedAfter": cutoff.strftime("%Y-%m-%d"),
+    }
+    if domains:
+        payload["domains"] = domains
+    req = urllib.request.Request(
+        WEB_SEARCH_RELAY_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    # Loopback only: never through a proxy.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=FETCH_TIMEOUT + 10) as resp:  # noqa: S310 (fixed loopback url)
+        body = resp.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ValueError(f"response body exceeds {MAX_RESPONSE_BYTES} bytes")
+    results = json.loads(body).get("results")
+    return [r for r in results if isinstance(r, dict)] if isinstance(results, list) else []
+
+
+def _quote(text, size=QUOTE_CHARS):
+    """Shorten to `size` characters at a word boundary."""
+    text = _clean(text)
+    if len(text) <= size:
+        return text
+    return text[:size].rsplit(" ", 1)[0] + "…"
+
+
+def _words(text):
+    """Meaningful words of a text, with a plural 's' removed."""
+    words = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {
+        word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+        for word in words
+        if len(word) > 1 and word not in _STOPWORDS
+    }
+
+
+def relevance(query, text):
+    """Share of the topic's meaningful words that the text mentions, 0 to 1."""
+    topic = _words(query)
+    return len(topic & _words(text)) / len(topic) if topic else 1.0
+
+
+def _reddit_thread_id(url):
+    match = re.search(r"reddit\.com/r/[^/]+/comments/([a-z0-9]+)", url or "", re.IGNORECASE)
+    return match.group(1).lower() if match else ""
+
+
+def _reddit_item(title, url, published, community, text=""):
+    return {
+        "source": "reddit",
+        "title": title,
+        "url": url,
+        "published": published,
+        "score": None,
+        "score_label": community or "reddit",
+        "snippet": _quote(text),
+        "match_text": f"{title} {text}",
+    }
+
+
+def _reddit_from_feed(query, cutoff, limit, days):
+    """Reddit's public search feed. Often rate-limited from cloud addresses."""
     q = urllib.parse.quote(query)
     # Reddit's server-side window is coarse (t=week/month/year): pick the
     # smallest one covering --days; the exact cutoff filter below trims the rest.
     window = "week" if days <= 7 else "month" if days <= 31 else "year"
-    url = f"https://www.reddit.com/search.rss?q={q}&sort=new&t={window}&limit={min(limit * 2, 50)}"
+    url = f"https://www.reddit.com/search.rss?q={q}&sort=relevance&t={window}&limit={min(limit * 2, 50)}"
     root = ET.fromstring(_fetch(url))
-    # Reddit search feeds are Atom (<feed><entry>).
-    entries = _find_all(root, "entry")
     items = []
-    for entry in entries:
+    # Reddit search feeds are Atom (<feed><entry>).
+    for entry in _find_all(root, "entry"):
         title = _clean(_text(entry, "title"))
         if not title:
             continue
@@ -332,25 +422,142 @@ def source_reddit(query, cutoff, limit, days):
             if link_el.get("rel") in (None, "alternate"):
                 link = link_el.get("href") or ""
                 break
-        published = parse_iso(_text(entry, "updated") or _text(entry, "published"))
-        if _too_old(published, cutoff):
-            continue
-        subreddit = ""
+        community = ""
         for cat in _find_all(entry, "category"):
-            subreddit = cat.get("label") or cat.get("term") or ""
-            if subreddit:
+            community = cat.get("label") or cat.get("term") or ""
+            if community:
                 break
-        items.append({
-            "source": "reddit",
-            "title": title,
-            "url": link,
-            "published": published,
-            "score": None,
-            "score_label": subreddit or "reddit",
-            "snippet": "",
-        })
-    items.sort(key=lambda i: i["published"] or cutoff, reverse=True)
-    return items[:limit]
+        published = parse_iso(_text(entry, "published") or _text(entry, "updated"))
+        items.append(_reddit_item(title, link, published, community))
+    return items
+
+
+def _reddit_from_search(query, cutoff, limit):
+    """Reddit threads found by the district's Amazon web search."""
+    items = []
+    for result in _amazon_search(query, cutoff, WEB_SEARCH_MAX_RESULTS, ["www.reddit.com"]):
+        url = result.get("url") or ""
+        title = _clean(result.get("title") or "")
+        if not title or not _reddit_thread_id(url):
+            continue
+        community = re.search(r"/(r/[^/]+)/", url).group(1)
+        title = re.sub(r"\s*[:|-]\s*(?:r/\w+|Reddit)\s*$", "", title)
+        items.append(_reddit_item(
+            title, url, parse_iso(result.get("publishedAt")), community,
+            result.get("text") or ""))
+    return items
+
+
+def _add_reddit_scores(threads):
+    """Fill in scores, comment counts and exact dates from the archive."""
+    ids = ",".join(threads)
+    rows = json.loads(_fetch(f"{ARCTIC_API}/posts/ids?ids={ids}")).get("data") or []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        item = threads.get(str(row.get("id") or "").lower())
+        if item is None:
+            continue
+        score, comments = _int(row.get("score")), _int(row.get("num_comments"))
+        community = _clean(row.get("subreddit") or "")
+        item["score"] = score
+        item["engagement"] = score + comments
+        item["score_label"] = (
+            f"{'r/' + community if community else item['score_label']}, "
+            f"{score} upvotes, {comments} comments"
+        )
+        created = _int(row.get("created_utc"))
+        if created:
+            item["published"] = dt.datetime.fromtimestamp(created, dt.timezone.utc)
+        body = _clean(row.get("selftext") or "")
+        if body and body not in ("[deleted]", "[removed]"):
+            item["match_text"] += f" {body}"
+            item["snippet"] = item["snippet"] or _quote(body)
+
+
+def _comment_rows(nodes):
+    """Every comment in an archive comment tree."""
+    rows, stack = [], list(nodes) if isinstance(nodes, list) else []
+    while stack:
+        node = stack.pop()
+        data = node.get("data") if isinstance(node, dict) and node.get("kind") == "t1" else None
+        if not isinstance(data, dict):
+            continue
+        rows.append(data)
+        replies = data.get("replies")
+        listing = replies.get("data") if isinstance(replies, dict) else None
+        children = listing.get("children") if isinstance(listing, dict) else None
+        stack.extend(children if isinstance(children, list) else [])
+    return rows
+
+
+def _top_comments(thread_id):
+    """The highest-voted comments of a thread, without usernames."""
+    data = json.loads(_fetch(f"{ARCTIC_API}/comments/tree?link_id=t3_{thread_id}&limit=300"))
+    comments = []
+    for row in _comment_rows(data.get("data")):
+        author = str(row.get("author") or "").lower()
+        body = _clean(row.get("body") or "")
+        if not body or body in ("[deleted]", "[removed]") or author.endswith("bot") or author == "automoderator":
+            continue
+        comments.append((_int(row.get("score")), body))
+    comments.sort(key=lambda comment: comment[0], reverse=True)
+    return comments[:REDDIT_COMMENTS_SHOWN]
+
+
+def source_reddit(query, cutoff, limit, days):
+    stop_at = time.monotonic() + REDDIT_DETAIL_BUDGET
+    found, errors = [], []
+    for route in (
+        lambda: _reddit_from_search(query, cutoff, limit),
+        lambda: _reddit_from_feed(query, cutoff, limit, days),
+    ):
+        try:
+            found.extend(route())
+        except Exception as exc:  # noqa: BLE001 — the other route may still answer
+            errors.append(exc)
+    if len(errors) == 2:
+        raise errors[-1]
+
+    threads = {}
+    for item in found:
+        threads.setdefault(_reddit_thread_id(item["url"]) or item["url"], item)
+    with_ids = {key: item for key, item in threads.items() if re.fullmatch(r"[a-z0-9]+", key)}
+    if with_ids:
+        try:
+            _add_reddit_scores(with_ids)
+        except Exception:  # noqa: BLE001 — a thread without its score is still worth citing
+            pass
+
+    items = [
+        item for item in threads.values()
+        if not _too_old(item["published"], cutoff)
+        and relevance(query, item["match_text"]) >= MIN_RELEVANCE
+    ]
+
+    # Relevance leads, so a popular thread that barely mentions the topic can't
+    # push out one that is about it.
+    items.sort(
+        key=lambda i: (
+            relevance(query, i["match_text"]) * (1 + math.log10(1 + max(0, i.get("engagement", 0)))),
+            i["published"] or cutoff,
+        ),
+        reverse=True,
+    )
+    items = items[:limit]
+
+    for item in items[:REDDIT_COMMENT_THREADS]:
+        thread_id = _reddit_thread_id(item["url"])
+        if not thread_id or not item.get("engagement") or time.monotonic() > stop_at:
+            continue
+        try:
+            comments = _top_comments(thread_id)
+        except Exception:  # noqa: BLE001 — comments are extra detail
+            continue
+        if comments:
+            item["snippet"] = "Top comments: " + " / ".join(
+                f"“{_quote(body)}” ({score} upvotes)" for score, body in comments)
+    return items
 
 
 def source_arxiv(query, cutoff, limit):
@@ -441,7 +648,7 @@ def source_github(query, cutoff, limit):
     return items[:limit]
 
 
-def source_web(query, cutoff, limit, days):
+def _web_from_google_news(query, cutoff, days):
     q = urllib.parse.quote(f"{query} when:{days}d")
     url = f"https://news.google.com/rss/search?q={q}&hl=en-US&gl=US&ceid=US:en"
     root = ET.fromstring(_fetch(url))
@@ -459,7 +666,7 @@ def source_web(query, cutoff, limit, days):
         source_name = _clean(_text(item, "source")) or "news"
         items.append({
             "source": "web",
-            "title": title,
+            "title": title.removesuffix(f" - {source_name}"),
             "url": _text(item, "link"),
             "published": published,
             "score": None,
@@ -467,7 +674,47 @@ def source_web(query, cutoff, limit, days):
             "snippet": "",
         })
     items.sort(key=lambda i: i["published"] or cutoff, reverse=True)
-    return items[:limit]
+    return items
+
+
+def _web_from_search(query, cutoff):
+    """Pages found by the district's Amazon web search, with the site's own link."""
+    items = []
+    for result in _amazon_search(query, cutoff, WEB_SEARCH_MAX_RESULTS):
+        url = _safe_url(result.get("url") or "")
+        title = _clean(result.get("title") or "")
+        published = parse_iso(result.get("publishedAt"))
+        # Reddit has its own section, with scores and comments.
+        if not title or not url or _reddit_thread_id(url) or _too_old(published, cutoff):
+            continue
+        items.append({
+            "source": "web",
+            "title": title,
+            "url": url,
+            "published": published,
+            "score": None,
+            "score_label": (urllib.parse.urlparse(url).hostname or "web").removeprefix("www."),
+            "snippet": _quote(result.get("text") or ""),
+        })
+    return items
+
+
+def source_web(query, cutoff, limit, days):
+    lists, errors = [], []
+    for route in (
+        lambda: _web_from_search(query, cutoff),
+        lambda: _web_from_google_news(query, cutoff, days),
+    ):
+        try:
+            lists.append(route())
+        except Exception as exc:  # noqa: BLE001 — the other route may still answer
+            errors.append(exc)
+    if not lists:
+        raise errors[-1]
+    # Alternate, so neither route takes every place under the limit.
+    longest = max(len(items) for items in lists)
+    merged = [items[n] for n in range(longest) for items in lists if n < len(items)]
+    return dedupe({"web": merged}, ["web"])["web"][:limit]
 
 
 _ADAPTERS = {
@@ -483,7 +730,7 @@ _SOURCE_LABELS = {
     "reddit": "Reddit",
     "arxiv": "arXiv",
     "github": "GitHub",
-    "web": "Web (Google News)",
+    "web": "Web",
 }
 
 
@@ -577,6 +824,37 @@ def recurring_terms(results, query, top=6):
     return [(w, n) for w, n in ranked[:top] if n >= 2]
 
 
+def group_stories(results, query, sources):
+    """Group items that are about the same story.
+
+    Two items match when most of the shorter title's meaningful words are also
+    in the other title, and at least two of those aren't the topic itself. Only
+    groups from at least two places are returned, the widest first."""
+    topic = _words(query)
+    groups = []
+    for name in sources:
+        for item in results.get(name) or []:
+            words = _words(item["title"])
+            place = (name, item["score_label"].split(",")[0])
+            for group in groups:
+                shared = words & group["words"]
+                # Compared with the first item only: comparing with every item
+                # would chain unrelated stories together.
+                if (
+                    len(shared) >= 3
+                    and len(shared - topic) >= 2
+                    and len(shared) >= 0.6 * min(len(words), len(group["words"]))
+                ):
+                    group["items"].append(item)
+                    group["places"].add(place)
+                    break
+            else:
+                groups.append({"words": words, "items": [item], "places": {place}})
+    wide = [group for group in groups if len(group["places"]) > 1]
+    wide.sort(key=lambda group: (len({p[0] for p in group["places"]}), len(group["places"])), reverse=True)
+    return [group["items"] for group in wide]
+
+
 def top_signals(results, per_source=1):
     """One cross-source snapshot: the top item from each non-empty source (by
     that source's native ranking, which the adapters already applied)."""
@@ -647,6 +925,18 @@ def render_markdown(query, days, since, generated, results, warnings, sources):
     else:
         lines.append("- No items surfaced from the queried sources in this window.")
 
+    stories = group_stories(results, query, sources)
+    if stories:
+        lines.append("")
+        lines.append("## Same story in several places")
+        for items in stories:
+            lines.append(f"- **{items[0]['title']}**")
+            for item in items:
+                url = _safe_url(item["url"])
+                lines.append(
+                    f"  - {_SOURCE_LABELS[item['source']]}: {item['score_label']}"
+                    + (f" — {url}" if url else ""))
+
     terms = recurring_terms(results, query)
     if terms:
         lines.append("")
@@ -664,8 +954,8 @@ def render_markdown(query, days, since, generated, results, warnings, sources):
     lines.append("")
     lines.append("## Notes")
     lines.append(
-        "- Engagement signals: Hacker News = points/comments, GitHub = stars. "
-        "Reddit, arXiv, and Web are ranked by recency (no keyless engagement metric)."
+        "- Engagement signals: Hacker News = points/comments, GitHub = stars, "
+        "Reddit = upvotes/comments when the archive has them. arXiv and Web have none."
     )
     empty = _empty_sources(results, warnings, sources)
     if empty:
@@ -741,6 +1031,17 @@ def render_html(query, days, since, generated, results, warnings, sources):
     else:
         parts.append("<p>No items surfaced from the queried sources in this window.</p>")
 
+    stories = group_stories(results, query, sources)
+    if stories:
+        parts.append("<h2>Same story in several places</h2><ul>")
+        for items in stories:
+            places = "".join(
+                f"<li>{e(_SOURCE_LABELS[item['source']])}: {link(item)}"
+                f' <span class="label">— {e(item["score_label"])}</span></li>'
+                for item in items)
+            parts.append(f"<li><strong>{e(items[0]['title'])}</strong><ul>{places}</ul></li>")
+        parts.append("</ul>")
+
     terms = recurring_terms(results, query)
     if terms:
         parts.append("<p><strong>Recurring terms:</strong> "
@@ -760,8 +1061,8 @@ def render_html(query, days, since, generated, results, warnings, sources):
         parts.append("</ol>")
 
     note_lines = [
-        "Engagement signals: Hacker News = points/comments, GitHub = stars. "
-        "Reddit, arXiv, and Web are ranked by recency.",
+        "Engagement signals: Hacker News = points/comments, GitHub = stars, "
+        "Reddit = upvotes/comments when the archive has them. arXiv and Web have none.",
     ]
     empty = _empty_sources(results, warnings, sources)
     if empty:

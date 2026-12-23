@@ -21,6 +21,7 @@ import sys
 import time
 import types
 import unittest
+import urllib.error
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -425,15 +426,45 @@ _REDDIT_ATOM = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def _tree(*comments):
+    return {"data": [
+        {"kind": "t1", "data": {"author": author, "body": body, "score": score, "replies": ""}}
+        for author, body, score in comments
+    ]}
+
+
 class RedditAdapterTests(unittest.TestCase):
     def setUp(self):
         self.cutoff = dt.datetime(2026, 6, 15, tzinfo=dt.timezone.utc)
+        self.fetched = []
+
+    def _run(self, *, feed=_REDDIT_ATOM, search=(), scores=None, tree=None, query="thing", days=30):
+        """source_reddit with each outside service answering, or failing when
+        its answer is an exception."""
+        def answer(value):
+            if isinstance(value, Exception):
+                raise value
+            return value if isinstance(value, bytes) else json.dumps(value).encode()
+
+        def fetch(url, headers=None):
+            self.fetched.append(url)
+            if "search.rss" in url:
+                return answer(feed)
+            if "/posts/ids" in url:
+                return answer(scores or {"data": []})
+            return answer(tree or {"data": []})
+
+        def relay(*_args):
+            if isinstance(search, Exception):
+                raise search
+            return list(search)
+
+        with mock.patch.object(last30days, "_fetch", side_effect=fetch), \
+                mock.patch.object(last30days, "_amazon_search", side_effect=relay):
+            return last30days.source_reddit(query, self.cutoff, limit=10, days=days)
 
     def test_picks_alternate_link_and_filters_old_entries(self):
-        with mock.patch.object(last30days, "_fetch", return_value=_REDDIT_ATOM) as fetched:
-            items = last30days.source_reddit("thing", self.cutoff, limit=10, days=90)
-        # 90 days needs the year window (Reddit's t= steps are week/month/year).
-        self.assertIn("t=year", fetched.call_args[0][0])
+        items = self._run()
         # Ancient entry dropped by the cutoff filter; rel="self" link skipped.
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["url"], "https://www.reddit.com/r/foo/comments/1/cool_post/")
@@ -441,9 +472,98 @@ class RedditAdapterTests(unittest.TestCase):
 
     def test_window_param_tracks_days(self):
         for days, expected in ((7, "t=week"), (30, "t=month"), (60, "t=year")):
-            with mock.patch.object(last30days, "_fetch", return_value=_REDDIT_ATOM) as fetched:
-                last30days.source_reddit("x", self.cutoff, limit=5, days=days)
-            self.assertIn(expected, fetched.call_args[0][0])
+            self.fetched.clear()
+            self._run(days=days)
+            self.assertIn(expected, self.fetched[0])
+
+    def test_search_results_get_scores_and_top_comments(self):
+        items = self._run(
+            feed=urllib.error.URLError("429"),
+            search=[
+                {"title": "Chromebook repair costs : r/k12sysadmin", "text": "Screens",
+                 "url": "https://www.reddit.com/r/k12sysadmin/comments/abc/chromebook/"},
+                {"title": "r/k12sysadmin", "url": "https://www.reddit.com/r/k12sysadmin/"},
+            ],
+            scores={"data": [{"id": "abc", "score": 40, "num_comments": 12,
+                              "subreddit": "k12sysadmin", "created_utc": 1782000000}]},
+            tree=_tree(("AutoModerator", "Read the rules", 900), ("someone", "Buy spares", 31),
+                       ("[deleted]", "[deleted]", 50), ("other", "Charge a fee", 5)),
+            query="chromebook repair",
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["title"], "Chromebook repair costs")
+        self.assertEqual(items[0]["score_label"], "r/k12sysadmin, 40 upvotes, 12 comments")
+        self.assertEqual(
+            items[0]["snippet"],
+            "Top comments: “Buy spares” (31 upvotes) / “Charge a fee” (5 upvotes)")
+        self.assertNotIn("someone", json.dumps(items, default=str))
+
+    def test_the_archive_never_receives_the_topic(self):
+        self._run(scores={"data": [{"id": "1", "score": 5, "num_comments": 2}]})
+        archive = [url for url in self.fetched if "arctic-shift" in url]
+        self.assertEqual(len(archive), 2)
+        self.assertFalse([url for url in archive if "thing" in url])
+
+    def test_unrelated_threads_are_dropped(self):
+        self.assertEqual(self._run(query="bus driver shortage"), [])
+
+    def test_archive_outage_keeps_the_thread(self):
+        items = self._run(scores=urllib.error.URLError("down"))
+        self.assertEqual(len(items), 1)
+        self.assertIsNone(items[0]["score"])
+
+    def test_both_routes_failing_is_an_outage(self):
+        with self.assertRaises(urllib.error.URLError):
+            self._run(feed=urllib.error.URLError("429"), search=urllib.error.URLError("refused"))
+
+
+class WebAdapterTests(unittest.TestCase):
+    CUTOFF = dt.datetime(2026, 6, 15, tzinfo=dt.timezone.utc)
+    NEWS = b"""<rss><channel><item><title>Levy passes - The News</title>
+      <link>https://news.google.com/rss/articles/1</link><source>The News</source>
+      <pubDate>Thu, 09 Jul 2026 10:00:00 GMT</pubDate></item></channel></rss>"""
+
+    def test_merges_both_searches_and_folds_the_same_headline(self):
+        found = [
+            {"title": "Levy passes", "url": "https://www.news.example/levy", "text": "It passed."},
+            {"title": "Levy thread", "url": "https://www.reddit.com/r/a/comments/9/levy/"},
+            {"title": "Bad link", "url": "javascript:alert(1)"},
+        ]
+        with mock.patch.object(last30days, "_fetch", return_value=self.NEWS), \
+                mock.patch.object(last30days, "_amazon_search", return_value=found):
+            items = last30days.source_web("levy", self.CUTOFF, 10, 30)
+        self.assertEqual([item["url"] for item in items], ["https://www.news.example/levy"])
+        self.assertEqual(items[0]["score_label"], "news.example")
+
+    def test_google_news_alone_still_answers(self):
+        with mock.patch.object(last30days, "_fetch", return_value=self.NEWS), \
+                mock.patch.object(last30days, "_amazon_search", side_effect=OSError("refused")):
+            items = last30days.source_web("levy", self.CUTOFF, 10, 30)
+        self.assertEqual(items[0]["title"], "Levy passes")
+
+
+class StoryGroupTests(unittest.TestCase):
+    def test_groups_one_story_across_places(self):
+        results = {
+            "reddit": [_item("reddit", "District drops student phone ban after protest", label="r/teachers, 5 upvotes")],
+            "web": [
+                _item("web", "Protest leads district to drop phone ban", label="The News"),
+                _item("web", "New phone cases for summer", label="Shop"),
+            ],
+        }
+        stories = last30days.group_stories(results, "phone ban", ["reddit", "web"])
+        self.assertEqual(len(stories), 1)
+        self.assertEqual(len(stories[0]), 2)
+        for render in (last30days.render_markdown, last30days.render_html):
+            page = render("phone ban", 30, "2026-06-15", "now", results, [], ["reddit", "web"])
+            self.assertIn("Same story in several places", page)
+
+    def test_sharing_only_the_topic_is_not_one_story(self):
+        results = {"web": [
+            _item("web", "Student phone ban begins", label="A"),
+            _item("web", "Student phone ban survey", label="B"),
+        ]}
+        self.assertEqual(last30days.group_stories(results, "student phone ban", ["web"]), [])
 
 
 class CleanTests(unittest.TestCase):
