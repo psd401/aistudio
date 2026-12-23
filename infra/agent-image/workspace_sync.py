@@ -51,7 +51,7 @@ import uuid
 from contextlib import closing
 from dataclasses import dataclass, field, replace as dataclass_replace
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 logger = logging.getLogger("workspace_sync")
 
@@ -2684,11 +2684,18 @@ def pull_workspace(
     return count
 
 
-def refresh_workspace(prefix: str) -> int:
-    """Refresh a warm workspace after the owner-wide lock changes hands."""
+def refresh_workspace(
+    prefix: str,
+    before_restore: Callable[[], None] | None = None,
+) -> int:
+    """Refresh a warm workspace after the owner-wide lock changes hands.
+
+    ``before_restore`` runs only when the saved workspace changed, before any
+    file here does. It must stop a gateway that is still running.
+    """
     if not prefix:
         return 0
-    # The gateway is stopped before refresh. Remove retired OpenClaw host
+    # Nothing is using these files, even when a gateway waits for the turn. Remove retired OpenClaw host
     # control files even when the durable generation is unchanged; otherwise
     # its migration gate can keep a reused microVM permanently bricked.
     _discard_retired_local_control_state()
@@ -2746,6 +2753,8 @@ def refresh_workspace(prefix: str) -> int:
     # were deleted remotely and the next push would resurrect them. The
     # gateway is stopped before refresh, so prune every sync-eligible local
     # path absent from the committed generation before downloading it.
+    if before_restore is not None:
+        before_restore()
     _force_exact_workspace_restores.add(prefix)
     logger.info(
         "workspace refresh: prefix=%s generation=%s action=restore",
