@@ -1103,8 +1103,11 @@ class OpenClawAdapter(HarnessAdapter):
         import socket
 
         deadline = time.time() + timeout
+        # Kept here because shutdown() clears it, from another thread when it
+        # stops a gateway that was being started for the next turn.
+        process = self._process
         while time.time() < deadline:
-            exit_status = self._process.poll() if self._process else None
+            exit_status = process.poll() if process else None
             if exit_status is not None:
                 raise RuntimeError(
                     f"OpenClaw gateway exited with status {exit_status} "
@@ -1127,7 +1130,7 @@ class OpenClawAdapter(HarnessAdapter):
                     return
             except (ConnectionRefusedError, socket.timeout, OSError):
                 pass
-            time.sleep(1)
+            time.sleep(0.1)
 
         raise RuntimeError(
             f"OpenClaw gateway did not become ready within {timeout}s"

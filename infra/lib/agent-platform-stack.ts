@@ -2150,6 +2150,9 @@ export class AgentPlatformStack extends cdk.Stack {
       GUARDRAIL_ARN: props.guardrailArn,
       SKILL_BUILDER_LAMBDA_ARN: `arn:aws:lambda:${this.region}:${this.account}:function:${resources.skillBuilderFunctionName}`,
       APP_BASE_URL: props.appBaseUrl ?? '',
+      // Start OpenClaw for the next turn as soon as one is saved, instead of
+      // when the next message arrives.
+      START_GATEWAY_AHEAD: String(environment === 'dev'),
       // Service credentials and their endpoint selectors intentionally stay out
       // of the model-facing runtime environment. Skills reach the fixed,
       // allowlisted web-tier brokers via APP_BASE_URL.

@@ -56,6 +56,7 @@ from check_bootstrap_budget import check_runtime_bootstrap
 from chat_files import FILES_REQUEST
 from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
+from gateway_standby import GatewayStandby
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
 from turn_group import Seat, TurnGroup, sharing_key
 
@@ -205,6 +206,11 @@ _turn_group = TurnGroup()
 # Starting OpenClaw is a no-op while it runs. If it died, only one of the turns
 # that notice may start it again.
 _gateway_start_lock = asyncio.Lock()
+_standby = GatewayStandby(
+    start=lambda: adapter.configure({"gateway_port": 3100}),
+    shutdown=lambda: adapter.shutdown(),
+    enabled=os.environ.get("START_GATEWAY_AHEAD") == "true",
+)
 _active_turns = ActiveTurns()
 _stopped_conversations = StoppedConversations()
 FINAL_WORKSPACE_FLUSH_SECONDS = 120
@@ -733,7 +739,15 @@ def _serialize_invocations(function):
             if not await _turn_group.leave(seat):
                 return None
             try:
-                return await _finalize_invocation_authority(proxy_drain_seconds)
+                saved = await _finalize_invocation_authority(proxy_drain_seconds)
+                if (
+                    saved
+                    and _workspace_prefix_hydrated
+                    and _workspace_local_clean
+                    and not _shutdown_started
+                ):
+                    _standby.begin()
+                return saved
             finally:
                 await _turn_group.closed()
 
@@ -1845,16 +1859,18 @@ def main():
 
         # This microVM is permanently bound to the prefix above. Stop every
         # writer, then compare the complete authoritative S3 generation after
-        # the router acquired the deployment-stable owner lock. A warm runtime
+        # the router acquired the deployment-stable owner lock. An OpenClaw
+        # started ahead for this turn is stopped only if that generation moved. A warm runtime
         # skips downloads only when the remote generation is exactly unchanged;
         # otherwise it rehydrates before OpenClaw can reopen SQLite. A turn that
         # joins others skips this: they are using the restored workspace.
         if workspace_prefix and seat.leads:
             try:
-                await asyncio.get_running_loop().run_in_executor(
-                    None,
-                    adapter.shutdown,
-                )
+                if not _standby.active:
+                    await asyncio.get_running_loop().run_in_executor(
+                        None,
+                        adapter.shutdown,
+                    )
                 # Never overlay local changes whose preceding final flush
                 # failed or timed out. Retry that exact fenced generation first;
                 # a conflict fails closed and preserves both local and remote
@@ -1931,12 +1947,17 @@ def main():
                     None,
                     workspace_sync.refresh_workspace,
                     workspace_prefix,
+                    _standby.stop,
                 )
                 if workspace_sync.workspace_generation(workspace_prefix) is None:
                     raise workspace_sync.WorkspaceGenerationUnavailable(
                         "broker did not return authoritative generation metadata"
                     )
                 if not workspace_sync.openclaw_migration_complete():
+                    await asyncio.get_running_loop().run_in_executor(
+                        None,
+                        _standby.stop,
+                    )
                     await asyncio.get_running_loop().run_in_executor(
                         None,
                         migrate_openclaw_workspace,
@@ -1952,6 +1973,9 @@ def main():
                     )[:12],
                 )
             except Exception as exc:  # noqa: BLE001
+                await asyncio.get_running_loop().run_in_executor(
+                    None, _standby.stop
+                )
                 # The gateway is stopped, so make the failed warm tree
                 # permanently non-writable before yielding. This prevents the
                 # decorator's finalizer from retrying a local state that could
@@ -2035,6 +2059,9 @@ def main():
                 _workspace_local_clean = False
                 _workspace_turn_writable = True
             async with _gateway_start_lock:
+                await asyncio.get_running_loop().run_in_executor(
+                    None, _standby.wait
+                )
                 await asyncio.get_running_loop().run_in_executor(
                     None,
                     adapter.configure,

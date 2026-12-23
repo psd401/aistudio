@@ -576,6 +576,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   agent_failures.py       — RDS Data API failure logger
 #   turn_control.py         — progress and Stop for the running turn
 #   turn_group.py           — which turns may run at the same time
+#   gateway_standby.py      — starts OpenClaw ahead of the next turn
 #   chat_cards.py           — cards a skill saved for the reply
 #   chat_files.py           — files the agent attaches to its reply
 #   chat_sources.py         — footnotes for what the agent looked up
