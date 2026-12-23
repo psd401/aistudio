@@ -357,7 +357,7 @@ jobs:
     # relay constrains both AWS targets and payloads.
     - name: Run direct-AWS skill relay tests
       run: |
-        python3 -m unittest \
+        uv run --python 3.12 --no-project --with boto3==1.43.38 -m unittest \
           infra/agent-image/test_mantle_proxy.py \
           infra/agent-image/test_tts_synthesize.py
         bun run test:skill:hyperframes
