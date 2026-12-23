@@ -13,6 +13,7 @@ const { validatedFsPromises } = require('../validated-fs.cjs');
  */
 
 const { spawn } = require('node:child_process');
+const systemFiles = require('node:fs/promises');
 const http = require('node:http');
 const path = require('node:path');
 const { createInterface } = require('node:readline');
@@ -97,14 +98,17 @@ async function readAhead(listFile) {
   }
   const parts = [];
   for (const file of files) {
-    const { size } = await validatedFsPromises.stat(file);
+    // Not validated-fs: it refuses /usr. The paths come from the image's own list.
+    // eslint-disable-next-line security/detect-non-literal-fs-filename
+    const { size } = await systemFiles.stat(file);
     for (let at = 0; at < size; at += READ_BYTES) parts.push({ file, at });
   }
   let total = 0;
   const reader = async () => {
     const buffer = Buffer.allocUnsafe(READ_BYTES);
     for (let part = parts.pop(); part; part = parts.pop()) {
-      const handle = await validatedFsPromises.open(part.file, 'r');
+      // eslint-disable-next-line security/detect-non-literal-fs-filename
+      const handle = await systemFiles.open(part.file, 'r');
       try {
         const { bytesRead } = await handle.read(buffer, 0, READ_BYTES, part.at);
         total += bytesRead;

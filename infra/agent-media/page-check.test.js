@@ -54,8 +54,10 @@ test('reads every listed file to its end, and nothing when there is no list', as
     const list = path.join(folder, 'list.txt');
     validatedFs.writeFileSync(big, Buffer.alloc(8 * 1024 * 1024 + 5));
     validatedFs.writeFileSync(small, 'abc');
-    validatedFs.writeFileSync(list, `${big}\n${small}\n`);
-    expect(await readAhead(list)).toBe(8 * 1024 * 1024 + 8);
+    // Chromium's own files are outside the folders that validated-fs.cjs allows.
+    const system = '/bin/sh';
+    validatedFs.writeFileSync(list, `${big}\n${small}\n${system}\n`);
+    expect(await readAhead(list)).toBe(8 * 1024 * 1024 + 8 + fs.statSync(system).size);
     expect(await readAhead(path.join(folder, 'missing'))).toBe(0);
   } finally {
     validatedFs.rmSync(folder, { recursive: true, force: true });
