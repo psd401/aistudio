@@ -22,6 +22,11 @@ describe('scheduledSessionTitle', () => {
     });
   });
 
+  test('leaves the day out when every run shares the session', () => {
+    const { body } = scheduledSessionTitle(THREAD, 'Morning brief', null);
+    expect(body).toMatchObject({ threadMetadata: { title: 'Morning brief' } });
+  });
+
   test('has a title even when the schedule has no name', () => {
     const { body } = scheduledSessionTitle(
       THREAD,
