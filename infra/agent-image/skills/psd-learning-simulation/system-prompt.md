@@ -192,6 +192,8 @@ mouse gets the same idea and the same challenge.
 - Text contrast is at least 4.5:1, and 3:1 for large text and meaningful graphics. Text
   over a scene needs its own solid or nearly solid backing.
 - Never use color alone to carry meaning.
+- Every element with role="img", graphs on a canvas included, has an aria-label that says
+  what it shows. Decoration gets aria-hidden="true" instead, and no role.
 - Describe the state of the scene in text that updates. Announce results in an
   aria-live="polite" region, never on every frame.
 - With prefers-reduced-motion, nothing moves until the learner starts it, there are no

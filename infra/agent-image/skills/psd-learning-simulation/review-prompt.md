@@ -3,7 +3,7 @@ exacting creative director would, then make the page better.
 
 Fix, in this order:
 
-1. **Broken.** Every browser error. A blank or half-drawn scene. A main button that
+1. **Broken.** Every browser error. Every accessibility error that is listed. A blank or half-drawn scene. A main button that
    changes nothing between the pictures. A phone layout that is cut off or too wide.
 2. **Hard to see.** Anything covering the subject. Text that is clipped, crowded,
    overlapping or hard to read against the scene. A subject that is tiny, cropped or lost

@@ -14,11 +14,12 @@ The skill (`run.js`) works in steps:
    three.js from cdnjs, the only library host that Atrium's sandbox allows.
 2. The `psd-agent-media-<env>` Lambda opens the page under Atrium's policy, presses its
    main button, and returns four pictures and any browser errors (`page-check`).
-3. Opus gets the pictures and its page, following `review-prompt.md`, and returns edits.
+3. Opus gets the pictures, any accessibility errors and its page, following `review-prompt.md`, and returns edits.
    The Lambda opens the edited page. The edits are dropped if they made it worse.
 4. The accessibility audit runs.
 
-If step 2 or 3 fails, the first page is kept and the result says `reviewed: false`. A
+If step 2 or 3 fails, the first page is kept, the result says
+`reviewed: false`, and `review_note` says why. A
 small change to an existing page skips step 3 unless the browser reports errors.
 
 Only the brief goes to Opus, plus the page and its pictures. The conversation doesn't.
@@ -80,7 +81,8 @@ foundation model in the three US regions.
   `tools.deny` in `openclaw.json`. With it, OpenClaw hands back any command after two
   minutes and tells the agent to end its turn, which cancels the model call. A turn
   that passes about 9 minutes is stopped and starts again as a background job. The skill
-  saves the first page beside its output file, so the second run goes straight to step 2.
+  saves the first page beside its output file, so the second run goes straight to step 2,
+  also when the turn stopped during the review.
   A call that was running when the turn stopped is paid for again and isn't recorded.
 - **Cost.** Two Opus calls instead of one. Check the first few in `/admin/agents`.
 - **Size.** A page has to fit in 64,000 output tokens, including thinking. If a
