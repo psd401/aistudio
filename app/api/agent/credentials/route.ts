@@ -128,6 +128,7 @@ async function executeCredentialOperation(
           quality: body.quality,
           background: body.background,
           referenceDataUrl: body.referenceDataUrl,
+          referenceDataUrls: body.referenceDataUrls,
         })
       )
     }
@@ -254,6 +255,17 @@ export async function POST(request: NextRequest) {
           code: "upstream_timeout",
         },
         { status: 504 }
+      )
+    }
+    // The generic message below reads as a missing sign-in. For an image, name
+    // the thing that failed. The detail stays in the log line above.
+    if (body.operation === "openai-image") {
+      return NextResponse.json(
+        {
+          error: "Image generation failed",
+          code: "image_generation_failed",
+        },
+        { status: 502 }
       )
     }
     return NextResponse.json(

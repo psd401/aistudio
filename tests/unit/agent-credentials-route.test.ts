@@ -418,8 +418,10 @@ describe("POST /api/agent/credentials upstream timeouts", () => {
     })
   })
 
-  it("still reports non-timeout failures as a credential failure", async () => {
-    executeOpenAiImageOperationMock.mockRejectedValueOnce(new Error("boom"))
+  it("names image generation when an image request fails for another reason", async () => {
+    executeOpenAiImageOperationMock.mockRejectedValueOnce(
+      new RangeError("Maximum call stack size exceeded")
+    )
 
     const response = await POST(
       request({ operation: "openai-image", prompt: "a chart" })
@@ -427,8 +429,20 @@ describe("POST /api/agent/credentials upstream timeouts", () => {
 
     expect(response.status).toBe(502)
     expect(await response.json()).toEqual({
-      error: "Credential operation failed",
+      error: "Image generation failed",
+      code: "image_generation_failed",
     })
+  })
+
+  it("keeps the general message for every other operation", async () => {
+    executeFreshserviceOperationMock.mockRejectedValueOnce(new Error("boom"))
+
+    const response = await POST(
+      request({ operation: "freshservice", method: "GET", path: "/tickets" })
+    )
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toMatchObject({ error: "Credential operation failed" })
   })
 })
 

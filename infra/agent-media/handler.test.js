@@ -25,6 +25,7 @@ const { test, expect, describe } = require('bun:test');
 const { handler, testables } = require('./handler');
 
 const {
+  formatTranscript,
   relativeWorkspacePath,
   workspacePrefixOf,
   summariseProbe,
@@ -311,5 +312,50 @@ describe('preset contract', () => {
       expect(extension.startsWith('.')).toBe(true);
     }
     expect(TRANSCRIBABLE.has('.m4a')).toBe(true);
+  });
+});
+
+describe('transcript text', () => {
+  const segment = (speaker, start, transcript) => ({
+    speaker_label: speaker,
+    start_time: String(start),
+    transcript,
+  });
+  const results = (...segments) => ({
+    transcripts: [{ transcript: segments.map((item) => item.transcript).join(' ') }],
+    audio_segments: segments,
+  });
+
+  test('puts each speaker turn on its own line, in the order people speak', () => {
+    expect(
+      formatTranscript(
+        results(
+          segment('spk_1', 4.2, 'Thanks for coming.'),
+          segment('spk_1', 6, 'Sit anywhere.'),
+          segment('spk_0', 9.9, 'Of course.'),
+          segment('spk_1', 3725, 'Goodbye.'),
+        ),
+      ),
+    ).toEqual({
+      transcript:
+        '[00:04] Speaker 1: Thanks for coming. Sit anywhere.\n' +
+        '[00:09] Speaker 2: Of course.\n' +
+        '[1:02:05] Speaker 1: Goodbye.',
+      speakers: 2,
+    });
+  });
+
+  test('one speaker stays plain text', () => {
+    expect(formatTranscript(results(segment('spk_0', 0, 'A voice memo.')))).toEqual({
+      transcript: 'A voice memo.',
+      speakers: 1,
+    });
+  });
+
+  test('falls back to plain text rather than dropping words', () => {
+    const mixed = results(segment('spk_0', 0, 'One.'), segment(undefined, 2, 'Two.'));
+    expect(formatTranscript(mixed)).toEqual({ transcript: 'One. Two.', speakers: 0 });
+    expect(formatTranscript({ transcripts: [{ transcript: 'Old shape.' }] }).transcript).toBe('Old shape.');
+    expect(formatTranscript(undefined).transcript).toBe('');
   });
 });

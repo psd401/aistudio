@@ -197,7 +197,7 @@ Example:
   "podcast": {
     "enabled": true,
     "voice": "Ruth",
-    "engine": "long-form"
+    "engine": "generative"
   }
 }
 ```
@@ -263,7 +263,7 @@ ledger. On each successful run it permanently deletes its own ledger-tracked
 briefs older than `retainDays` through the owner-bound Atrium delete operation.
 It never searches and deletes by title or by another owner’s content.
 
-Podcast audio uses Polly long-form by default and is delivered **privately**:
+Podcast audio uses Polly's generative voice by default and is delivered **privately**:
 psd-tts creates `Morning Brief <date>.mp3` in the agent account's Drive and
 shares it with the owner alone (#2034). The brief narrates the owner's inbox,
 calendar, meetings and colleagues — private content that no phone or

@@ -1,0 +1,14 @@
+{
+  "id": "psd-web-search",
+  "name": "PSD web search",
+  "description": "web_search through Amazon Bedrock AgentCore Web Search",
+  "version": "1.0.0",
+  "categories": ["web"],
+  "activation": { "onStartup": false },
+  "contracts": { "webSearchProviders": ["agentcore"] },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

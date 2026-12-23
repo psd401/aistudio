@@ -882,19 +882,26 @@ bunx cdk deploy AIStudio-AgentPlatformStack-Dev \
 
 ### Agent web search
 
-The agent image explicitly selects OpenClaw's official `parallel-free`
-provider for `web_search`. OpenClaw does not auto-detect key-free providers,
-so removing `tools.web.search.provider` leaves the tool visible but makes calls
-fail with `disabled or no provider available`.
+`web_search` uses Amazon Bedrock AgentCore Web Search, so staff searches stay in
+the district's AWS account. Our own OpenClaw plugin sends each search to the
+root relay, which makes the AWS call with the agent's execution role.
 
-- Provider: `parallel-free`
-- API key: none
-- Endpoint: `https://search.parallel.ai/mcp` (fixed by the pinned official
-  `@openclaw/parallel-plugin`)
-- Image config: `infra/agent-image/openclaw.json`
-- Supply-chain pin and endpoint assertion: `infra/agent-image/Dockerfile`
+- Provider: `agentcore`, from the `psd-web-search` plugin in
+  `infra/agent-image/skills/_openclaw-plugins/`
+- AWS call: `InvokeWebSearch` on `web-search.v1`, made by
+  `/aws-skill/web-search` in `mantle_proxy.py`
+- Permission: `bedrock-agentcore:InvokeWebSearch` on the agent execution role.
+  Deploy the agent platform stack before an image that has the plugin, or every
+  search fails with `Web search is unavailable`
+- Cost: 5,000 searches a month are free across the AWS organization, then $7 per
+  1,000
+- Terms: anything shown to staff from a search has to keep its source link
 - Live regression: `web-search-available` in
   `infra/agent-image/eval/suites/l2-live.yaml`
+
+No other web-search plugin belongs in the image. If the selected provider isn't
+loaded, OpenClaw tries any other one it finds, and that would send searches to
+another company. `check_config_consistency.py` fails the build if one is added.
 
 Run the static contract before building:
 
@@ -919,7 +926,6 @@ the Dockerfile (the enforcement gate that keeps these from regressing).
 |----------|-----|--------------|
 | OpenClaw base | `ghcr.io/openclaw/openclaw@sha256:6a31d4…` (2026.7.1) | Immutable digest in `FROM` |
 | amazon-bedrock provider plugin | `2026.7.1` | `npm pack` pin; must stay ≥ the minimum in `check_config_consistency.py` or prompt caching silently turns off |
-| Parallel web-search plugin | `2026.7.1` | `npm pack` pin; config gate requires host compatibility, explicit load/enable, and the fixed `https://search.parallel.ai/mcp` endpoint |
 | bun | `1.2.12` | `bun-linux-aarch64.zip` SHA256 vs `BUN_SHA256` ARG |
 | uv | `0.7.9` | `uv-aarch64-unknown-linux-gnu.tar.gz` SHA256 vs `UV_SHA256` ARG |
 | Google Workspace CLI (`gws`) | `0.22.5` | `.tar.gz` SHA256 vs `GWS_SHA256` ARG |
@@ -1465,8 +1471,8 @@ The tool sets no thinking level, and OpenClaw then uses high.
 built, for Bedrock calls that name no level on a model that always thinks, such
 as Sonnet 5.6.
 
-The question and its searches go to Parallel, the same web search service that
-the agent's ordinary `web_search` uses. The skill tells the agent to leave out
+Its searches use the same Amazon web search as the agent's ordinary
+`web_search`. The skill tells the agent to leave out
 student names and other private details.
 
 ## Plugin and skill installs are blocked
@@ -1514,7 +1520,8 @@ can't change syntax.
 | "Database not configured, skipping telemetry" | DATABASE_HOST not set | Check Lambda env vars in CloudWatch |
 | Mention in a space gets no room reply; Router logs a `403` | Google Chat rejected the app's post to the originating space/thread | Confirm `ChatPostPermissionDenied` telemetry and the exact-destination delivery retry. The router will not send the answer to a DM. |
 | Guardrail blocks everything | GUARDRAIL_FAIL_OPEN=false + guardrail misconfigured | Check guardrail rules in Bedrock console |
-| `web_search` reports `disabled or no provider available` | `parallel-free` is not selected or its pinned plugin is missing | Run `check_config_consistency.py`, rebuild the agent image, and run the `web-search-available` L2 task |
+| `web_search` reports `disabled or no provider available` | The `agentcore` provider is not selected or the `psd-web-search` plugin did not load | Run `check_config_consistency.py`, rebuild the agent image, and run the `web-search-available` L2 task |
+| `web_search` reports `Web search is unavailable` | The execution role lacks `bedrock-agentcore:InvokeWebSearch`, or AWS refused the call | Deploy the agent platform stack, then look for `web_search_failed` in the runtime logs |
 | DLQ alarm firing | Messages exhausted the Router retry budget | Check CloudWatch logs for Router Lambda errors and repeated workspace contention |
 | Pub/Sub push fails to SQS | SQS requires signed requests | Add API Gateway → SQS proxy in front of the queue |
 | Migration 065 failed | PL/pgSQL not compatible with RDS Data API | Fixed — redeploy DatabaseStack to retry |

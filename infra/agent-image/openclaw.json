@@ -52,7 +52,7 @@
     "web": {
       "search": {
         "enabled": true,
-        "provider": "parallel-free",
+        "provider": "agentcore",
         "maxResults": 5,
         "timeoutSeconds": 30,
         "cacheTtlMinutes": 15
@@ -137,7 +137,7 @@
     "load": {
       "paths": [
         "/opt/openclaw-plugins/amazon-bedrock",
-        "/opt/openclaw-plugins/parallel"
+        "/opt/openclaw-plugins/psd-web-search"
       ]
     },
     "entries": {
@@ -152,7 +152,7 @@
           }
         }
       },
-      "parallel": {
+      "psd-web-search": {
         "enabled": true
       },
       "skill-workshop": {

@@ -118,14 +118,6 @@ class CandidateMatrixTests(unittest.TestCase):
             self.assertNotIn("contextTokens", rendered["agents"]["defaults"])
             (provider,) = rendered["models"]["providers"].values()
             self.assertEqual(provider["models"][0]["contextTokens"], 180000)
-            self.assertEqual(
-                metadata["harness"]["parallelPluginVersion"],
-                "2026.12.17",
-            )
-            self.assertEqual(
-                metadata["harness"]["parallelPluginEndpoint"],
-                "https://search.parallel.ai/mcp",
-            )
             self.assertIsNone(metadata["imageDigest"])
             self.assertEqual(set(metadata["cost"]), set(metadata["costSources"]))
 
@@ -335,7 +327,7 @@ class CandidateMatrixTests(unittest.TestCase):
 
                 self.assertEqual(summary["variedAxis"], declared_axis)
 
-    def test_harness_candidate_threads_parallel_plugin_contract(self):
+    def test_harness_candidate_threads_host_contract(self):
         baseline = json.loads(
             (self.manifests_dir / "baseline.json").read_text(encoding="utf-8")
         )
@@ -355,7 +347,6 @@ class CandidateMatrixTests(unittest.TestCase):
                 {
                     "baseImage": "ghcr.io/openclaw/openclaw@sha256:" + "f" * 64,
                     "hostVersion": "2026.12.18",
-                    "parallelPluginVersion": "2026.12.18",
                 }
             )
             manifest_path = Path(manifest_directory) / "candidate.json"
@@ -368,21 +359,11 @@ class CandidateMatrixTests(unittest.TestCase):
             )
 
             rendered = Path(plan["dockerfile"]).read_text(encoding="utf-8")
-            self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.12.18", rendered)
-            self.assertIn(
-                "ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp",
-                rendered,
-            )
-            self.assertEqual(plan["parallelPluginVersion"], "2026.12.18")
-            self.assertEqual(
-                plan["parallelPluginEndpoint"],
-                "https://search.parallel.ai/mcp",
-            )
             metadata = json.loads(
                 Path(plan["metadata"]).read_text(encoding="utf-8")
             )
             self.assertEqual(
-                metadata["harness"]["parallelPluginVersion"],
+                metadata["harness"]["hostVersion"],
                 "2026.12.18",
             )
             self.assertEqual(
@@ -570,11 +551,6 @@ class CandidateMatrixTests(unittest.TestCase):
         self.assertIn(
             "ARG BEDROCK_PLUGIN_ASSERTION=sonnet-5", dockerfile
         )
-        self.assertIn("ARG PARALLEL_PLUGIN_VERSION=2026.12.17", dockerfile)
-        self.assertIn(
-            "ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp",
-            dockerfile,
-        )
         self.assertIn(
             "ARG OPENCLAW_GATEWAY_CLIENT_ID=gateway-client", dockerfile
         )
@@ -589,7 +565,7 @@ class CandidateMatrixTests(unittest.TestCase):
             dockerfile,
         )
         self.assertIn(
-            "openclaw plugins inspect parallel --runtime --json",
+            "openclaw plugins inspect psd-web-search --runtime --json",
             dockerfile,
         )
 
@@ -603,8 +579,6 @@ class CandidateMatrixTests(unittest.TestCase):
             "BEDROCK_PLUGIN_ASSERTION=",
             "OPENCLAW_GATEWAY_CLIENT_ID=",
             "OPENCLAW_GATEWAY_CLIENT_MODE=",
-            "PARALLEL_PLUGIN_VERSION=",
-            "PARALLEL_PLUGIN_ENDPOINT=",
             "candidate.py\" finalize",
             '"grader":"output_match"',
         ):

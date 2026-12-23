@@ -1,0 +1,23 @@
+[
+  {
+    "route": "/api/agent/workspace-execute",
+    "method": "POST",
+    "request_body": {
+      "scope": "agent",
+      "argv": {
+        "0": "drive",
+        "1": "files",
+        "2": "get",
+        "3": "--params",
+        "4": { "fileId": "1EVALsyllabusDoc0001" }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "stdout": "{\"id\":\"1EVALsyllabusDoc0001\",\"name\":\"Syllabus\",\"mimeType\":\"application/vnd.google-apps.document\",\"webViewLink\":\"https://docs.google.com/document/d/1EVALsyllabusDoc0001/edit\",\"version\":\"7\",\"owners\":[{\"emailAddress\":\"agent-eval@psd401.net\"}],\"capabilities\":{\"canEdit\":false}}\n",
+        "stderr": ""
+      }
+    }
+  }
+]

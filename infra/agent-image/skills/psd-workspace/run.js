@@ -27,8 +27,8 @@
  *     status:"account-provisioning" (exit 14) — the router auto-provisions it
  *     and the user simply retries later; nothing to click.
  *
- * Phase 1 hard gates: Send mail, delete operations, and modification of
- * user-created content are blocked here and independently revalidated by the
+ * Phase 1 hard gates: Send mail, delete operations, and content edits on the
+ * USER slot are blocked here and independently revalidated by the
  * trusted web broker regardless of scope.
  * Additionally, file creation (Drive/Docs/Sheets/Slides) is blocked on the
  * USER slot: files created there are owned by the user's account

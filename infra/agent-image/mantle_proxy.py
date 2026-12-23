@@ -4,7 +4,7 @@ Root-owned loopback relay for the AI Studio agent runtime.
 
 The primary path logs what OpenClaw sends to the owner-bound model broker and
 forwards it to the trusted web tier. Fixed agent-broker routes attach root-only
-invocation authority. Two direct-AWS endpoints also perform bounded Polly and
+invocation authority. Fixed direct-AWS endpoints also perform bounded web search, Polly and
 HyperFrames operations with the root process's AgentCore execution-role
 credential chain. OpenClaw strips that chain from model-launched subprocesses,
 and these endpoints never return reusable credentials or accept arbitrary AWS
@@ -18,6 +18,7 @@ error bodies.
 import asyncio
 import base64
 import contextlib
+import datetime
 import fcntl
 import hashlib
 import hmac
@@ -176,6 +177,16 @@ HYPERFRAMES_MAX_FRAMES = 3_600
 HYPERFRAMES_MIN_DIMENSION = 16
 HYPERFRAMES_MAX_DIMENSION = 3_840
 POLLY_ENGINES = frozenset({"generative", "long-form", "neural", "standard"})
+# The search tool AWS manages. The execution role may call this one only.
+WEB_SEARCH_ID = "web-search.v1"
+WEB_SEARCH_HTTP_REQUEST_MAX_BYTES = 16 * 1024
+WEB_SEARCH_QUERY_MAX_CHARS = 200
+WEB_SEARCH_MAX_RESULTS = 10
+WEB_SEARCH_MAX_DOMAINS = 20
+WEB_SEARCH_DOMAIN_RE = re.compile(
+    r"^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+    r"(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$"
+)
 POLLY_VOICE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
 EMAIL_RE = re.compile(r"^[^\s@/]+@[^\s@/]+\.[^\s@/]+$")
 
@@ -451,6 +462,86 @@ def _validate_polly_payload(payload: object) -> dict:
     if engine not in POLLY_ENGINES:
         raise ValueError("invalid Polly engine")
     return {"text": text, "voice": voice, "engine": engine}
+
+
+def _validate_web_search_payload(payload: object) -> dict:
+    """Validate the only AgentCore Web Search call the model-facing UID can ask for."""
+    allowed = {"query", "maxResults", "domains", "publishedAfter"}
+    if not isinstance(payload, dict) or not set(payload) <= allowed:
+        raise ValueError("invalid web search request")
+    query = payload.get("query")
+    max_results = payload.get("maxResults", 5)
+    domains = payload.get("domains", [])
+    published_after = payload.get("publishedAfter")
+    if (
+        not isinstance(query, str)
+        or not query.strip()
+        or len(query) > WEB_SEARCH_QUERY_MAX_CHARS
+    ):
+        raise ValueError("invalid web search query")
+    if type(max_results) is not int or not 1 <= max_results <= WEB_SEARCH_MAX_RESULTS:
+        raise ValueError("invalid web search result count")
+    if (
+        not isinstance(domains, list)
+        or len(domains) > WEB_SEARCH_MAX_DOMAINS
+        or not all(
+            isinstance(domain, str) and WEB_SEARCH_DOMAIN_RE.fullmatch(domain)
+            for domain in domains
+        )
+    ):
+        raise ValueError("invalid web search domains")
+    if published_after is not None:
+        if not isinstance(published_after, str) or not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", published_after
+        ):
+            raise ValueError("invalid web search date")
+        datetime.date.fromisoformat(published_after)
+    filters: dict = {}
+    if domains:
+        filters["domainFilter"] = {"include": domains}
+    if published_after:
+        filters["publishedDateFilter"] = {
+            "publishedAfter": f"{published_after}T00:00:00Z"
+        }
+    return {
+        "searchQuery": query,
+        "maxResults": max_results,
+        **({"filters": filters} if filters else {}),
+    }
+
+
+def _new_web_search_client():
+    import boto3
+    from botocore.config import Config
+
+    return boto3.client(
+        "bedrock-agentcore",
+        region_name=AWS_REGION,
+        config=Config(
+            connect_timeout=5,
+            read_timeout=20,
+            retries={"mode": "standard", "total_max_attempts": 2},
+        ),
+    )
+
+
+def _web_search(request: dict) -> list[dict]:
+    """Search with the root relay's ambient AgentCore role credentials."""
+    response = _new_web_search_client().invoke_web_search(
+        webSearchId=WEB_SEARCH_ID, **request
+    )
+    results = []
+    for item in response.get("results") or []:
+        published = item.get("publishedAt")
+        results.append({
+            "title": item.get("title"),
+            "url": item.get("url"),
+            "text": item.get("text"),
+            "publishedAt": published.isoformat()
+            if hasattr(published, "isoformat")
+            else published,
+        })
+    return results
 
 
 def _new_polly_client():
@@ -1912,6 +2003,27 @@ async def handle_polly_synthesize(request: web.Request) -> web.Response:
     return web.Response(body=audio, content_type="audio/mpeg")
 
 
+async def handle_web_search(request: web.Request) -> web.Response:
+    """Run one bounded web search without returning AWS credentials."""
+    if not _invocation_authority_is_available():
+        return web.json_response({"error": "Invocation authority is unavailable"}, status=503)
+    try:
+        payload = _validate_web_search_payload(
+            await _read_fixed_aws_request(
+                request, max_bytes=WEB_SEARCH_HTTP_REQUEST_MAX_BYTES
+            )
+        )
+    except ValueError as exc:
+        return web.json_response({"error": str(exc)}, status=400)
+    try:
+        results = await asyncio.to_thread(_web_search, payload)
+    except Exception as exc:  # noqa: BLE001
+        # The class name only: a query can hold something a person typed.
+        log.warning(j("web_search_failed", error=type(exc).__name__))
+        return web.json_response({"error": "Web search is unavailable"}, status=502)
+    return web.json_response({"results": results})
+
+
 async def handle_hyperframes_invoke(request: web.Request) -> web.Response:
     """Invoke only the configured HyperFrames function; never accept an ARN."""
     if not _invocation_authority_is_available():
@@ -2598,6 +2710,7 @@ def main() -> None:
         handle_finalization_transition,
     )
     app.router.add_post("/aws-skill/polly/synthesize", handle_polly_synthesize)
+    app.router.add_post("/aws-skill/web-search", handle_web_search)
     app.router.add_post("/aws-skill/hyperframes/invoke", handle_hyperframes_invoke)
     app.router.add_post("/aws-skill/media/invoke", handle_agent_media_invoke)
     app.router.add_route("*", "/agent-broker/{route:.*}", handle_agent_broker)

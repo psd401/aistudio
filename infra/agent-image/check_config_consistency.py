@@ -31,11 +31,10 @@ build (no Docker):
      requirement is enforced NOWHERE else in the build. This check is the only
      thing standing between a mismatched host/plugin pair and production.
 
-  5. web-search readiness — web_search must select the key-free
-     `parallel-free` provider, the pinned official plugin must be loaded and
-     enabled, and the build must assert its fixed Search MCP endpoint. Without
-     an explicit provider, OpenClaw still exposes the tool but every call fails
-     at runtime with "disabled or no provider available".
+  5. web-search readiness — web_search must select our `agentcore` provider,
+     and no unreviewed plugin may be loaded beside it. Without an explicit
+     provider, OpenClaw still exposes the tool but every call fails at runtime
+     with "disabled or no provider available".
 
   6. settled-tool recovery — the OpenClaw host must contain the upstream
      tools-disabled finalization for a settled post-tool turn that produced no
@@ -128,21 +127,18 @@ _PLUGIN_PACK_ARG_RE = re.compile(
     r'npm pack ["\']?@openclaw/amazon-bedrock-provider@'
     r'\$\{BEDROCK_PLUGIN_VERSION\}["\']?'
 )
-_PARALLEL_PLUGIN_PACK_RE = re.compile(
-    r"npm pack @openclaw/parallel-plugin@([0-9A-Za-z.\-]+)"
+_WEB_SEARCH_PROVIDER = "agentcore"
+_WEB_SEARCH_PLUGIN = "psd-web-search"
+_WEB_SEARCH_PLUGIN_LOAD_PATH = f"/opt/openclaw-plugins/{_WEB_SEARCH_PLUGIN}"
+_WEB_SEARCH_PLUGIN_SOURCE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "skills", "_openclaw-plugins", _WEB_SEARCH_PLUGIN,
 )
-_PARALLEL_PLUGIN_VERSION_ARG_RE = re.compile(
-    r"^ARG\s+PARALLEL_PLUGIN_VERSION=([0-9A-Za-z.\-]+)\s*$", re.MULTILINE,
+_WEB_SEARCH_PLUGIN_VERSION_ARG_RE = re.compile(
+    r"^ARG\s+WEB_SEARCH_PLUGIN_VERSION=([0-9A-Za-z.\-]+)\s*$", re.MULTILINE,
 )
-_PARALLEL_PLUGIN_PACK_ARG_RE = re.compile(
-    r'npm pack ["\']?@openclaw/parallel-plugin@'
-    r'\$\{PARALLEL_PLUGIN_VERSION\}["\']?'
-)
-_PARALLEL_PLUGIN_ENDPOINT = "https://search.parallel.ai/mcp"
-_PARALLEL_PLUGIN_ENDPOINT_ARG_RE = re.compile(
-    r"^ARG\s+PARALLEL_PLUGIN_ENDPOINT=(\S+)\s*$", re.MULTILINE,
-)
-_PARALLEL_PLUGIN_LOAD_PATH = "/opt/openclaw-plugins/parallel"
+# Every other web-search plugin sends what staff type to another company.
+_BUNDLED_PLUGINS = {"/opt/openclaw-plugins/amazon-bedrock", _WEB_SEARCH_PLUGIN_LOAD_PATH}
 
 # The base image is pinned by immutable digest, with the human-readable tag
 # recorded directly above it. Parsing both lets us cross-check them AND compare
@@ -173,7 +169,7 @@ _SETTLED_TOOL_RECOVERY_BUILD_CONTRACT = (
 )
 _PLUGIN_RUNTIME_BUILD_CONTRACT = (
     "openclaw plugins inspect amazon-bedrock --runtime --json",
-    "openclaw plugins inspect parallel --runtime --json",
+    "openclaw plugins inspect psd-web-search --runtime --json",
     'plugin.status!=="loaded"||plugin.version!==expected',
 )
 
@@ -283,67 +279,12 @@ def parse_pinned_plugin_version(dockerfile_path: str) -> Tuple[Optional[str], Li
     return version, violations
 
 
-def parse_pinned_parallel_plugin_version(
+def check_web_search_provider(
+    config: dict,
     dockerfile_path: str,
-) -> Tuple[Optional[str], List[str]]:
-    """Read and validate the pinned @openclaw/parallel-plugin artifact."""
-
-    try:
-        with open(dockerfile_path, "r", encoding="utf-8") as fh:
-            source = fh.read()
-    except OSError as exc:
-        return None, [f"cannot read Dockerfile {dockerfile_path}: {exc}"]
-
-    matches = _PARALLEL_PLUGIN_PACK_RE.findall(source)
-    argument_match = _PARALLEL_PLUGIN_VERSION_ARG_RE.search(source)
-    if argument_match and _PARALLEL_PLUGIN_PACK_ARG_RE.search(source):
-        matches.append(argument_match.group(1))
-    if not matches:
-        return None, [
-            "Dockerfile has no `npm pack @openclaw/parallel-plugin@<version>` "
-            "line — web_search has no verified provider artifact"
-        ]
-    if len(set(matches)) > 1:
-        return None, [
-            "Dockerfile pins conflicting parallel-plugin versions: "
-            + ", ".join(sorted(set(matches)))
-        ]
-
-    version = matches[0]
-    violations: List[str] = []
-    literal_filename = f"openclaw-parallel-plugin-{version}.tgz"
-    parameter_filename = "openclaw-parallel-plugin-${PARALLEL_PLUGIN_VERSION}.tgz"
-    if (
-        source.count(literal_filename) < 2
-        and source.count(parameter_filename) < 2
-    ):
-        violations.append(
-            f"Dockerfile pins parallel-plugin {version} but its tar/rm filenames "
-            "do not both reference the same version parameter"
-        )
-
-    endpoint_match = _PARALLEL_PLUGIN_ENDPOINT_ARG_RE.search(source)
-    endpoint = endpoint_match.group(1) if endpoint_match else None
-    if endpoint != _PARALLEL_PLUGIN_ENDPOINT:
-        violations.append(
-            "Dockerfile must pin the parallel-free endpoint as "
-            f"{_PARALLEL_PLUGIN_ENDPOINT!r}; found {endpoint!r}"
-        )
-    endpoint_assertion = re.search(
-        r'grep\s+-RFq\s+--\s+"\$\{PARALLEL_PLUGIN_ENDPOINT\}"\s*\\?\s*'
-        r"/opt/openclaw-plugins/parallel/dist",
-        source,
-    )
-    if not endpoint_assertion:
-        violations.append(
-            "Dockerfile does not assert the published parallel-plugin contains "
-            f"the expected endpoint {_PARALLEL_PLUGIN_ENDPOINT}"
-        )
-    return version, violations
-
-
-def check_web_search_provider(config: dict, dockerfile_path: str) -> List[str]:
-    """Fail closed unless the image has a usable, explicitly selected provider."""
+    plugin_dir: Optional[str] = None,
+) -> List[str]:
+    """Fail closed unless web_search goes to the district's own provider only."""
 
     violations: List[str] = []
     tools = config.get("tools") or {}
@@ -356,55 +297,50 @@ def check_web_search_provider(config: dict, dockerfile_path: str) -> List[str]:
         ]
     if search.get("enabled") is not True:
         violations.append("tools.web.search.enabled must be true")
-    if search.get("provider") != "parallel-free":
+    if search.get("provider") != _WEB_SEARCH_PROVIDER:
         violations.append(
-            "tools.web.search.provider must explicitly select 'parallel-free'; "
+            f"tools.web.search.provider must be {_WEB_SEARCH_PROVIDER!r}; "
             "key-free providers are never auto-detected"
-        )
-    if "apiKey" in search:
-        violations.append(
-            "tools.web.search must not contain an apiKey for key-free "
-            "parallel-free"
         )
 
     plugins = config.get("plugins") or {}
     load = plugins.get("load") if isinstance(plugins, dict) else None
     paths = load.get("paths") if isinstance(load, dict) else None
-    if (
-        not isinstance(paths, list)
-        or _PARALLEL_PLUGIN_LOAD_PATH not in paths
-    ):
+    paths = paths if isinstance(paths, list) else []
+    if _WEB_SEARCH_PLUGIN_LOAD_PATH not in paths:
         violations.append(
-            f"plugins.load.paths must include {_PARALLEL_PLUGIN_LOAD_PATH!r}"
+            f"plugins.load.paths must include {_WEB_SEARCH_PLUGIN_LOAD_PATH!r}"
         )
+    for path in paths:
+        if path not in _BUNDLED_PLUGINS:
+            violations.append(
+                f"plugins.load.paths has {path!r}: review it and add it to "
+                "_BUNDLED_PLUGINS, because a second web-search provider can "
+                "receive staff searches"
+            )
     entries = plugins.get("entries") if isinstance(plugins, dict) else None
-    parallel = entries.get("parallel") if isinstance(entries, dict) else None
-    if not isinstance(parallel, dict) or parallel.get("enabled") is not True:
-        violations.append("plugins.entries.parallel.enabled must be true")
-    elif "config" in parallel:
-        violations.append(
-            "plugins.entries.parallel must not carry API-key configuration for "
-            "the key-free provider"
-        )
+    entry = entries.get(_WEB_SEARCH_PLUGIN) if isinstance(entries, dict) else None
+    if not isinstance(entry, dict) or entry.get("enabled") is not True:
+        violations.append(f"plugins.entries.{_WEB_SEARCH_PLUGIN}.enabled must be true")
 
-    pinned, pin_violations = parse_pinned_parallel_plugin_version(dockerfile_path)
-    violations.extend(pin_violations)
     try:
         with open(dockerfile_path, "r", encoding="utf-8") as fh:
             source = fh.read()
     except OSError as exc:
         return violations + [f"cannot read Dockerfile {dockerfile_path}: {exc}"]
-
-    host_match = _HOST_TAG_RE.search(source)
-    if not host_match:
+    pinned = _WEB_SEARCH_PLUGIN_VERSION_ARG_RE.search(source)
+    package_path = os.path.join(
+        plugin_dir or _WEB_SEARCH_PLUGIN_SOURCE, "package.json"
+    )
+    try:
+        with open(package_path, "r", encoding="utf-8") as fh:
+            version = json.load(fh).get("version")
+    except (OSError, ValueError) as exc:
+        return violations + [f"cannot read {package_path}: {exc}"]
+    if not pinned or pinned.group(1) != version:
         violations.append(
-            "cannot verify parallel-plugin compatibility because the OpenClaw "
-            "host tag comment is missing"
-        )
-    elif pinned and _version_key(host_match.group(1)) < _version_key(pinned):
-        violations.append(
-            f"OpenClaw base image {host_match.group(1)} is older than "
-            f"parallel-plugin {pinned}"
+            f"Dockerfile WEB_SEARCH_PLUGIN_VERSION must be {version!r}, the "
+            "version in the plugin's package.json"
         )
     return violations
 
@@ -508,9 +444,6 @@ def check_upstream_pins(dockerfile_path: str) -> List[str]:
     if not from_match and host_argument_match and _HOST_FROM_ARG_RE.search(source):
         from_match = host_argument_match
     bedrock_plugin_version, _ = parse_pinned_plugin_version(dockerfile_path)
-    parallel_plugin_version, _ = parse_pinned_parallel_plugin_version(
-        dockerfile_path
-    )
     if not tag_match or not from_match:
         return ["cannot verify upstream pins — Dockerfile tag/FROM lines unreadable"]
 
@@ -529,7 +462,6 @@ def check_upstream_pins(dockerfile_path: str) -> List[str]:
 
     plugin_versions = (
         ("@openclaw/amazon-bedrock-provider", bedrock_plugin_version),
-        ("@openclaw/parallel-plugin", parallel_plugin_version),
     )
     for package_name, plugin_version in plugin_versions:
         if not plugin_version:
@@ -689,7 +621,7 @@ def check_plugin_runtime_assertions(dockerfile_path: str) -> List[str]:
         return []
     return [
         "Dockerfile does not require exact-version runtime registration for "
-        "the host-coupled Bedrock and Parallel plugins: "
+        "the Bedrock and web-search plugins: "
         + "; ".join(missing)
     ]
 

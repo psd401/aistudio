@@ -112,7 +112,7 @@ jobs:
 
     - name: Run all agent-image Python tests (unittest)
       run: |
-        uv run --python 3.12 --no-project --with openpyxl==3.1.5 -m unittest \
+        uv run --python 3.12 --no-project --with openpyxl==3.1.5 --with boto3==1.43.38 -m unittest \
           infra/agent-image/test_harness_adapter.py \
           infra/agent-image/test_reply_replay.py \
           infra/agent-image/test_agentcore_wrapper.py \
@@ -200,6 +200,9 @@ jobs:
       run: bun run test:skill:credentials
       env:
         CI: true
+
+    - name: Run agent web-search plugin tests
+      run: bun run test:skill:web-search
 
     # Credential-entry consent token (Bun, #1887). Same reason as the Atrium
     # smokes: consent-token.ts imports pure-ESM `jose`, which next/jest cannot
@@ -354,7 +357,7 @@ jobs:
     # relay constrains both AWS targets and payloads.
     - name: Run direct-AWS skill relay tests
       run: |
-        python3 -m unittest \
+        uv run --python 3.12 --no-project --with boto3==1.43.38 -m unittest \
           infra/agent-image/test_mantle_proxy.py \
           infra/agent-image/test_tts_synthesize.py
         bun run test:skill:hyperframes

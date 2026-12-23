@@ -302,13 +302,12 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   as before. Pair with psd-rules guidance to use SHORT yieldMs (≤10s) so
 #   long commands suspend early instead of racing this timeout.
 #
-#   tools.web.search.provider=parallel-free — the OpenClaw image exposes
+#   tools.web.search.provider=agentcore — the OpenClaw image exposes
 #   web_search even when no usable provider is configured, but executing it
-#   then fails with "disabled or no provider available". The official Parallel
-#   plugin supplies a key-free provider backed by its fixed Search MCP endpoint
-#   (https://search.parallel.ai/mcp). It is explicitly selected because
-#   key-free providers never win OpenClaw auto-detection. The plugin is pinned
-#   and installed below; no API key or secret belongs in this image.
+#   then fails with "disabled or no provider available". Our psd-web-search
+#   plugin supplies the provider. It is explicitly selected because key-free
+#   providers never win OpenClaw auto-detection. No API key or secret belongs
+#   in this image.
 ARG OPENCLAW_CONFIG=openclaw.json
 COPY ${OPENCLAW_CONFIG} /home/node/.openclaw/openclaw.json
 # OpenClaw auto-injects SOUL.md as the system prompt every turn.
@@ -365,8 +364,8 @@ COPY skills /opt/psd-skills
 # caused by adding the gws-wrapper COPY at 53). Absolute `cd` paths so the chain
 # is independent of prior CWD. Keep new skills in this RUN, not new RUNs.
 #
-# The tail of this RUN also vendors the @openclaw/amazon-bedrock-provider and
-# @openclaw/parallel-plugin plugins. The first registers the "bedrock"
+# The tail of this RUN also installs the @openclaw/amazon-bedrock-provider and
+# psd-web-search plugins. The first registers the "bedrock"
 # memory-embedding adapter that
 # openclaw.json's memory.search.provider names. The published OpenClaw base
 # image ships with NO bundled extensions (they're an opt-in OPENCLAW_EXTENSIONS
@@ -401,20 +400,17 @@ COPY skills /opt/psd-skills
 # caching expectation — see check_config_consistency.py, which fails the build
 # if the two drift apart again.
 #
-# The Parallel plugin supplies the official `parallel-free` web-search provider
-# selected in openclaw.json. It requires no API key, but OpenClaw deliberately
-# does not auto-select key-free providers, and the base image does not bundle
-# this extension. Pin it to the host release, assert the fixed Search MCP
-# endpoint is present in the published artifact, then validate the complete
-# config only after both custom plugin paths exist. Config validation is fatal:
-# an invalid provider would otherwise boot successfully and fail only when a
-# user invokes web_search.
+# psd-web-search is our own plugin. It answers web_search with Amazon Bedrock
+# AgentCore Web Search, through the root relay. It ships inside `COPY skills`
+# because the image is at its layer limit, and moves to /opt/openclaw-plugins
+# here. Config validation is fatal: an invalid provider would otherwise boot
+# successfully and fail only when a user invokes web_search.
 ARG BEDROCK_PLUGIN_VERSION=2026.12.17
 # The plugin matches models with a pattern ("sonnet-(?:4-[56]|5...)"), so the full
 # id no longer appears in it. openclaw_upstream_check.mjs asserts the exact entry.
 ARG BEDROCK_PLUGIN_ASSERTION=sonnet-5
-ARG PARALLEL_PLUGIN_VERSION=2026.12.17
-ARG PARALLEL_PLUGIN_ENDPOINT=https://search.parallel.ai/mcp
+# Matches skills/_openclaw-plugins/psd-web-search/package.json.
+ARG WEB_SEARCH_PLUGIN_VERSION=1.0.0
 # Drop CI-only fixtures from the runtime image. Mostly this is not size (364K
 # across three skills); it is what the agent can find and paste.
 #
@@ -456,14 +452,9 @@ RUN rm -rf /opt/psd-skills/*/test-fixtures && \
     test -f /opt/openclaw-plugins/amazon-bedrock/openclaw.plugin.json && \
     grep -Fq -- "${BEDROCK_PLUGIN_ASSERTION}" \
       /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
-    cd /opt/openclaw-plugins && \
-    npm pack "@openclaw/parallel-plugin@${PARALLEL_PLUGIN_VERSION}" && \
-    tar -xzf "openclaw-parallel-plugin-${PARALLEL_PLUGIN_VERSION}.tgz" && \
-    mv package parallel && \
-    rm "openclaw-parallel-plugin-${PARALLEL_PLUGIN_VERSION}.tgz" && \
-    test -f /opt/openclaw-plugins/parallel/openclaw.plugin.json && \
-    grep -RFq -- "${PARALLEL_PLUGIN_ENDPOINT}" \
-      /opt/openclaw-plugins/parallel/dist && \
+    mv /opt/psd-skills/_openclaw-plugins/psd-web-search /opt/openclaw-plugins/ && \
+    rm /opt/openclaw-plugins/psd-web-search/index.test.js && \
+    rmdir /opt/psd-skills/_openclaw-plugins && \
     find /opt/openclaw-plugins -type d \( -name dist-types -o -name dist-es \) \
       -prune -exec rm -rf {} + && \
     find /opt/openclaw-plugins -type f \( -name '*.d.ts' -o -name '*.d.mts' \
@@ -473,11 +464,11 @@ RUN rm -rf /opt/psd-skills/*/test-fixtures && \
       > /tmp/amazon-bedrock.inspect.json && \
     node -e 'const fs=require("fs");const text=fs.readFileSync(process.argv[1],"utf8");const start=text.indexOf("{");const payload=JSON.parse(text.slice(start));const plugin=payload.plugin||{};const expected=process.argv[2];if(plugin.status!=="loaded"||plugin.version!==expected){console.error(`amazon-bedrock runtime registration failed: status=${plugin.status||"missing"} version=${plugin.version||"missing"} error=${plugin.error||"none"}`);process.exit(1)}' \
       /tmp/amazon-bedrock.inspect.json "${BEDROCK_PLUGIN_VERSION}" && \
-    HOME=/home/node openclaw plugins inspect parallel --runtime --json \
-      > /tmp/parallel.inspect.json && \
-    node -e 'const fs=require("fs");const text=fs.readFileSync(process.argv[1],"utf8");const start=text.indexOf("{");const payload=JSON.parse(text.slice(start));const plugin=payload.plugin||{};const expected=process.argv[2];if(plugin.status!=="loaded"||plugin.version!==expected){console.error(`parallel runtime registration failed: status=${plugin.status||"missing"} version=${plugin.version||"missing"} error=${plugin.error||"none"}`);process.exit(1)}' \
-      /tmp/parallel.inspect.json "${PARALLEL_PLUGIN_VERSION}" && \
-    rm -f /tmp/amazon-bedrock.inspect.json /tmp/parallel.inspect.json
+    HOME=/home/node openclaw plugins inspect psd-web-search --runtime --json \
+      > /tmp/psd-web-search.inspect.json && \
+    node -e 'const fs=require("fs");const text=fs.readFileSync(process.argv[1],"utf8");const start=text.indexOf("{");const payload=JSON.parse(text.slice(start));const plugin=payload.plugin||{};const expected=process.argv[2];if(plugin.status!=="loaded"||plugin.version!==expected){console.error(`psd-web-search runtime registration failed: status=${plugin.status||"missing"} version=${plugin.version||"missing"} error=${plugin.error||"none"}`);process.exit(1)}' \
+      /tmp/psd-web-search.inspect.json "${WEB_SEARCH_PLUGIN_VERSION}" && \
+    rm -f /tmp/amazon-bedrock.inspect.json /tmp/psd-web-search.inspect.json
 # chat-card and chat-chart both have zero npm deps. chat-chart's local
 # engine (issue #1596) renders PNGs with node:zlib and uploads them through
 # the agent broker over plain fetch — no @aws-sdk, no matplotlib, no npm

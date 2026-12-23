@@ -13,6 +13,17 @@ ask about something that isn't here, say you don't know of a recent change to it
 
 ## 2026-12-23
 
+- **Edit your own files.** Share a Google Doc, Sheet, Slides or Form with my
+  account as Editor, then tell me what to change. I'll edit that file instead of
+  handing you a copy. Not sure how to share it? Ask me.
+- **Better images.** Give me up to four pictures to combine, such as a logo and
+  a photo. Ask for a shape, such as a letter-size flyer, a slide or a banner.
+- **Transcripts show who spoke.** Send me a recording of a meeting or interview,
+  and the transcript marks each speaker and the time. Tell me who is who, and
+  I'll put in the names.
+- **What people are saying.** Ask what's been said about a topic in the last 30
+  days, and I'll include Reddit votes and top comments, and point out stories
+  that several places covered.
 - **Find past chats.** In our direct messages, ask me to find an earlier chat,
   such as "find the chat where we talked about the bus schedule".
 - **Quick research.** Ask me to research a question, and I'll check several

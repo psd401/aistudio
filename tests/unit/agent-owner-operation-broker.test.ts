@@ -19,8 +19,10 @@ jest.mock("@/lib/agent-credentials/broker", () => ({
 }))
 
 import {
+  AGENT_IMAGE_EDIT_MODEL_ID,
   AGENT_IMAGE_MODEL_ID,
   executeOpenAiImageOperation,
+  isAllowedImageSize,
   executePlaudOperation,
   executePsdDataOperation,
 } from "@/lib/agent-credentials/owner-operation-broker"
@@ -379,24 +381,26 @@ const defineOwnerOnlyOperationCredentialBrokerSuite1 = () => {
 
 describe("owner-only operation credential broker", defineOwnerOnlyOperationCredentialBrokerSuite1)
 
-describe("OpenAI image operation", () => {
-  const imageInput = {
-    ownerEmail: "owner@psd401.net",
-    sessionId: "session-1",
-    prompt: "A purple husky badge",
-    size: "1024x1024",
-    quality: "medium",
-    background: "auto",
-    referenceDataUrl: null,
-  }
+const imageInput = {
+  ownerEmail: "owner@psd401.net",
+  sessionId: "session-1",
+  prompt: "A purple husky badge",
+  size: "1024x1024",
+  quality: "medium",
+  background: "auto",
+  referenceDataUrl: null,
+}
 
-  beforeEach(() => {
-    getMock.mockResolvedValue({
-      name: "openai_api_key",
-      value: "shared-openai-key",
-      scope: "shared",
-    })
+function useSharedImageKey() {
+  getMock.mockResolvedValue({
+    name: "openai_api_key",
+    value: "shared-openai-key",
+    scope: "shared",
   })
+}
+
+describe("OpenAI image operation", () => {
+  beforeEach(useSharedImageKey)
 
   it("requests the current agent image model", async () => {
     const fetchMock = jest
@@ -405,10 +409,139 @@ describe("OpenAI image operation", () => {
     globalThis.fetch = fetchMock as typeof fetch
     await expect(executeOpenAiImageOperation(imageInput)).resolves.toEqual({
       imageBase64: "aGVsbG8=",
+      model: AGENT_IMAGE_MODEL_ID,
     })
     const body = JSON.parse(String(fetchMock.mock.calls[0][1].body))
     expect(AGENT_IMAGE_MODEL_ID).toBe("gpt-image-2.5-flare")
     expect(body.model).toBe(AGENT_IMAGE_MODEL_ID)
+  })
+
+  it("sends the requested size and a reference image to OpenAI", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ data: [{ b64_json: "aGVsbG8=" }] }))
+    globalThis.fetch = fetchMock as typeof fetch
+    const referenceDataUrl = "data:image/png;base64,aGVsbG8="
+    await executeOpenAiImageOperation({
+      ...imageInput,
+      size: "1024x1536",
+      referenceDataUrl,
+    })
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.openai.com/v1/images/edits",
+    )
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body))
+    expect(body.size).toBe("1024x1536")
+    expect(body.images).toEqual([{ image_url: referenceDataUrl }])
+  })
+
+  it.each([
+    "data:image/png;base64,",
+    "data:image/png;base64,aGVs bG8=",
+    "data:image/svg+xml;base64,aGVsbG8=",
+    "https://example.com/logo.png",
+  ])("refuses the malformed reference image %s", async (referenceDataUrl) => {
+    globalThis.fetch = jest.fn() as typeof fetch
+    await expect(
+      executeOpenAiImageOperation({ ...imageInput, referenceDataUrl }),
+    ).rejects.toThrow("Invalid image operation")
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+})
+
+describe("OpenAI image references and sizes", () => {
+  beforeEach(useSharedImageKey)
+
+  it("combines several reference images with the edit model", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ data: [{ b64_json: "aGVsbG8=" }] }))
+    globalThis.fetch = fetchMock as typeof fetch
+    const logo = "data:image/png;base64,bG9nbw=="
+    const photo = "data:image/jpeg;base64,cGhvdG8="
+    const result = await executeOpenAiImageOperation({
+      ...imageInput,
+      size: "2304x768",
+      referenceDataUrls: [logo, photo],
+    })
+    expect(result.model).toBe(AGENT_IMAGE_EDIT_MODEL_ID)
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body))
+    expect(body.model).toBe(AGENT_IMAGE_EDIT_MODEL_ID)
+    expect(body.images).toEqual([{ image_url: logo }, { image_url: photo }])
+  })
+
+  it("falls back when the project has no access to the edit model", async () => {
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { code: "model_not_found", message: "no access" } },
+          { status: 403 },
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse({ data: [{ b64_json: "aGVsbG8=" }] }))
+    globalThis.fetch = fetchMock as typeof fetch
+    const result = await executeOpenAiImageOperation({
+      ...imageInput,
+      referenceDataUrls: ["data:image/png;base64,bG9nbw=="],
+    })
+    expect(result.model).toBe(AGENT_IMAGE_MODEL_ID)
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1].body)).model).toBe(
+      AGENT_IMAGE_MODEL_ID,
+    )
+  })
+
+  it("does not retry a moderation refusal on another model", async () => {
+    const fetchMock = jest.fn().mockResolvedValueOnce(
+      jsonResponse(
+        { error: { code: "moderation_blocked", message: "refused" } },
+        { status: 400 },
+      ),
+    )
+    globalThis.fetch = fetchMock as typeof fetch
+    await expect(
+      executeOpenAiImageOperation({
+        ...imageInput,
+        referenceDataUrls: ["data:image/png;base64,bG9nbw=="],
+      }),
+    ).rejects.toThrow("Image provider HTTP 400 (moderation_blocked: refused)")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it("refuses more than four reference images", async () => {
+    globalThis.fetch = jest.fn() as typeof fetch
+    await expect(
+      executeOpenAiImageOperation({
+        ...imageInput,
+        referenceDataUrls: Array(5).fill("data:image/png;base64,bG9nbw=="),
+      }),
+    ).rejects.toThrow("Invalid image operation")
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["auto", true],
+    ["2048x1152", true],
+    ["2560x1440", true],
+    ["1920x1080", false],
+    ["3840x2160", false],
+    ["2560x640", false],
+    ["512x512", false],
+    ["wide", false],
+  ])("checks the size %s", (size, allowed) => {
+    expect(isAllowedImageSize(size)).toBe(allowed)
+  })
+
+  it("refuses image data that is not base64", async () => {
+    globalThis.fetch = jest
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ data: [{ b64_json: "aGVsbG8=<html>" }] }),
+      ) as typeof fetch
+    await expect(executeOpenAiImageOperation(imageInput)).rejects.toThrow(
+      "Image provider returned invalid image data",
+    )
   })
 
   // 2026-10-26: a retired model logged only "Image provider HTTP 403", which

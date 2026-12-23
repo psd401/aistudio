@@ -23,7 +23,7 @@ derivation is a safe fallback, not a substitute for real instructional design.
 - **Pre-training**: define key terms first.
 - **Modality**: narrate visuals rather than a wall of on-screen text.
 - **Personalization**: conversational, first-person/second-person voice.
-- **Voice**: a natural TTS voice (`psd-tts --engine long-form`).
+- **Voice**: a natural TTS voice (`psd-tts --engine generative`).
 
 ## Adult learning / andragogy (Knowles)
 Adults are self-directed, bring experience, and need immediate relevance and problem-centered

@@ -650,8 +650,12 @@ async function mediaOperation(event, scratch, prefix) {
 // ── transcribe ───────────────────────────────────────────────────────────────
 
 const LANGUAGE_RE = /^[a-z]{2}-[A-Z]{2}$/;
+const DETECT_LANGUAGE = 'auto';
+// Transcribe labels up to 30 voices. More room makes it split one person into
+// two more often, and few staff recordings have more than ten speakers.
+const MAX_SPEAKERS = 10;
 
-/** Poll one job to a terminal state inside the configured budget. */
+/** Poll one job to a terminal state inside the configured budget. Returns the finished job. */
 async function awaitTranscriptionJob(jobName) {
   const deadline = Date.now() + TRANSCRIBE_TIMEOUT_MS;
   while (Date.now() <= deadline) {
@@ -661,7 +665,7 @@ async function awaitTranscriptionJob(jobName) {
     );
     const job = described.TranscriptionJob;
     const state = job?.TranscriptionJobStatus;
-    if (state === 'COMPLETED') return;
+    if (state === 'COMPLETED') return job;
     if (state === 'FAILED') {
       throw new Error(`transcription failed: ${job?.FailureReason || 'no reason given'}`);
     }
@@ -671,7 +675,43 @@ async function awaitTranscriptionJob(jobName) {
   );
 }
 
-/** Read Transcribe's own JSON result: the plain transcript and the object's version. */
+function clock(seconds) {
+  const total = Math.max(0, Math.floor(Number(seconds) || 0));
+  const minutes = Math.floor((total % 3600) / 60);
+  const parts = [minutes, total % 60].map((part) => String(part).padStart(2, '0'));
+  return [...(total >= 3600 ? [Math.floor(total / 3600)] : []), ...parts].join(':');
+}
+
+/**
+ * Transcribe's result as text. With two or more voices, each turn is its own
+ * line, such as `[02:15] Speaker 2: …`, numbered in the order people first
+ * speak. A recording of one person stays plain text.
+ */
+function formatTranscript(results) {
+  const plain = String(results?.transcripts?.[0]?.transcript || '');
+  const segments = (results?.audio_segments || []).filter((segment) => segment.transcript?.trim());
+  // Words with no speaker to put them under would be lost, so keep plain text.
+  if (segments.some((segment) => !segment.speaker_label)) return { transcript: plain, speakers: 0 };
+
+  const labels = [...new Set(segments.map((segment) => segment.speaker_label))];
+  if (labels.length < 2) return { transcript: plain, speakers: labels.length };
+
+  const turns = [];
+  for (const segment of segments) {
+    const text = segment.transcript.trim();
+    const last = turns.at(-1);
+    if (last?.label === segment.speaker_label) last.text += ` ${text}`;
+    else turns.push({ label: segment.speaker_label, start: segment.start_time, text });
+  }
+  return {
+    transcript: turns
+      .map((turn) => `[${clock(turn.start)}] Speaker ${labels.indexOf(turn.label) + 1}: ${turn.text}`)
+      .join('\n'),
+    speakers: labels.length,
+  };
+}
+
+/** Read Transcribe's own JSON result: the transcript and the object's version. */
 async function readTranscript(bucket, outputKey) {
   const result = await s3().send(
     new GetObjectCommand({ Bucket: bucket, Key: outputKey }),
@@ -680,7 +720,7 @@ async function readTranscript(bucket, outputKey) {
   try {
     const parsed = JSON.parse(rawBody);
     return {
-      transcript: String(parsed?.results?.transcripts?.[0]?.transcript || ''),
+      ...formatTranscript(parsed?.results),
       versionId: result.VersionId,
     };
   } catch (error) {
@@ -698,8 +738,8 @@ async function transcribeOperation(event, prefix) {
     );
   }
   const languageCode = event.languageCode === undefined ? 'en-US' : event.languageCode;
-  if (typeof languageCode !== 'string' || !LANGUAGE_RE.test(languageCode)) {
-    throw new BadRequest('languageCode must look like en-US');
+  if (typeof languageCode !== 'string' || (languageCode !== DETECT_LANGUAGE && !LANGUAGE_RE.test(languageCode))) {
+    throw new BadRequest('languageCode must look like en-US, or be auto');
   }
 
   const bucket = bucketName();
@@ -713,15 +753,18 @@ async function transcribeOperation(event, prefix) {
   await transcribe().send(
     new StartTranscriptionJobCommand({
       TranscriptionJobName: jobName,
-      LanguageCode: languageCode,
+      ...(languageCode === DETECT_LANGUAGE
+        ? { IdentifyLanguage: true }
+        : { LanguageCode: languageCode }),
+      Settings: { ShowSpeakerLabels: true, MaxSpeakerLabels: MAX_SPEAKERS },
       Media: { MediaFileUri: `s3://${bucket}/${prefix}${inputPath}` },
       OutputBucketName: bucket,
       OutputKey: outputKey,
     }),
   );
 
-  await awaitTranscriptionJob(jobName);
-  const { transcript, versionId } = await readTranscript(bucket, outputKey);
+  const job = await awaitTranscriptionJob(jobName);
+  const { transcript, speakers, versionId } = await readTranscript(bucket, outputKey);
   // Best-effort cleanup. A retained scratch object is untidy, not a failure, and
   // must never turn a successful transcription into an error. By exact version:
   // in a versioned bucket a plain delete would keep the transcript. Transcribe
@@ -750,7 +793,8 @@ async function transcribeOperation(event, prefix) {
     transcript: truncated ? transcript.slice(0, MAX_TRANSCRIPT_CHARS) : transcript,
     truncated,
     characters: Math.min(transcript.length, MAX_TRANSCRIPT_CHARS),
-    languageCode,
+    speakers,
+    languageCode: job.LanguageCode || languageCode,
     inputPath,
   });
 }
@@ -801,6 +845,7 @@ exports.handler = async function handler(event) {
 
 // Exported for the unit tests, which drive the pure helpers without Docker.
 exports.testables = {
+  formatTranscript,
   relativeWorkspacePath,
   workspacePrefixOf,
   summariseProbe,

@@ -38,7 +38,7 @@ const workspaceSource = fs.readFileSync(
   "utf8",
 );
 const skillSource = fs.readFileSync(
-  path.join(root, "infra/agent-image/skills/psd-atrium/SKILL.md"),
+  path.join(root, "infra/agent-image/skills/psd-atrium/references/artifact-data.md"),
   "utf8",
 );
 const renderHtmlSource = fs.readFileSync(
@@ -198,7 +198,7 @@ describe("Atrium data-bridge contract", () => {
    * a contract that moved. Assert the load-bearing FACTS, not the prose.
    */
   it("keeps the psd-atrium skill's copy of the contract in step", () => {
-    const heading = "### Live PSD data inside an artifact";
+    const heading = "## Live PSD data inside an artifact";
     expect(skillSource).toContain(heading);
     const section = skillSource.slice(skillSource.indexOf(heading));
 
@@ -247,7 +247,7 @@ describe("Atrium data-bridge contract", () => {
     expect([...hostCodes].sort()).toEqual([...ARTIFACT_BRIDGE_ERROR_CODES].sort());
 
     const skill = fs.readFileSync(
-      path.join(root, "infra/agent-image/skills/psd-atrium/SKILL.md"),
+      path.join(root, "infra/agent-image/skills/psd-atrium/references/artifact-data.md"),
       "utf8",
     );
     const skillCodes = [...skill.matchAll(/^\s*\| `(\w+)` \|/gm)].map((m) => m[1]);

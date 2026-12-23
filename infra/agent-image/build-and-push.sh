@@ -69,8 +69,6 @@ BEDROCK_PLUGIN_VERSION=""
 BEDROCK_PLUGIN_ASSERTION=""
 OPENCLAW_GATEWAY_CLIENT_ID=""
 OPENCLAW_GATEWAY_CLIENT_MODE=""
-PARALLEL_PLUGIN_VERSION=""
-PARALLEL_PLUGIN_ENDPOINT=""
 CID=""
 
 cleanup_build() {
@@ -147,8 +145,6 @@ if [ -n "${CANDIDATE_MANIFEST}" ]; then
   BEDROCK_PLUGIN_ASSERTION="$(candidate_plan_value expectedPluginToken)"
   OPENCLAW_GATEWAY_CLIENT_ID="$(candidate_plan_value gatewayClientId)"
   OPENCLAW_GATEWAY_CLIENT_MODE="$(candidate_plan_value gatewayClientMode)"
-  PARALLEL_PLUGIN_VERSION="$(candidate_plan_value parallelPluginVersion)"
-  PARALLEL_PLUGIN_ENDPOINT="$(candidate_plan_value parallelPluginEndpoint)"
   CANDIDATE_METADATA="$(candidate_plan_value metadata)"
 fi
 
@@ -357,8 +353,6 @@ if [ -n "${CANDIDATE_ID}" ]; then
     --build-arg "BEDROCK_PLUGIN_ASSERTION=${BEDROCK_PLUGIN_ASSERTION}"
     --build-arg "OPENCLAW_GATEWAY_CLIENT_ID=${OPENCLAW_GATEWAY_CLIENT_ID}"
     --build-arg "OPENCLAW_GATEWAY_CLIENT_MODE=${OPENCLAW_GATEWAY_CLIENT_MODE}"
-    --build-arg "PARALLEL_PLUGIN_VERSION=${PARALLEL_PLUGIN_VERSION}"
-    --build-arg "PARALLEL_PLUGIN_ENDPOINT=${PARALLEL_PLUGIN_ENDPOINT}"
   )
 fi
 docker build "${DOCKER_BUILD_ARGS[@]}" "${SCRIPT_DIR}"
