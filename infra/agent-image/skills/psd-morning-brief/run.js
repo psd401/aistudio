@@ -1578,6 +1578,7 @@ function makeSynthesisRequest(snapshot) {
     task:
       'Read the data snapshot, gather every custom section from its listed sources, and write the synthesis JSON. Cross-connect related topics, curate rather than dump, make an explicit decision for every inbox item, and write a complete spoken podcast script.',
     dataFile: null,
+    synthesisFile: null,
     availableSections: sections,
     requiredInboxDecisionIds: requiredInboxIds,
     outputShape: {
@@ -1624,6 +1625,26 @@ function makeSynthesisRequest(snapshot) {
   };
 }
 
+/** Where the synthesis for a snapshot belongs: beside it. */
+function synthesisFileFor(dataFile) {
+  return path.join(path.dirname(dataFile), 'synthesis.json');
+}
+
+function readSynthesisFile(dataFile, givenPath) {
+  const expected = synthesisFileFor(dataFile);
+  const given = givenPath ? path.resolve(givenPath) : expected;
+  const found = [given, expected].find((file) => validatedFs.existsSync(file));
+  if (!found) {
+    throw new BriefError(
+      `there is no synthesis file at ${given}. Write the synthesis JSON to ` +
+        `${expected}, then run --compose again with the same --data-file.`,
+      'synthesis_missing',
+      'input',
+    );
+  }
+  return readJsonFile(found, 'synthesis file');
+}
+
 function writeSnapshot(snapshot, request, outputDir) {
   const directory = outputDir
     ? path.resolve(outputDir)
@@ -1640,9 +1661,16 @@ function writeSnapshot(snapshot, request, outputDir) {
       mode: 0o600,
     },
   );
+  // Hand over the path instead of letting the model invent one. Left to choose,
+  // it wrote the file in one place and passed --compose another, and the whole
+  // brief was lost to an ENOENT (17 briefs, 12 people, 2026-11-27 to 12-23).
+  const synthesisFile = synthesisFileFor(dataFile);
+  // A reused --out-dir must not serve an earlier day's synthesis.
+  validatedFs.rmSync(synthesisFile, { force: true });
   return {
     dataFile,
-    synthesisRequest: { ...request, dataFile },
+    synthesisFile,
+    synthesisRequest: { ...request, dataFile, synthesisFile },
   };
 }
 
@@ -2239,7 +2267,7 @@ function printHelp() {
       '',
       'Usage:',
       '  run.js --user <caller-email> --data-only [--config <path>] [--out-dir <path>]',
-      '  run.js --user <caller-email> --compose --data-file <path> --synthesis-file <path> [--config <path>]',
+      '  run.js --user <caller-email> --compose --data-file <path> [--synthesis-file <path>] [--config <path>]',
       '  run.js --user <caller-email> --both [--config <path>]',
       '  run.js --test',
       '',
@@ -2305,27 +2333,22 @@ async function main(argv = process.argv, deps = {}) {
   }
 
   if (args.compose === true) {
-    if (
-      typeof args.data_file !== 'string' ||
-      typeof args.synthesis_file !== 'string'
-    ) {
+    if (typeof args.data_file !== 'string') {
       throw new BriefError(
-        '--compose requires --data-file and --synthesis-file',
+        '--compose requires --data-file',
         'bad_args',
         'arguments',
       );
     }
+    const dataFile = path.resolve(args.data_file);
     const result = await composeBrief(
       {
         user,
         config,
-        snapshot: readJsonFile(
-          path.resolve(args.data_file),
-          'data snapshot',
-        ),
-        synthesis: readJsonFile(
-          path.resolve(args.synthesis_file),
-          'synthesis file',
+        snapshot: readJsonFile(dataFile, 'data snapshot'),
+        synthesis: readSynthesisFile(
+          dataFile,
+          typeof args.synthesis_file === 'string' ? args.synthesis_file : '',
         ),
         mode: 'compose',
       },
