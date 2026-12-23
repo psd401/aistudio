@@ -15,6 +15,7 @@ const { validatedFsPromises } = require('../validated-fs.cjs');
 const { spawn } = require('node:child_process');
 const http = require('node:http');
 const path = require('node:path');
+const { createInterface } = require('node:readline');
 
 // The policy that infra/lib/atrium-sandbox-host-page.ts puts on artifacts, with
 // the CDN list from infra/cdk.json (page-check.test.js compares them). Sent as a
@@ -73,25 +74,29 @@ function servePage(html) {
   });
 }
 
+// The bus messages come with every run in a container and bury the cause.
+const BUS_NOISE = /dbus\/(bus|object_proxy)\.cc/;
+
 /**
  * `ready` is the DevTools address, which Chromium prints on stderr. `stopped`
  * rejects if Chromium quits at any point, with what it said: in Lambda, that text
  * is the only clue to a refused process or a missing library.
  */
 function watch(child) {
-  let stderr = '';
+  const said = [];
   let onReady;
   const ready = new Promise((resolve) => { onReady = resolve; });
-  child.stderr.setEncoding('utf8');
-  child.stderr.on('data', (chunk) => {
-    stderr = (stderr + chunk).slice(-8000);
-    const match = /DevTools listening on (ws:\/\/\S+)/.exec(stderr);
+  createInterface({ input: child.stderr }).on('line', (line) => {
+    const match = /DevTools listening on (ws:\/\/\S+)/.exec(line);
     if (match) onReady(match[1]);
+    // A crash prints FATAL and then a long stack, so that line is kept first.
+    if (line.includes(':FATAL:')) said.unshift(line);
+    else if (line && !BUS_NOISE.test(line) && said.length < 200) said.push(line);
   });
   const stopped = new Promise((_resolve, reject) => {
     child.once('error', reject);
     child.once('close', (code, signal) =>
-      reject(new Error(`Chromium stopped (${code ?? signal}): ${stderr.trim().slice(-1500)}`)),
+      reject(new Error(`Chromium stopped (${code ?? signal}): ${said.join('\n').slice(0, 1500)}`)),
     );
   });
   return { ready, stopped };
