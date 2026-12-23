@@ -660,7 +660,13 @@ class TestAgentBrokerRoute(unittest.TestCase):
                     sync_token,
                 )
             )
-        for operation in ("publish", "drive-upload", "deliver-to-drive"):
+        for operation in (
+            "publish",
+            "drive-upload",
+            "deliver-to-drive",
+            "scratch-upload",
+            "scratch-delete",
+        ):
             self.assertFalse(
                 _workspace_flush_request_allowed(
                     "/api/agent/workspace-storage",
@@ -740,6 +746,9 @@ class TestAgentBrokerRoute(unittest.TestCase):
             "download-public",
             "drive-upload",
             "deliver-to-drive",
+            "scratch-upload",
+            "scratch-download",
+            "scratch-delete",
         ):
             self.assertTrue(
                 _workspace_flush_request_allowed(

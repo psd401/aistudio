@@ -629,10 +629,9 @@ async function mediaOperation(event, scratch, prefix) {
       Key: `${prefix}${outputPath}`,
       Body: body,
       ContentType: preset.contentType,
-      // Match the workspace's own object tagging so the retention lifecycle
-      // rule applies to what this function writes, exactly as it does to
-      // everything the agent writes through the broker.
-      Tagging: 'Scope=private',
+      // Transport, not workspace content: the skill downloads it and deletes it.
+      // The tag puts whatever is left behind under the one-day lifecycle rule.
+      Tagging: 'Scope=media-scratch',
     }),
   );
 
@@ -672,15 +671,18 @@ async function awaitTranscriptionJob(jobName) {
   );
 }
 
-/** Read Transcribe's own JSON result and pull the plain transcript out of it. */
-async function readTranscriptText(bucket, outputKey) {
+/** Read Transcribe's own JSON result: the plain transcript and the object's version. */
+async function readTranscript(bucket, outputKey) {
   const result = await s3().send(
     new GetObjectCommand({ Bucket: bucket, Key: outputKey }),
   );
   const rawBody = await result.Body.transformToString();
   try {
     const parsed = JSON.parse(rawBody);
-    return String(parsed?.results?.transcripts?.[0]?.transcript || '');
+    return {
+      transcript: String(parsed?.results?.transcripts?.[0]?.transcript || ''),
+      versionId: result.VersionId,
+    };
   } catch (error) {
     throw new Error('Transcribe returned a result that is not JSON', { cause: error });
   }
@@ -704,8 +706,9 @@ async function transcribeOperation(event, prefix) {
   const jobName = `agent-media-${randomUUID()}`;
   // Transcribe writes its JSON result to a bucket we nominate. Keep it inside
   // the owner's own prefix so the intermediate is subject to the same access
-  // boundary as the audio, then delete it once the text has been read.
-  const outputKey = `${prefix}.transcribe-scratch/${jobName}.json`;
+  // boundary as the audio, then delete it once the text has been read. The
+  // folder is checkpoint-excluded, so a save during the job ignores it.
+  const outputKey = `${prefix}.media-scratch/${jobName}.json`;
 
   await transcribe().send(
     new StartTranscriptionJobCommand({
@@ -718,13 +721,21 @@ async function transcribeOperation(event, prefix) {
   );
 
   await awaitTranscriptionJob(jobName);
-  const transcript = await readTranscriptText(bucket, outputKey);
+  const { transcript, versionId } = await readTranscript(bucket, outputKey);
   // Best-effort cleanup. A retained scratch object is untidy, not a failure, and
-  // must never turn a successful transcription into an error.
+  // must never turn a successful transcription into an error. By exact version:
+  // in a versioned bucket a plain delete would keep the transcript. Transcribe
+  // writes it untagged, so no lifecycle rule would remove it either.
   try {
-    await s3().send(new DeleteObjectCommand({ Bucket: bucket, Key: outputKey }));
-  } catch {
-    /* lifecycle will reap it */
+    await s3().send(
+      new DeleteObjectCommand({
+        Bucket: bucket,
+        Key: outputKey,
+        ...(versionId ? { VersionId: versionId } : {}),
+      }),
+    );
+  } catch (error) {
+    console.error('[agent-media] transcript cleanup failed:', error?.name || 'Error');
   }
 
   if (transcript.trim() === '') {

@@ -15,6 +15,9 @@ const finalizeWorkspaceCheckpointMock = jest.fn()
 const deleteWorkspacePathMock = jest.fn()
 const releaseWorkspaceUploadsMock = jest.fn()
 const createDriveDeliveryUploadMock = jest.fn()
+const createMediaScratchUploadUrlMock = jest.fn()
+const createMediaScratchDownloadUrlMock = jest.fn()
+const deleteMediaScratchMock = jest.fn()
 const deliverStagedUploadToDriveMock = jest.fn()
 const executeQueryMock = jest.fn()
 
@@ -67,6 +70,11 @@ jest.mock("@/lib/agent-workspace/storage-broker", () => ({
     deleteWorkspacePathMock(...args),
   releaseWorkspaceUploads: (...args: unknown[]) =>
     releaseWorkspaceUploadsMock(...args),
+  createMediaScratchUploadUrl: (...args: unknown[]) =>
+    createMediaScratchUploadUrlMock(...args),
+  createMediaScratchDownloadUrl: (...args: unknown[]) =>
+    createMediaScratchDownloadUrlMock(...args),
+  deleteMediaScratch: (...args: unknown[]) => deleteMediaScratchMock(...args),
   createDriveDeliveryUpload: (...args: unknown[]) =>
     createDriveDeliveryUploadMock(...args),
   deliverStagedUploadToDrive: (...args: unknown[]) =>
@@ -168,6 +176,32 @@ describe("POST /api/agent/workspace-storage", () => {
 
     expect(response.status).toBe(403)
     expect(listWorkspaceObjectsMock).not.toHaveBeenCalled()
+  })
+
+  it("carries media scratch in the signed owner's prefix, with no workspace generation", async () => {
+    const path = ".media-scratch/36bb0456-1c51-4fb8-97d1-4e87d02765ce.m4a"
+    const checksumSha256 = "A".repeat(43) + "="
+    createMediaScratchUploadUrlMock.mockResolvedValue({ uploadUrl: "u" })
+    createMediaScratchDownloadUrlMock.mockResolvedValue({ downloadUrl: "d" })
+    deleteMediaScratchMock.mockResolvedValue({ deleted: true })
+
+    const responses = [
+      await POST(
+        request({ operation: "scratch-upload", path, contentLength: 4, checksumSha256 })
+      ),
+      await POST(request({ operation: "scratch-download", path })),
+      await POST(request({ operation: "scratch-delete", path })),
+    ]
+
+    expect(responses.map(({ status }) => status)).toEqual([200, 200, 200])
+    expect(createMediaScratchUploadUrlMock).toHaveBeenCalledWith({
+      signedWorkspacePrefix: "workspaces/owner/",
+      relativePath: path,
+      contentLength: 4,
+      checksumSha256,
+    })
+    expect(createMediaScratchDownloadUrlMock).toHaveBeenCalledWith("workspaces/owner/", path)
+    expect(deleteMediaScratchMock).toHaveBeenCalledWith("workspaces/owner/", path)
   })
 
   it("lists only from the signed workspace prefix", async () => {

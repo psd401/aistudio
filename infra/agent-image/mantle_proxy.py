@@ -868,6 +868,12 @@ def _workspace_flush_request_allowed(
         # Private Drive delivery (#1885): psd-publish-file's default path.
         "drive-upload",
         "deliver-to-drive",
+        # psd-transcribe and psd-media transport. The web broker accepts only
+        # `.media-scratch/<uuid>` paths for these, so they can't reach the
+        # private workspace that "upload", "download" and "delete" can.
+        "scratch-upload",
+        "scratch-download",
+        "scratch-delete",
     }:
         return False
     # Model-callable public operations remain available during an active turn,

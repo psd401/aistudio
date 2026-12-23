@@ -8,7 +8,10 @@ import {
   completeWorkspaceUpload,
   commitWorkspaceCheckpoint,
   deliverStagedUploadToDrive,
+  deleteMediaScratch,
   deleteWorkspacePath,
+  createMediaScratchDownloadUrl,
+  createMediaScratchUploadUrl,
   createWorkspaceDownloadUrl,
   createWorkspaceUploadUrl,
   ensureWorkspaceCheckpoint,
@@ -60,6 +63,10 @@ const STORAGE_OPERATIONS = new Set([
   // this JSON route.
   "drive-upload",
   "deliver-to-drive",
+  // Transport for the media skills, bounded to `.media-scratch/<uuid>`.
+  "scratch-upload",
+  "scratch-download",
+  "scratch-delete",
   "complete-upload",
   "release-upload",
   "ensure-checkpoint",
@@ -94,6 +101,9 @@ type StorageRequest = {
     | "download-public"
     | "drive-upload"
     | "deliver-to-drive"
+    | "scratch-upload"
+    | "scratch-download"
+    | "scratch-delete"
     | "complete-upload"
     | "release-upload"
     | "ensure-checkpoint"
@@ -280,6 +290,23 @@ async function executeStorageOperation(
     case "deliver-to-drive":
       return input.reservationId
         ? deliverStagedUploadToDrive(context.ownerEmail, input.reservationId)
+        : null
+    case "scratch-upload":
+      return input.path && input.contentLength && input.checksumSha256
+        ? createMediaScratchUploadUrl({
+            signedWorkspacePrefix: context.workspacePrefix,
+            relativePath: input.path,
+            contentLength: input.contentLength,
+            checksumSha256: input.checksumSha256,
+          })
+        : null
+    case "scratch-download":
+      return input.path
+        ? createMediaScratchDownloadUrl(context.workspacePrefix, input.path)
+        : null
+    case "scratch-delete":
+      return input.path
+        ? deleteMediaScratch(context.workspacePrefix, input.path)
         : null
     case "complete-upload":
       return input.reservationId

@@ -90,6 +90,15 @@ export class AgentMediaFunction extends Construct {
           actions: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
           resources: [`${workspaceBucket.bucketArn}/*`],
         }),
+        // A PutObject that carries a tag needs this as well, or S3 refuses the
+        // whole write. The exact-version delete removes a transcript for good
+        // in a versioned bucket. Both reach the transport folder only.
+        new iam.PolicyStatement({
+          sid: "ManageMediaScratchObjects",
+          effect: iam.Effect.ALLOW,
+          actions: ["s3:PutObjectTagging", "s3:DeleteObjectVersion"],
+          resources: [`${workspaceBucket.bucketArn}/*/.media-scratch/*`],
+        }),
         new iam.PolicyStatement({
           sid: "NeverTouchPublicArtifacts",
           effect: iam.Effect.DENY,

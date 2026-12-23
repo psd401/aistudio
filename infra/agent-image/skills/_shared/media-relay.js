@@ -24,7 +24,7 @@ const { validatedFs } = require("../../../validated-fs.cjs");
  */
 
 const http = require('node:http');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const path = require('node:path');
 const { requestAgentBroker } = require('./agent-broker');
 
@@ -59,10 +59,11 @@ function scratchPath(extension) {
 /**
  * Put a local file into the owner's private scratch prefix.
  *
- * Deliberately NOT generation-fenced: `complete-upload`'s generation argument is
- * optional, and a mid-turn skill upload must not participate in the turn's
- * finalization protocol. Because the target is checkpoint-excluded, an unfenced
- * write here cannot desync the workspace generation either way.
+ * Uses the broker's `scratch-*` operations. The plain `upload`, `download` and
+ * `delete` belong to the root-only workspace sync: a skill calling them is
+ * refused with "Unsupported agent operation". There is nothing to complete
+ * afterwards, because the target is checkpoint-excluded and the signed PUT goes
+ * straight to it.
  */
 async function uploadScratch(localPath) {
   let stat;
@@ -81,36 +82,32 @@ async function uploadScratch(localPath) {
   }
 
   const workspacePath = scratchPath(path.extname(localPath));
+  const bytes = validatedFs.readFileSync(localPath);
   const prepared = await requestAgentBroker('/api/agent/workspace-storage', {
-    operation: 'upload',
+    operation: 'scratch-upload',
     path: workspacePath,
-    contentLength: stat.size,
-    idempotencyKey: randomUUID(),
+    contentLength: bytes.byteLength,
+    checksumSha256: createHash('sha256').update(bytes).digest('base64'),
   });
-  if (typeof prepared?.uploadUrl !== 'string' || typeof prepared?.reservationId !== 'string') {
+  if (typeof prepared?.uploadUrl !== 'string' || !prepared.requiredHeaders) {
     fail('workspace upload was not prepared');
   }
 
   const response = await fetch(prepared.uploadUrl, {
     method: 'PUT',
-    headers: prepared.requiredHeaders || {},
-    body: validatedFs.readFileSync(localPath),
+    headers: prepared.requiredHeaders,
+    body: bytes,
     redirect: 'error',
     signal: AbortSignal.timeout(300_000),
   });
   if (!response.ok) fail(`workspace upload failed: HTTP ${response.status}`);
-
-  await requestAgentBroker('/api/agent/workspace-storage', {
-    operation: 'complete-upload',
-    reservationId: prepared.reservationId,
-  });
   return workspacePath;
 }
 
 /** Pull a scratch object back down to a local path. */
 async function downloadScratch(workspacePath, localPath) {
   const prepared = await requestAgentBroker('/api/agent/workspace-storage', {
-    operation: 'download',
+    operation: 'scratch-download',
     path: workspacePath,
   });
   if (typeof prepared?.downloadUrl !== 'string') {
@@ -135,11 +132,11 @@ async function downloadScratch(workspacePath, localPath) {
 async function deleteScratch(workspacePath) {
   try {
     await requestAgentBroker('/api/agent/workspace-storage', {
-      operation: 'delete',
+      operation: 'scratch-delete',
       path: workspacePath,
     });
   } catch {
-    /* the workspace lifecycle reaps it */
+    /* the one-day scratch lifecycle rule reaps it */
   }
 }
 
