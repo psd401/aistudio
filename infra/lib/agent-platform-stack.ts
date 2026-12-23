@@ -787,8 +787,10 @@ export class AgentPlatformStack extends cdk.Stack {
     // scheduled post; the router reads it and resolves the reply to that run's
     // conversation. Threads with no row keep today's key.
     //
-    // No PITR: every row is a 14-day TTL pointer that cron rewrites on the
-    // next run, and losing one degrades to exactly the old behaviour.
+    // It also holds one row per schedule: the Chat session its runs share.
+    //
+    // No PITR: every row is a TTL pointer that cron rewrites on the next run,
+    // and losing one degrades to the old key or opens a new Chat session.
     resources.threadSessionsTable = new dynamodb.Table(this, 'AgentThreadSessionsTable', {
       tableName: `psd-agent-thread-sessions-${environment}`,
       partitionKey: { name: 'threadKey', type: dynamodb.AttributeType.STRING },
@@ -2084,12 +2086,13 @@ export class AgentPlatformStack extends cdk.Stack {
     );
 
     // Thread → conversation map (#1891). Cron writes one pointer row per
-    // delivered scheduled post and never reads the table back.
+    // delivered scheduled post, and reads back only the row that names the Chat
+    // session a schedule already posts into.
     resources.cronLambdaRole.addToPolicy(
       new iam.PolicyStatement({
-        sid: 'ThreadSessionMapWrite',
+        sid: 'ThreadSessionMapReadWrite',
         effect: iam.Effect.ALLOW,
-        actions: ['dynamodb:PutItem'],
+        actions: ['dynamodb:GetItem', 'dynamodb:PutItem'],
         resources: [resources.threadSessionsTable.tableArn],
         conditions: {
           StringEquals: {
@@ -2508,12 +2511,16 @@ export class AgentPlatformStack extends cdk.Stack {
         ROUTER_QUEUE_URL: resources.routerQueue.queueUrl,
         SCHEDULE_RECONCILIATION_QUEUE_URL:
           resources.cronReconciliationQueue.queueUrl,
-        // Write-only here: one row per delivered scheduled post so a reply in
-        // that Chat thread reaches this run's conversation (#1891).
+        // One row per delivered scheduled post so a reply in that Chat thread
+        // reaches this run's conversation (#1891), and one per schedule naming
+        // the Chat session its runs share.
         THREAD_SESSIONS_TABLE: resources.threadSessionsTable.tableName,
         // Gives each scheduled post's Chat session a title. Only where the Chat
         // app has Agentic features on; elsewhere Google refuses the update.
         CHAT_SESSION_TITLES: String(environment === 'dev'),
+        // Every run of a schedule posts into one Chat session instead of
+        // opening a new one each time.
+        SCHEDULES_SHARE_SESSION: String(environment === 'dev'),
         // Used for exactly one call: minting the owner's re-authorization
         // link for a schedule that failed on a revoked Google grant (#1890).
         // Empty → the owner still gets the failure DM, worded without a link.
