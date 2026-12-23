@@ -729,7 +729,14 @@ def _serialize_invocations(function):
         seat = await _turn_group.enter(
             sharing_key(payload, _INVOCATION_CONTEXT_RE.fullmatch)
         )
-        _private_turns.enter(seat, payload)
+        context = args[1] if len(args) > 1 else kwargs.get("context")
+        _private_turns.enter(
+            seat,
+            payload,
+            _resolve_conversation_session_id(
+                payload, getattr(context, "session_id", "unknown")
+            ),
+        )
         logger.info("turn admitted: leads=%s", seat.leads)
 
         async def leave_group() -> bool | None:

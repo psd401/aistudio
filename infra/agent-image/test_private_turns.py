@@ -5,13 +5,13 @@ import os
 import stat
 import tempfile
 import unittest
+from unittest import mock
 
 from private_turns import PrivateTurns, is_private
 
-DM = {"prompt": "hi", "conversation_session_id": "agent-chat-dm"}
-OTHER_DM = {"prompt": "hi", "conversation_session_id": "agent-chat-dm2"}
+DM = {"prompt": "hi"}
 SPACE = {**DM, "audience": "shared-space"}
-CONSULTATION = {**DM, "invoked_by_email": "colleague@psd401.net"}
+CONSULTATION = {**DM, "invoked_by_email": "colleague@example.com"}
 
 
 class PrivateTurnsTest(unittest.TestCase):
@@ -42,8 +42,8 @@ class PrivateTurnsTest(unittest.TestCase):
 
     def test_a_private_turn_is_published_while_it_runs(self):
         seat = object()
-        self.turns.enter(seat, DM)
-        self.assertEqual(self.published(), ["agent-chat-dm"])
+        self.turns.enter(seat, DM, "dm")
+        self.assertEqual(self.published(), ["dm"])
         self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o644)
         self.turns.leave(seat)
         self.assertIsNone(self.published())
@@ -51,30 +51,27 @@ class PrivateTurnsTest(unittest.TestCase):
     def test_a_space_or_consultation_turn_is_never_published(self):
         for payload in (SPACE, CONSULTATION):
             seat = object()
-            self.turns.enter(seat, payload)
+            self.turns.enter(seat, payload, "dm")
             self.assertIsNone(self.published())
             self.turns.leave(seat)
 
     def test_one_shared_turn_beside_private_ones_turns_search_off(self):
         first, second, shared = object(), object(), object()
-        self.turns.enter(first, DM)
-        self.turns.enter(second, OTHER_DM)
-        self.assertEqual(self.published(), ["agent-chat-dm", "agent-chat-dm2"])
-        self.turns.enter(shared, SPACE)
+        self.turns.enter(first, DM, "dm")
+        self.turns.enter(second, DM, "dm2")
+        self.assertEqual(self.published(), ["dm", "dm2"])
+        self.turns.enter(shared, SPACE, "space")
         self.assertIsNone(self.published())
         self.turns.leave(first)
         self.assertIsNone(self.published())
         self.turns.leave(shared)
-        self.assertEqual(self.published(), ["agent-chat-dm2"])
+        self.assertEqual(self.published(), ["dm2"])
 
     def test_a_failed_write_leaves_search_off_and_the_turn_alive(self):
-        with open(os.path.dirname(self.path), "w", encoding="utf-8"):
-            pass  # a file where the directory should be
-        turns = PrivateTurns(os.path.join(os.path.dirname(self.path), "x", "p.json"))
-        try:
-            turns.enter(object(), DM)
-        except NotADirectoryError:
-            self.fail("a turn must not fail because the file can't be written")
+        self.turns.enter(object(), DM, "dm")
+        with mock.patch("private_turns.os.replace", side_effect=OSError("full")):
+            self.turns.enter(object(), DM, "dm2")
+        self.assertIsNone(self.published())
 
 
 if __name__ == "__main__":

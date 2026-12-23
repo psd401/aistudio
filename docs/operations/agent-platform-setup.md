@@ -1439,7 +1439,12 @@ still the full Gemini report. The skill's first section says which one to use.
 
 The tool sets no thinking level, and OpenClaw then uses high.
 `openclaw_default_effort.mjs` changes that fallback to low when the image is
-built, for every Bedrock call that names no level.
+built, for Bedrock calls that name no level on a model that always thinks, such
+as Sonnet 5.6.
+
+The question and its searches go to Parallel, the same web search service that
+the agent's ordinary `web_search` uses. The skill tells the agent to leave out
+student names and other private details.
 
 ## Plugin and skill installs are blocked
 

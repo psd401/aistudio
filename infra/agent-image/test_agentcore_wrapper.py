@@ -11,10 +11,12 @@ stubbed in sys.modules so the pure helper can be imported and tested.
 
 import asyncio
 import inspect
+import json
 import os
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 _STUB_MODULES = ("harness_adapter", "workspace_sync", "bedrock_agentcore")
@@ -531,7 +533,11 @@ class TestPastChatsAreOnlyOpenDuringPrivateTurns(unittest.IsolatedAsyncioTestCas
             seen = []
 
             async def invocation(payload, context):
-                seen.append(os.path.exists(path))
+                seen.append(
+                    json.loads(Path(path).read_text())["conversations"]
+                    if os.path.exists(path)
+                    else None
+                )
                 yield {"result": "ok"}
 
             with mock.patch.object(
@@ -544,20 +550,33 @@ class TestPastChatsAreOnlyOpenDuringPrivateTurns(unittest.IsolatedAsyncioTestCas
                 new=mock.AsyncMock(return_value=True),
             ):
                 serialized = agentcore_wrapper._serialize_invocations(invocation)
-                async for _ in serialized(payload, None):
+                async for _ in serialized(
+                    payload, mock.Mock(session_id="runtime")
+                ):
                     pass
             return seen, os.path.exists(path)
 
     async def test_direct_message(self):
-        self.assertEqual(await self.drive({"prompt": "hi"}), ([True], False))
+        chat = "agent-chat-" + "a" * 64
+        self.assertEqual(
+            await self.drive({"prompt": "hi", "conversation_session_id": chat}),
+            ([[chat]], False),
+        )
+
+    async def test_names_the_runtime_session_when_the_payload_has_no_chat(self):
+        # OpenClaw then keeps the chat under that name, so the search must too.
+        for extra in ({}, {"conversation_session_id": "not valid!"}):
+            self.assertEqual(
+                await self.drive({"prompt": "hi", **extra}), ([["runtime"]], False)
+            )
 
     async def test_shared_space_and_consultation(self):
         for extra in (
             {"audience": "shared-space"},
-            {"invoked_by_email": "colleague@psd401.net"},
+            {"invoked_by_email": "colleague@example.com"},
         ):
             self.assertEqual(
-                await self.drive({"prompt": "hi", **extra}), ([False], False)
+                await self.drive({"prompt": "hi", **extra}), ([None], False)
             )
 
 

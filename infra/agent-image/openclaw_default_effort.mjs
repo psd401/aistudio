@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- * Bedrock calls that don't ask for a thinking level use low effort.
+ * Bedrock calls that don't ask for a thinking level use low effort, on models
+ * that always think (Sonnet 5.6 is one).
  *
  * Our turns already run on low. The built-in `deep_research` tool names no level,
  * so Sonnet 5.6 fell back to high while the tool allows each answer only 4,096

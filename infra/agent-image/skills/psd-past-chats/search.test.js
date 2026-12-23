@@ -10,10 +10,10 @@ const { DatabaseSync } = require('node:sqlite');
 
 const { run } = require('./search.js');
 
-const CALLER = '[caller: Pat Lee <pat@psd401.net>]\n[now: Monday]';
+const CALLER = '[caller: Owner <owner@example.com>]\n[now: Monday]';
 const SPACE = '\n[audience: shared Google Chat space — public to all space members]';
 const CONSULT =
-  '[agent-owner: Pat Lee <pat@psd401.net>]\n[now: Monday]\n[cross-user-invocation: Sam <sam@psd401.net> is consulting you]';
+  '[agent-owner: Owner <owner@example.com>]\n[now: Monday]\n[cross-user-invocation: Colleague <colleague@example.com> is consulting you]';
 
 let root;
 let db;

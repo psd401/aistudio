@@ -39,11 +39,8 @@ class PrivateTurns:
         # The conversation of a private turn; None for any other turn.
         self._running: Dict[int, Optional[str]] = {}
 
-    def enter(self, seat: object, payload: object) -> None:
-        conversation = None
-        if is_private(payload):
-            conversation = str(payload.get("conversation_session_id") or "")
-        self._running[id(seat)] = conversation
+    def enter(self, seat: object, payload: object, conversation: str) -> None:
+        self._running[id(seat)] = conversation if is_private(payload) else None
         self._publish()
 
     def leave(self, seat: object) -> None:
@@ -65,7 +62,7 @@ class PrivateTurns:
             os.makedirs(directory, mode=0o755, exist_ok=True)
             os.chmod(directory, 0o755)
             with open(temporary, "w", encoding="utf-8") as handle:
-                json.dump({"conversations": [c for c in conversations if c]}, handle)
+                json.dump({"conversations": conversations}, handle)
             os.chmod(temporary, 0o644)
             os.replace(temporary, self._path)
         except OSError:
