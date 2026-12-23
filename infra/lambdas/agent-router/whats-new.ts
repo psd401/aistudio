@@ -34,7 +34,7 @@ export async function withWhatsNew(
   claim: (version: string) => Promise<boolean>
 ): Promise<string> {
   const isCard = reply.includes(RICH_ENVELOPE_OPEN);
-  // To somebody who started after the change, nothing here is new.
+  // To somebody who started that day or later, nothing here is new.
   const isNewPerson = (reader.createdAt ?? '') > WHATS_NEW_VERSION;
   if (
     !reply.trim() ||

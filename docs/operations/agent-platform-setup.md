@@ -1409,6 +1409,10 @@ everyone. Deploy the image and the router together.
 `WHATS_NEW_NOTE` on the router turns the note on. It is set for dev only, because
 the note names features that are dev only.
 
+The skill has no such switch: it is part of the image. Before an image with it
+goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
+`CHAT_LIVE_PROGRESS`, `CHAT_NATIVE_MARKDOWN`), or take those lines out.
+
 ## Plugin and skill installs are blocked
 
 `openclaw doctor --fix`, which the wrapper runs once per workspace, updates any
