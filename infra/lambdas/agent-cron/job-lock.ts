@@ -38,6 +38,12 @@ export type JobLockResult =
       severity: 'error' | 'warn';
       errorMessage: string;
       ownerFireKey?: string | null;
+      /**
+       * The lock is held, but not by a scheduled fire: a chat, a consultation
+       * or a background job started from one. Every fire that owns a claim
+       * writes its key, so such a holder is never this fire.
+       */
+      heldByChat?: boolean;
     };
 
 export type JobLockFailure = Exclude<JobLockResult, { acquired: true }>;
@@ -121,6 +127,7 @@ export async function tryAcquireJobLock(
     const errorName = (error as { name?: string } | null)?.name;
     if (errorName === 'ConditionalCheckFailedException') {
       let ownerFireKey: string | null | undefined;
+      let heldByChat = false;
       if (fireKey) {
         if (!dynamoClient.get) {
           return {
@@ -142,6 +149,7 @@ export async function tryAcquireJobLock(
               ? current.Item.fireKey
               : undefined
             : null;
+          heldByChat = ownerFireKey === undefined;
         } catch (lookupError) {
           const detail = sanitizeDiagnostic(
             lookupError instanceof Error
@@ -168,6 +176,7 @@ export async function tryAcquireJobLock(
         severity: 'warn',
         errorMessage,
         ...(fireKey ? { ownerFireKey } : {}),
+        ...(heldByChat ? { heldByChat } : {}),
       };
     }
     const detail = sanitizeDiagnostic(

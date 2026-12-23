@@ -105,7 +105,7 @@ describe('recordRun contention settling', () => {
       run({
         status: 'error',
         errorMessage:
-          'Owner workspace is active for another schedule; retrying this fire',
+          'Owner workspace is active for another schedule or chat; retrying this fire',
         failure: { severity: 'warn', context: { phase: 'schedule-fire' } },
       }),
       log,

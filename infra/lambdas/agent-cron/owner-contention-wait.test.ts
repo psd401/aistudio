@@ -45,6 +45,20 @@ describe('isOwnerWorkspaceContention', () => {
     ).toBe(true);
   });
 
+  it('waits when one of the owner\'s chats holds the workspace', () => {
+    // A chat's lock carries no fire key. Without this wait the fire had only
+    // Scheduler's quick retries, and was dropped while the owner was chatting.
+    expect(
+      isOwnerWorkspaceContention(
+        { ...contention(), heldByChat: true },
+        claim(OWN_FIRE_KEY),
+      ),
+    ).toBe(true);
+    expect(
+      isOwnerWorkspaceContention({ ...contention(), heldByChat: true }, null),
+    ).toBe(false);
+  });
+
   it('does NOT wait for a duplicate delivery of this same fire', () => {
     // Same fire key on both sides: this is one fire meeting its own lock, which
     // coalesces. Waiting would stall the run that is already in flight.

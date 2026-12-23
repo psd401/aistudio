@@ -161,6 +161,23 @@ class GatewayTokenTests(unittest.TestCase):
         self.assertNotIn("CANDIDATE_MANTLE_BEARER_TOKEN", child_environment)
         self.assertTrue(popen.call_args.kwargs["start_new_session"])
 
+    def test_a_gateway_never_restarts_work_the_last_one_was_stopped_in(self):
+        # OpenClaw resumes interrupted work only under the same scope token.
+        scopes = []
+        for _ in range(2):
+            adapter = harness_adapter.OpenClawAdapter()
+            with mock.patch.object(
+                harness_adapter.subprocess, "Popen"
+            ) as popen, mock.patch.object(adapter, "_wait_for_ready"):
+                adapter.configure({"gateway_port": 3100})
+                adapter._process = None
+                adapter.configure({"gateway_port": 3100})
+            scopes += [
+                call.kwargs["env"]["OPENCLAW_GATEWAY_RESTART_RESUME_SCOPE"]
+                for call in popen.call_args_list
+            ]
+        self.assertEqual(len(set(scopes)), 4)
+
     def test_shutdown_kills_stubborn_children_after_parent_exits(self):
         adapter = harness_adapter.OpenClawAdapter()
         process = mock.Mock()

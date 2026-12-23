@@ -815,8 +815,8 @@ export async function settlePromotedTurnFailure(
  *
  * Every schedule an owner has shares ONE workspace lock, so schedules on the
  * same cadence contend by design: `schedule-fire.ts` records
- * "Owner workspace is active for another schedule; retrying this fire" and the
- * retry then works. One owner with three schedules all firing every 15 minutes
+ * "Owner workspace is active for another schedule or chat; retrying this fire"
+ * and the retry then works. One owner with three schedules all firing every 15 minutes
  * produced ~192 of those warn rows a day, which buried the real failures they
  * sit next to in the operator feed.
  *

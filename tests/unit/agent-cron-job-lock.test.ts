@@ -96,6 +96,31 @@ describe("agent-cron per-schedule promotion lock", () => {
     })
   })
 
+  it("says when a chat, not a schedule, holds the session lock", async () => {
+    const contention = Object.assign(new Error("already held"), {
+      name: "ConditionalCheckFailedException",
+    })
+    const acquire = (current: { Item?: Record<string, unknown> }) =>
+      tryAcquireJobLock(
+        SESSION_ID,
+        TABLE,
+        {
+          put: jest.fn().mockRejectedValue(contention),
+          get: jest.fn().mockResolvedValue(current),
+          delete: jest.fn(),
+        },
+        logger(),
+        "schedule-fire#schedule-id#2026-07-28T15:00:00Z",
+      )
+
+    await expect(acquire({ Item: { kind: "turn" } })).resolves.toMatchObject({
+      phase: "lock-contention",
+      heldByChat: true,
+    })
+    // Released between the failed write and the lookup: nobody holds it.
+    await expect(acquire({})).resolves.not.toHaveProperty("heldByChat")
+  })
+
   it("rejects an overlapping invocation before its callback can launch a job", async () => {
     const contention = Object.assign(new Error("already held"), {
       name: "ConditionalCheckFailedException",

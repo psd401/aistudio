@@ -50,6 +50,23 @@ class ContextWindowTests(unittest.TestCase):
         self.assertTrue(ccc.check_context_windows(cfg))
 
 
+class ChatHistoryKeptTests(unittest.TestCase):
+    def test_moving_old_chats_out_of_the_database_is_rejected(self):
+        for cfg in (
+            {},
+            {"session": {"maintenance": {}}},
+            {"session": {"maintenance": {"coldStorage": {"enabled": True}}}},
+            {"session": {"maintenance": {"coldStorage": {"afterDays": 90}}}},
+        ):
+            with self.subTest(cfg=cfg):
+                self.assertEqual(len(ccc.check_chat_history_kept(cfg)), 1)
+
+    def test_the_shipped_config_keeps_them(self):
+        path = os.path.join(os.path.dirname(__file__), "openclaw.json")
+        with open(path, encoding="utf-8") as handle:
+            self.assertEqual(ccc.check_chat_history_kept(json.load(handle)), [])
+
+
 class TierEvalConfigSchemaTests(unittest.TestCase):
     CANONICAL = {
         "agents": {"defaults": {}},

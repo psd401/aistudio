@@ -2863,13 +2863,14 @@ const OWNER_CONTENTION_POLL_MS = 15_000;
 const OWNER_CONTENTION_REMAINING_RESERVE_MS = 10 * 60_000;
 
 /**
- * Whether a lost lock is a DIFFERENT schedule of the same owner still running.
+ * Whether the owner's workspace is busy with something else that will finish: a
+ * DIFFERENT schedule of the same owner, or one of their chats.
  *
- * That is the only case worth waiting out, and the exclusions all matter:
+ * Those are the only cases worth waiting out, and the exclusions all matter:
  *
  * - A phase other than `lock-contention` is a config or renewal fault. No
  *   amount of waiting fixes it, and waiting would burn the Lambda instead.
- * - An unidentified holder, or one carrying THIS fire's own key, is the first
+ * - A holder that is gone again, or one carrying THIS fire's own key, is the first
  *   branch of `resolveScheduleLockContention`: one fire meeting its own lock, a
  *   duplicate delivery. Waiting for that to finish and then proceeding would
  *   run the same occurrence twice — the replay marker exists to stop exactly
@@ -2884,6 +2885,7 @@ export function isOwnerWorkspaceContention(
 ): boolean {
   if (!fireClaim) return false;
   if (failure.phase !== 'lock-contention') return false;
+  if (failure.heldByChat) return true;
   const holder = failure.ownerFireKey;
   if (typeof holder !== 'string') return false;
   if (holder === fireClaim.identity.key) return false;
@@ -2891,7 +2893,7 @@ export function isOwnerWorkspaceContention(
 }
 
 /**
- * Run the locked turn, waiting out another schedule of the same owner.
+ * Run the locked turn, waiting out another schedule or a chat of the same owner.
  *
  * Re-attempts on the SAME fire claim, so the replay marker and coalescing rules
  * are unchanged — this only stops the fire being abandoned while the workspace

@@ -2,7 +2,7 @@
 """
 Config self-consistency gate for the agent image (issue #1161).
 
-Eight static asserts over openclaw.json + the Dockerfile, run on the host before
+Nine static asserts over openclaw.json + the Dockerfile, run on the host before
 build (no Docker):
 
   1. contextWindow sanity — every declared model's contextWindow must be a
@@ -54,6 +54,9 @@ build (no Docker):
      Published peer ranges are necessary but insufficient: Bedrock plugin
      2026.7.1 claimed compatibility yet imported a plugin-SDK export removed by
      the beta.5 host.
+
+  9. chat history stays in the database — OpenClaw 2026.12 moves idle chats into
+     files by default, and workspace_sync does not save the folder they go to.
 
 Exit 0 when consistent, 1 on any violation.
 """
@@ -881,6 +884,20 @@ def check_tier_eval_config_schema(config: dict) -> List[str]:
     return violations
 
 
+def check_chat_history_kept(config: dict) -> List[str]:
+    """OpenClaw must not move old chats into files the workspace never saves."""
+    value: object = config
+    for key in ("session", "maintenance", "coldStorage", "enabled"):
+        value = value.get(key) if isinstance(value, dict) else None
+    if value is False:
+        return []
+    return [
+        "session.maintenance.coldStorage.enabled must be false: it is on by "
+        "default and moves chats idle for 30 days into agents/*/sessions/cold/, "
+        "which workspace_sync does not save"
+    ]
+
+
 def check_apikey_hydration(config: dict, wrapper_path: str) -> List[str]:
     violations: List[str] = []
     try:
@@ -1098,6 +1115,7 @@ def run_checks(
     violations = (
         check_context_windows(config)
         + check_tier_eval_config_schema(config)
+        + check_chat_history_kept(config)
         + check_apikey_hydration(config, wrapper_path)
         + check_prompt_caching_reachable(config, dockerfile_path)
         + check_host_plugin_compatibility(dockerfile_path)
