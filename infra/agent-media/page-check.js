@@ -73,21 +73,28 @@ function servePage(html) {
   });
 }
 
-/** Chromium prints its DevTools address on stderr once it is ready. */
-function devToolsUrl(child) {
-  return new Promise((resolve, reject) => {
-    let stderr = '';
-    child.stderr.setEncoding('utf8');
-    child.stderr.on('data', (chunk) => {
-      stderr = (stderr + chunk).slice(-8000);
-      const match = /DevTools listening on (ws:\/\/\S+)/.exec(stderr);
-      if (match) resolve(match[1]);
-    });
-    child.on('error', reject);
-    child.on('exit', (code) =>
-      reject(new Error(`Chromium exited (${code}): ${stderr.trim().slice(-600)}`)),
+/**
+ * `ready` is the DevTools address, which Chromium prints on stderr. `stopped`
+ * rejects if Chromium quits at any point, with what it said: in Lambda, that text
+ * is the only clue to a refused process or a missing library.
+ */
+function watch(child) {
+  let stderr = '';
+  let onReady;
+  const ready = new Promise((resolve) => { onReady = resolve; });
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (chunk) => {
+    stderr = (stderr + chunk).slice(-8000);
+    const match = /DevTools listening on (ws:\/\/\S+)/.exec(stderr);
+    if (match) onReady(match[1]);
+  });
+  const stopped = new Promise((_resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) =>
+      reject(new Error(`Chromium stopped (${code ?? signal}): ${stderr.trim().slice(-1500)}`)),
     );
   });
+  return { ready, stopped };
 }
 
 async function connect(url, onEvent) {
@@ -104,10 +111,6 @@ async function connect(url, onEvent) {
     pending.delete(message.id);
     if (message.error) call.reject(new Error(message.error.message));
     else call.resolve(message.result);
-  });
-  socket.addEventListener('close', () => {
-    for (const call of pending.values()) call.reject(new Error('Chromium closed the connection'));
-    pending.clear();
   });
   await new Promise((resolve, reject) => {
     socket.addEventListener('open', resolve, { once: true });
@@ -202,12 +205,12 @@ async function pageCheck(html, scratch, chromium) {
     },
   );
   const exited = new Promise((resolve) => child.once('close', resolve));
+  const { ready, stopped } = watch(child);
   let timer;
   try {
     return await Promise.race([
-      devToolsUrl(child).then((url) =>
-        inspect(url, `http://127.0.0.1:${server.address().port}/`),
-      ),
+      ready.then((url) => inspect(url, `http://127.0.0.1:${server.address().port}/`)),
+      stopped,
       new Promise((_resolve, reject) => {
         timer = setTimeout(
           () => reject(new Error('the page check took too long')),
