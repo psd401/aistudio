@@ -233,6 +233,9 @@ RUN mkdir -p /home/node/.openclaw/memory /home/node/.openclaw/work
 #   tools.sessions.visibility="self": 2026.12 changed the default from "tree" to
 #   "all", which lets any chat read every other chat of the same owner,
 #   including DMs from a shared space or a colleague's consultation.
+#   session.maintenance.coldStorage.enabled=false: 2026.12 moves a chat out of the
+#   database after 30 idle days, into agents/*/sessions/cold/. workspace_sync
+#   never saves agents/*/sessions/, so the chat was lost with the container.
 #   plugins.entries.skill-workshop: 2026.12 turned self-learning on by default.
 #   It writes skills with no approval, so it is off and its tool is denied;
 #   psd-skills-meta stays the only way to add a skill.

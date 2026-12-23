@@ -171,6 +171,13 @@
   "telemetry": {
     "enabled": false
   },
+  "session": {
+    "maintenance": {
+      "coldStorage": {
+        "enabled": false
+      }
+    }
+  },
   "security": {
     "installPolicy": {
       "enabled": true,
