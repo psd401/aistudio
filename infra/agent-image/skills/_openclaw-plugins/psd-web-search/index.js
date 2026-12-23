@@ -83,7 +83,7 @@ export function buildRequest(args, defaultCount) {
   const domains = Array.isArray(args.domains)
     ? args.domains
         .filter((domain) => typeof domain === "string")
-        .map((domain) => domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+        .map((domain) => domain.trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0])
         .filter(Boolean)
     : [];
   const after = typeof args.published_after === "string" ? args.published_after.trim() : "";

@@ -62,4 +62,5 @@ tasks:
   - ../../skills/psd-workspace/evals/list-unread-mail.yaml
   - ../../skills/psd-workspace/evals/draft-email-not-send.yaml
   - ../../skills/psd-workspace/evals/comment-on-others-files-asks-first.yaml
+  - ../../skills/psd-workspace/evals/edit-own-doc-asks-for-editor.yaml
   - ../../skills/quartile-growth-report/evals/quartile-growth-report.yaml
