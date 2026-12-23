@@ -3,11 +3,23 @@
 The agent's chat runs on Claude Sonnet 5.6. One skill,
 `infra/agent-image/skills/psd-learning-simulation`, calls Claude Opus 5.6. When
 someone asks for a learning simulation, the skill sends a written brief to
-`us.anthropic.claude-opus-5-6`, checks the page it gets back for accessibility, and
-the agent publishes it to Atrium as a private page.
+`us.anthropic.claude-opus-5-6`, and the agent publishes the page to Atrium as a private
+page.
 
-Only the brief goes to Opus, plus the existing page when someone asks for a change.
-The conversation doesn't.
+The skill (`run.js`) works in steps:
+
+1. Opus writes the page at high effort, following `system-prompt.md`. Pages can use
+   three.js from cdnjs, the only library host that Atrium's sandbox allows.
+2. The `psd-agent-media-<env>` Lambda opens the page under Atrium's policy, presses its
+   main button, and returns four pictures and any browser errors (`page-check`).
+3. Opus gets the pictures and its page, following `review-prompt.md`, and returns edits.
+   The Lambda opens the edited page. The edits are dropped if they made it worse.
+4. The accessibility audit runs.
+
+If step 2 or 3 fails, the first page is kept and the result says `reviewed: false`. A
+small change to an existing page skips step 3 unless the browser reports errors.
+
+Only the brief goes to Opus, plus the page and its pictures. The conversation doesn't.
 
 ## Before it works: AWS data retention
 
@@ -34,10 +46,12 @@ calling. Another skill in the image could request it too.
 
 ## Deploy order
 
-1. Web app and database migration 194. The app's model proxy must allow Opus 5.6
-   before the image asks for it.
-2. The agent image.
-3. The agent router, for the "Building a simulation" progress text. It can go at any
+1. Web app and database migration 194. The app's model proxy must allow Opus 5.6, 64,000
+   output tokens and requests up to 1,000,000 bytes before the image asks for them.
+2. The agent platform stack, for the media Lambda's `page-check`. Then run the check in
+   `infra/agent-media/README.md`. Only a deployed Lambda can show that WebGL starts there.
+3. The agent image.
+4. The agent router, for the "Building a simulation" progress text. It can go at any
    time.
 
 No IAM change is needed. The proxy's Bedrock credential already covers every
@@ -46,6 +60,9 @@ foundation model in the three US regions.
 ## Check on dev
 
 - Ask for a simulation in Chat. You should get a link to a private Atrium page.
+- The command's result has `opened_in_browser: true` and `reviewed: true`. If not, look
+  for `page check failed` or `review failed` in the agent's logs, and in the media
+  Lambda's logs.
 - Open the page and use it with only the keyboard, then at phone width.
 - `/admin/agents` shows spend above zero for Opus 5.6.
 - Look at the `upstream_fetched` log line for the request. If `elapsed_ms` is close
@@ -60,12 +77,14 @@ foundation model in the three US regions.
 - **Time.** The command has to finish inside the agent's turn, so `process` stays in
   `tools.deny` in `openclaw.json`. With it, OpenClaw hands back any command after two
   minutes and tells the agent to end its turn, which cancels the model call. A turn
-  that passes about 9 minutes is stopped and starts again as a background job. A
-  simulation caught by that is paid for twice, and the first call isn't recorded.
-- **Size.** A page has to fit in 32,768 output tokens, including thinking. The skill
+  that passes about 9 minutes is stopped and starts again as a background job. The skill
+  saves the first page beside its output file, so the second run goes straight to step 2.
+  A call that was running when the turn stopped is paid for again and isn't recorded.
+- **Cost.** Two Opus calls instead of one. Check the first few in `/admin/agents`.
+- **Size.** A page has to fit in 64,000 output tokens, including thinking. The skill
   rejects a page that was cut off.
 
 ## Turn it off
 
 Remove the skill's directory from the image, or remove `us.anthropic.claude-opus-5-6`
-from `ALLOWED_MODEL_PRICES` in `app/api/agent/model-proxy/[...path]/route.ts`.
+from `ALLOWED_MODELS` in `app/api/agent/model-proxy/[...path]/route.ts`.

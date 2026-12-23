@@ -33,26 +33,31 @@ const BEDROCK_ANTHROPIC_VERSION = "bedrock-2023-05-31"
 //
 // Prices size the cost reservation only; billing telemetry uses ai_models. A Map,
 // not an object: the model id comes from the request body.
-type ModelPrice = {
+type ModelRules = {
   inputMicrocentsPerToken: number
   outputMicrocentsPerToken: number
+  maxRequestBytes: number
+  maxOutputTokens: number
 }
-const SONNET_PRICE: ModelPrice = {
+const SONNET_RULES: ModelRules = {
   inputMicrocentsPerToken: 300,
   outputMicrocentsPerToken: 1_500,
+  maxRequestBytes: 200_000,
+  maxOutputTokens: 32_768,
 }
-const OPUS_PRICE: ModelPrice = {
+// A simulation is a long page, and its review carries screenshots as base64.
+const OPUS_RULES: ModelRules = {
   inputMicrocentsPerToken: 400,
   outputMicrocentsPerToken: 2_000,
+  maxRequestBytes: 1_000_000,
+  maxOutputTokens: 64_000,
 }
-const ALLOWED_MODEL_PRICES: ReadonlyMap<string, ModelPrice> = new Map([
-  ["us.anthropic.claude-opus-5-6", OPUS_PRICE],
-  ["us.anthropic.claude-sonnet-5-6", SONNET_PRICE],
-  ["us.anthropic.claude-sonnet-5-5", SONNET_PRICE],
-  ["us.anthropic.claude-sonnet-5", SONNET_PRICE],
+const ALLOWED_MODELS: ReadonlyMap<string, ModelRules> = new Map([
+  ["us.anthropic.claude-opus-5-6", OPUS_RULES],
+  ["us.anthropic.claude-sonnet-5-6", SONNET_RULES],
+  ["us.anthropic.claude-sonnet-5-5", SONNET_RULES],
+  ["us.anthropic.claude-sonnet-5", SONNET_RULES],
 ])
-const MAX_INPUT_TOKEN_UPPER_BOUND = 200_000
-const MAX_OUTPUT_TOKENS = 32_768
 // Longer than the 15 minutes mantle_proxy.py allows a request, so a call that is
 // still streaming keeps counting as active.
 const MODEL_PROXY_LEASE_MS = 16 * 60 * 1000
@@ -158,13 +163,14 @@ async function acquireCallAdmission(
 function isAllowedModelRequest(
   parsed: ModelRequest,
 ): parsed is ValidatedModelRequest {
+  const rules =
+    typeof parsed.model === "string" ? ALLOWED_MODELS.get(parsed.model) : undefined
   return (
-    typeof parsed.model === "string" &&
-    ALLOWED_MODEL_PRICES.has(parsed.model) &&
+    rules !== undefined &&
     typeof parsed.max_tokens === "number" &&
     Number.isInteger(parsed.max_tokens) &&
     parsed.max_tokens >= 1 &&
-    parsed.max_tokens <= MAX_OUTPUT_TOKENS
+    parsed.max_tokens <= rules.maxOutputTokens
   )
 }
 
@@ -219,7 +225,7 @@ async function prepareModelRequest(
       ),
     }
   }
-  if (body.byteLength > MAX_INPUT_TOKEN_UPPER_BOUND) {
+  if (body.byteLength > (ALLOWED_MODELS.get(parsed.model)?.maxRequestBytes ?? 0)) {
     await releaseAdmission(callAdmission)
     return {
       ok: false,
@@ -254,7 +260,7 @@ async function acquireTokenAndCostAdmissions({
     reservedCostMicrocents: number
   }>
 > {
-  const price = ALLOWED_MODEL_PRICES.get(model)
+  const price = ALLOWED_MODELS.get(model)
   if (!price) {
     throw ErrorFactories.sysConfigurationError(
       `No price for admitted model ${model}`,

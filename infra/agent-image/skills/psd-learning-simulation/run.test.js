@@ -19,14 +19,43 @@ const GOOD_PAGE =
   '<!doctype html><html lang="en"><head><title>Sim</title></head><body><main>' +
   '<h1>Sim</h1><label for="n">Prey</label><input id="n" type="range"></main></body></html>';
 
+// Stands in for the media Lambda. FAKE_CHECKS is a list of answers, one per call;
+// null means the browser wasn't available.
+const FAKE_RELAY = path.join(TMP_DIR, 'fake-relay.cjs');
+validatedFs.writeFileSync(
+  FAKE_RELAY,
+  `const relay = require(${JSON.stringify(path.join(__dirname, '../_shared/media-relay.js'))});
+   const checks = JSON.parse(process.env.FAKE_CHECKS);
+   relay.runMedia = async () => {
+     const check = checks.shift();
+     if (!check) throw new Error('no browser');
+     return check;
+   };`
+);
+const DRAFT = `${OUT}.draft.json`;
+const check = (overrides = {}) => ({
+  status: 'ok',
+  shots: [{ name: 'desktop', jpegBase64: 'AAAA' }],
+  problems: [],
+  webgl: true,
+  started: true,
+  phoneOverflowPx: 0,
+  ...overrides,
+});
+const edit = (find, replace) =>
+  `<edit>\n<find>\n${find}\n</find>\n<replace>\n${replace}\n</replace>\n</edit>`;
+
 let server;
 let captured;
+let requests = [];
 
 afterEach(() => {
   server?.close();
   server = undefined;
   captured = undefined;
+  requests = [];
   validatedFs.rmSync(OUT, { force: true });
+  validatedFs.rmSync(DRAFT, { force: true });
 });
 afterAll(() => validatedFs.rmSync(TMP_DIR, { recursive: true, force: true }));
 
@@ -42,25 +71,34 @@ function sse(text, stopReason) {
   return events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 }
 
-async function run({ status = 200, reply, stdin = 'Predator and prey', args = ['--out', OUT] }) {
+async function run({
+  status = 200,
+  reply,
+  replies = [reply],
+  checks = [],
+  stdin = 'Predator and prey',
+  args = ['--out', OUT],
+}) {
   server = http.createServer((req, res) => {
     let body = '';
     req.setEncoding('utf8');
     req.on('data', (chunk) => { body += chunk; });
     req.on('end', () => {
-      captured = JSON.parse(body);
+      requests.push(JSON.parse(body));
+      captured = requests[0];
       res.writeHead(status, { 'content-type': 'text/event-stream' });
-      res.end(reply);
+      res.end(replies[requests.length - 1]);
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const env = {
     ...process.env,
     MANTLE_ANTHROPIC_URL: `http://127.0.0.1:${server.address().port}/anthropic/v1/messages`,
+    FAKE_CHECKS: JSON.stringify(checks),
   };
   delete env.SIMULATION_MODEL_ID;
   const { code, stdout } = await new Promise((resolve, reject) => {
-    const child = spawn('node', [path.join(__dirname, 'run.js'), ...args], { env });
+    const child = spawn('node', ['--require', FAKE_RELAY, path.join(__dirname, 'run.js'), ...args], { env });
     let stdout = '';
     child.stdout.on('data', (d) => { stdout += d; });
     child.on('error', reject);
@@ -77,11 +115,71 @@ test('asks Opus 5.6 for a streamed page, writes it and audits it', async () => {
   expect(code).toBe(0);
   expect(captured).toMatchObject({
     model: 'us.anthropic.claude-opus-5-6',
-    max_tokens: 32768,
+    max_tokens: 64000,
+    output_config: { effort: 'high' },
     stream: true,
     anthropic_version: 'bedrock-2023-05-31',
   });
   expect(captured.messages[0].content).toContain('Predator and prey');
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${GOOD_PAGE}\n`);
+  // No browser here: the page still ships, and says it wasn't looked at.
+  expect(out).toMatchObject({ opened_in_browser: false, reviewed: false });
+  expect(requests).toHaveLength(1);
+});
+
+test('shows Opus its page and keeps the improvements', async () => {
+  const { code, out } = await run({
+    replies: [
+      sse(GOOD_PAGE, 'end_turn'),
+      // The second edit matches nothing, and the third matches twice.
+      sse(edit('Prey', 'Rabbits') + edit('missing', 'x') + edit('Sim', 'x'), 'end_turn'),
+    ],
+    checks: [check({ problems: ['TypeError: boom'], phoneOverflowPx: 40 }), check()],
+  });
+  expect(code).toBe(0);
+  expect(out).toMatchObject({ opened_in_browser: true, browser_errors: [], reviewed: true });
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${GOOD_PAGE.replace('Prey', 'Rabbits')}\n`);
+  const content = requests[1].messages[0].content;
+  expect(content[1].source).toEqual({ type: 'base64', media_type: 'image/jpeg', data: 'AAAA' });
+  const text = content.at(-1).text;
+  for (const part of ['Predator and prey', GOOD_PAGE, 'TypeError: boom', '40px wider']) {
+    expect(text).toContain(part);
+  }
+});
+
+test.each([
+  ['breaks the page', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ problems: ['SyntaxError'] })],
+  ['loses the main button', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ started: false })],
+  ["can't be checked", sse(edit('Prey', 'Rabbits'), 'end_turn'), null],
+  ['is cut off', sse(edit('Prey', 'Rabbits'), 'max_tokens'), check()],
+])('a review that %s leaves the first page', async (_name, review, recheck) => {
+  const { code, out } = await run({
+    replies: [sse(GOOD_PAGE, 'end_turn'), review],
+    checks: [check(), recheck],
+  });
+  expect(code).toBe(0);
+  expect(out).toMatchObject({ opened_in_browser: true, reviewed: false });
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${GOOD_PAGE}\n`);
+});
+
+test('a rerun after a stopped turn carries on from the first page', async () => {
+  const draft = { savedAt: Date.now(), revision: false, request: null, html: GOOD_PAGE };
+  validatedFs.writeFileSync(DRAFT, JSON.stringify(draft));
+  const { code } = await run({
+    replies: [sse('No changes.', 'end_turn')],
+    checks: [check()],
+    stdin: 'Predators and prey, worded another way',
+  });
+  expect(code).toBe(0);
+  expect(requests).toHaveLength(1);
+  expect(requests[0].messages[0].content.at(-1).text).toContain(GOOD_PAGE);
+  expect(validatedFs.existsSync(DRAFT)).toBe(false);
+});
+
+test('an old saved page is not reused', async () => {
+  const draft = { savedAt: Date.now() - 61 * 60 * 1000, revision: false, request: null, html: 'old' };
+  validatedFs.writeFileSync(DRAFT, JSON.stringify(draft));
+  await run({ reply: sse(GOOD_PAGE, 'end_turn') });
   expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${GOOD_PAGE}\n`);
 });
 
@@ -91,8 +189,11 @@ test('a revision sends the existing page with the change', async () => {
     reply: sse(GOOD_PAGE.replace('Prey', 'Rabbits'), 'end_turn'),
     stdin: 'Rename prey to rabbits',
     args: ['--revise', OUT, '--out', OUT],
+    checks: [check()],
   });
   expect(code).toBe(0);
+  // A clean small change isn't reviewed again.
+  expect(requests).toHaveLength(1);
   expect(captured.messages[0].content).toContain(GOOD_PAGE);
   expect(captured.messages[0].content).toContain('Rename prey to rabbits');
   expect(validatedFs.readFileSync(OUT, 'utf8')).toContain('Rabbits');

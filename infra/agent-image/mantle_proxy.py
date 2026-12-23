@@ -154,7 +154,7 @@ LAMBDA_WAKING_ERRORS = frozenset({
 # agent-media (#1738). Same relay shape as HyperFrames — one fixed function, no
 # caller-selected target — with its own caps because the payloads differ: an
 # HTML page in, or a workspace-relative media path in and a bounded result out.
-AGENT_MEDIA_OPERATIONS = ("html-to-pdf", "media", "transcribe")
+AGENT_MEDIA_OPERATIONS = ("html-to-pdf", "media", "transcribe", "page-check")
 AGENT_MEDIA_HTTP_REQUEST_MAX_BYTES = 6 * 1024 * 1024
 AGENT_MEDIA_INVOKE_PAYLOAD_MAX_BYTES = 6 * 1024 * 1024
 AGENT_MEDIA_RESPONSE_MAX_BYTES = 8 * 1024 * 1024
@@ -318,9 +318,10 @@ def _validate_agent_media_payload(payload: object) -> dict:
     if operation not in AGENT_MEDIA_OPERATIONS:
         raise ValueError("invalid media operation")
 
-    if operation == "html-to-pdf":
-        allowed = {"operation", "html", "pageSize", "landscape", "marginInches", "scale",
-                   "printBackground"}
+    if operation in ("html-to-pdf", "page-check"):
+        allowed = {"operation", "html"}
+        if operation == "html-to-pdf":
+            allowed |= {"pageSize", "landscape", "marginInches", "scale", "printBackground"}
         if set(payload) - allowed:
             raise ValueError("invalid media fields")
         html = payload.get("html")

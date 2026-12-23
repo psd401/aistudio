@@ -1438,6 +1438,7 @@ class TestAgentMediaRelayValidation(unittest.TestCase):
             {"operation": "html-to-pdf", "html": "<p>hi</p>"},
             {"operation": "html-to-pdf", "html": "<p>hi</p>", "pageSize": "letter",
              "landscape": True, "marginInches": 0.5, "scale": 1.0},
+            {"operation": "page-check", "html": "<p>hi</p>"},
             {"operation": "media", "action": "probe", "inputPath": "in/clip.mov"},
             {"operation": "media", "action": "convert", "inputPath": "in/clip.mov",
              "outputPath": "out/clip.mp4", "preset": "social-mp4"},
@@ -1489,6 +1490,10 @@ class TestAgentMediaRelayValidation(unittest.TestCase):
         with self.assertRaises(ValueError):
             _validate_agent_media_payload(
                 {"operation": "media", "inputPath": "a.mov", "ffmpegArgs": "-y"}
+            )
+        with self.assertRaises(ValueError):
+            _validate_agent_media_payload(
+                {"operation": "page-check", "html": "<p>x</p>", "scale": 1.0}
             )
 
     def test_refuses_an_oversized_or_empty_html_body(self):

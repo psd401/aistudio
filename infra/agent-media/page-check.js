@@ -1,0 +1,227 @@
+'use strict';
+const { validatedFsPromises } = require('../validated-fs.cjs');
+
+/**
+ * page-check: open an interactive page the way Atrium will, press its main
+ * button, and return pictures plus anything the page complained about.
+ *
+ * psd-learning-simulation shows these to the model that wrote the page.
+ *
+ * Driven over the DevTools protocol, not `--screenshot`: the one-shot flag
+ * captured the page without its WebGL canvas, and it can't press a button or
+ * take a second picture.
+ */
+
+const { spawn } = require('node:child_process');
+const http = require('node:http');
+const path = require('node:path');
+
+// The policy that infra/lib/atrium-sandbox-host-page.ts puts on artifacts, with
+// the CDN list from infra/cdk.json (page-check.test.js compares them). Sent as a
+// header with `sandbox`, so the page also gets the frame's opaque origin.
+const ARTIFACT_CDNS = 'https://cdnjs.cloudflare.com';
+const PAGE_CSP = [
+  'sandbox allow-scripts',
+  "default-src 'none'",
+  `script-src 'unsafe-inline' ${ARTIFACT_CDNS}`,
+  `style-src 'unsafe-inline' ${ARTIFACT_CDNS}`,
+  `img-src data: ${ARTIFACT_CDNS}`,
+  'media-src data:',
+  'font-src data:',
+  "connect-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "worker-src 'none'",
+  "webrtc 'block'",
+].join('; ');
+
+// handler.js explains the sandbox flags. WebGL needs SwiftShader inside the
+// browser process, so its --disable-gpu and --disable-software-rasterizer are
+// left out here.
+const CHROMIUM_WEBGL_FLAGS = Object.freeze([
+  '--headless',
+  '--no-sandbox',
+  '--in-process-gpu',
+  '--no-zygote',
+  '--disable-crash-reporter',
+  '--disable-dev-shm-usage',
+  '--use-gl=angle',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--hide-scrollbars',
+  '--remote-debugging-port=0',
+]);
+
+const DESKTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
+const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
+const TOTAL_TIMEOUT_MS = 120_000;
+const MAX_PROBLEMS = 12;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function servePage(html) {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': PAGE_CSP,
+    });
+    response.end(html);
+  });
+  return new Promise((resolve, reject) => {
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+/** Chromium prints its DevTools address on stderr once it is ready. */
+function devToolsUrl(child) {
+  return new Promise((resolve, reject) => {
+    let stderr = '';
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk) => {
+      stderr = (stderr + chunk).slice(-8000);
+      const match = /DevTools listening on (ws:\/\/\S+)/.exec(stderr);
+      if (match) resolve(match[1]);
+    });
+    child.on('error', reject);
+    child.on('exit', (code) =>
+      reject(new Error(`Chromium exited (${code}): ${stderr.trim().slice(-600)}`)),
+    );
+  });
+}
+
+async function connect(url, onEvent) {
+  const socket = new WebSocket(url);
+  const pending = new Map();
+  let nextId = 0;
+  socket.addEventListener('message', ({ data }) => {
+    const message = JSON.parse(data);
+    const call = pending.get(message.id);
+    if (!call) {
+      if (message.method) onEvent(message.method, message.params);
+      return;
+    }
+    pending.delete(message.id);
+    if (message.error) call.reject(new Error(message.error.message));
+    else call.resolve(message.result);
+  });
+  socket.addEventListener('close', () => {
+    for (const call of pending.values()) call.reject(new Error('Chromium closed the connection'));
+    pending.clear();
+  });
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', () => reject(new Error('cannot reach Chromium')), {
+      once: true,
+    });
+  });
+  return (method, params = {}, sessionId = undefined) =>
+    new Promise((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+}
+
+/** One line for an uncaught error or a console error; null for anything else. */
+function problemFrom(method, params) {
+  if (method === 'Runtime.exceptionThrown') {
+    const details = params.exceptionDetails;
+    return details.exception?.description || details.text;
+  }
+  if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+    return params.args.map((arg) => arg.value ?? arg.description ?? '').join(' ');
+  }
+  // CSP blocks and failed downloads. The other two are Chromium's own noise: its
+  // favicon request, and `webrtc`, which it doesn't know as a CSP directive.
+  if (method === 'Log.entryAdded' && params.entry.level === 'error') {
+    const noise =
+      params.entry.url?.endsWith('/favicon.ico') || params.entry.text.includes("directive 'webrtc'");
+    return noise ? null : params.entry.text;
+  }
+  return null;
+}
+
+async function inspect(devTools, pageUrl) {
+  const problems = [];
+  const send = await connect(devTools, (method, params) => {
+    const problem = problemFrom(method, params);
+    if (problem && problems.length < MAX_PROBLEMS && !problems.includes(problem)) {
+      problems.push(problem.slice(0, 400));
+    }
+  });
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const page = (method, params) => send(method, params, sessionId);
+  const evaluate = async (expression) =>
+    (await page('Runtime.evaluate', { expression, returnByValue: true })).result?.value;
+  const shots = [];
+  const shoot = async (name) => {
+    const { data } = await page('Page.captureScreenshot', { format: 'jpeg', quality: 62 });
+    shots.push({ name, jpegBase64: data });
+  };
+
+  await Promise.all([page('Page.enable'), page('Runtime.enable'), page('Log.enable')]);
+  await page('Emulation.setDeviceMetricsOverride', DESKTOP);
+  await page('Page.navigate', { url: pageUrl });
+  await wait(6000);
+  await shoot('desktop, just opened');
+  const webgl = await evaluate(
+    "Boolean(document.createElement('canvas').getContext('webgl2'))",
+  );
+  const started = await evaluate(
+    "(() => { const b = document.querySelector('[data-sim-start]'); b?.click(); return Boolean(b); })()",
+  );
+  if (started) {
+    await wait(4000);
+    await shoot('desktop, 4 seconds after the main button');
+    await wait(9000);
+    await shoot('desktop, 13 seconds after the main button');
+  }
+  await page('Emulation.setDeviceMetricsOverride', PHONE);
+  await wait(3000);
+  await shoot('phone');
+  const phoneOverflowPx = await evaluate(
+    'Math.max(0, document.documentElement.scrollWidth - innerWidth)',
+  );
+  return { shots, problems, webgl, started, phoneOverflowPx };
+}
+
+/** Everything the caller sees; throws only when no picture could be taken. */
+async function pageCheck(html, scratch, chromium) {
+  const profile = path.join(scratch, 'chrome-user-data');
+  await validatedFsPromises.mkdir(profile, { recursive: true });
+  const server = await servePage(html);
+  const child = spawn(
+    chromium,
+    [...CHROMIUM_WEBGL_FLAGS, `--user-data-dir=${profile}`, `--crash-dumps-dir=${scratch}`],
+    {
+      stdio: ['ignore', 'ignore', 'pipe'],
+      env: { ...process.env, HOME: scratch, XDG_CONFIG_HOME: scratch, XDG_CACHE_HOME: scratch },
+    },
+  );
+  const exited = new Promise((resolve) => child.once('close', resolve));
+  let timer;
+  try {
+    return await Promise.race([
+      devToolsUrl(child).then((url) =>
+        inspect(url, `http://127.0.0.1:${server.address().port}/`),
+      ),
+      new Promise((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('the page check took too long')),
+          TOTAL_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    child.kill('SIGKILL');
+    // The profile folder is deleted next, so Chromium has to be gone first.
+    if (child.pid) await exited;
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+module.exports = { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, CHROMIUM_WEBGL_FLAGS };

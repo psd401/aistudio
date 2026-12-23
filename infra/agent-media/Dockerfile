@@ -73,7 +73,7 @@ RUN printf '<!doctype html><title>probe</title><p>probe</p>' > /tmp/probe.html \
 WORKDIR /var/task
 COPY agent-media/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
-COPY agent-media/handler.js ./
+COPY agent-media/handler.js agent-media/page-check.js ./
 # handler.js resolves ../validated-fs.cjs to /var/validated-fs.cjs at runtime.
 # Built from the infra/ context so this is the canonical shared implementation,
 # not a duplicate that can drift from the repository security wrapper.
