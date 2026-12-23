@@ -1427,6 +1427,9 @@ space or a consultation, and it either sees every chat or only the current one.
 - **What it searches:** chats whose messages never carried the shared-space or
   consultation header, used at least once since 2026-08-15. Shared spaces had no
   header before late July 2026, so older chats can't be told apart.
+- **Older chats:** OpenClaw can move a chat that has been idle for a month into
+  compressed archives (`session.maintenance.coldStorage`). The skill reads those too.
+  If an archive is gone, it searches the rest and reports `olderChatsNotReadable`.
 
 The file keeps the skill from answering in the wrong place. It is not a wall: the
 agent's shell runs as the same user as OpenClaw, which owns the database.

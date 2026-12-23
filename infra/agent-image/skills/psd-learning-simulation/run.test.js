@@ -26,7 +26,11 @@ validatedFs.writeFileSync(
   FAKE_RELAY,
   `const relay = require(${JSON.stringify(path.join(__dirname, '../_shared/media-relay.js'))});
    const checks = JSON.parse(process.env.FAKE_CHECKS);
-   relay.runMedia = async () => {
+   relay.runMedia = async ({ html }) => {
+     if (html.includes('Getting ready')) {
+       require('node:fs').writeFileSync(${JSON.stringify(path.join(TMP_DIR, 'woken'))}, '');
+       return;
+     }
      const check = checks.shift();
      if (!check) throw new Error('no browser');
      return check;
@@ -116,7 +120,7 @@ test('asks Opus 5.6 for a streamed page, writes it and audits it', async () => {
   expect(captured).toMatchObject({
     model: 'us.anthropic.claude-opus-5-6',
     max_tokens: 64000,
-    output_config: { effort: 'high' },
+    output_config: { effort: 'medium' },
     stream: true,
     anthropic_version: 'bedrock-2023-05-31',
   });
@@ -125,6 +129,8 @@ test('asks Opus 5.6 for a streamed page, writes it and audits it', async () => {
   // No browser here: the page still ships, and says it wasn't looked at.
   expect(out).toMatchObject({ opened_in_browser: false, reviewed: false });
   expect(requests).toHaveLength(1);
+  // The browser was started while the page was being written.
+  expect(validatedFs.existsSync(path.join(TMP_DIR, 'woken'))).toBe(true);
 });
 
 test('shows Opus its page and keeps the improvements', async () => {
@@ -267,4 +273,44 @@ test.each([
   expect(out.error).toBe('bad_args');
   expect(code).toBe(1);
   expect(captured).toBeUndefined();
+});
+
+const PAGE_START = '<!doctype html>\n<html lang="en"><head><title>Sim</title></head>\n';
+const PAGE_REST =
+  '<body><main><h1>Sim</h1><label for="n">Prey</label><input id="n" type="range"></main></body></html>';
+
+test('finishes a page that was cut off, from its last whole line', async () => {
+  const { code, out } = await run({
+    replies: [
+      sse(`${PAGE_START}<body><ma`, 'max_tokens'),
+      sse(`\`\`\`html\n${PAGE_REST}\n\`\`\``, 'end_turn'),
+    ],
+  });
+  expect(out).toMatchObject({ status: 'ok' });
+  expect(code).toBe(0);
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${PAGE_START}${PAGE_REST}\n`);
+  expect(requests[1].output_config.effort).toBe('low');
+  expect(requests[1].messages[0].content).toContain('Predator and prey');
+  expect(requests[1].messages[0].content).toContain(`<page_so_far>\n${PAGE_START}</page_so_far>`);
+  expect(validatedFs.existsSync(DRAFT)).toBe(false);
+});
+
+test('a rerun finishes a page whose start was saved', async () => {
+  validatedFs.writeFileSync(
+    DRAFT,
+    JSON.stringify({ savedAt: Date.now(), revision: false, html: PAGE_START, unfinished: true })
+  );
+  const { out } = await run({ reply: sse(PAGE_REST, 'end_turn') });
+  expect(out).toMatchObject({ status: 'ok' });
+  expect(requests).toHaveLength(1);
+  expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${PAGE_START}${PAGE_REST}\n`);
+});
+
+test('gives up on a page that is cut off twice', async () => {
+  const cut = sse(`${PAGE_START}<body>`, 'max_tokens');
+  const { code, out } = await run({ replies: [cut, cut] });
+  expect(out.error).toBe('incomplete');
+  expect(code).toBe(12);
+  expect(requests).toHaveLength(2);
+  expect(validatedFs.existsSync(DRAFT)).toBe(false);
 });

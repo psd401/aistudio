@@ -98,14 +98,17 @@ function databases(agentsDir) {
     .filter(file => fs.existsSync(file));
 }
 
-function eventJson(row) {
-  const raw = row.event_json ?? zlib.zstdDecompressSync(row.event_zstd).toString('utf8');
+/** One transcript row's event. Null when its text has moved to an archive. */
+function rowEvent(row) {
   try {
-    return JSON.parse(raw);
+    if (row.event_json) return JSON.parse(row.event_json);
+    return row.event_zstd ? JSON.parse(unpack(row.event_zstd)) : null;
   } catch {
     return null;
   }
 }
+
+const unpack = bytes => zlib.zstdDecompressSync(bytes).toString('utf8');
 
 function openDatabase(file) {
   const { DatabaseSync } = require('node:sqlite');
@@ -116,7 +119,7 @@ function openDatabase(file) {
 
 /** The message in one transcript row, or null when it holds no words. */
 function readMessage(row) {
-  const event = eventJson(row);
+  const event = rowEvent(row);
   const message = event?.type === 'message' ? event.message : null;
   if (message?.role !== 'user' && message?.role !== 'assistant') return null;
   const text = messageText(message.content);
@@ -145,49 +148,101 @@ function addMessage(chat, { at, who, text }) {
   if (shown) chat.messages.push({ at, who, text: shown });
 }
 
+const ARCHIVE_NAME = /^[a-f0-9]{64}\.jsonl\.zst$/;
+
+/**
+ * OpenClaw moves a chat that has been idle for a month out of transcript_events
+ * into compressed archives: first inside the database, later in files. Returns a
+ * function that gives a moved session's rows, or undefined for any other session.
+ * It throws when an archive is gone.
+ */
+function archiveReader(db, databaseFile) {
+  const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
+  if (!table.get('session_transcript_cold_archives')) return () => undefined;
+  const whole = db.prepare(
+    'SELECT archive_name, archive_blob FROM session_transcript_cold_archives WHERE session_id = ?'
+  );
+  // A long chat is split, and then only its parts hold the text.
+  const parts = table.get('session_transcript_cold_archive_chunks')
+    ? db.prepare(
+        `SELECT archive_name, archive_blob FROM session_transcript_cold_archive_chunks
+          WHERE session_id = ? ORDER BY chunk_index`
+      )
+    : undefined;
+  const folder = path.join(databaseFile, '../../sessions/cold');
+  const bytes = archive => {
+    if (archive.archive_blob) return archive.archive_blob;
+    if (!ARCHIVE_NAME.test(archive.archive_name)) throw new Error('unexpected archive name');
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- the name is a checked hash
+    return fs.readFileSync(path.join(folder, archive.archive_name));
+  };
+  return sessionId => {
+    const archive = whole.get(sessionId);
+    if (!archive) return undefined;
+    const split = parts?.all(sessionId) ?? [];
+    return (split.length > 0 ? split : [archive])
+      .flatMap(part => unpack(bytes(part)).split('\n'))
+      .filter(Boolean)
+      .map(line => JSON.parse(line))
+      .filter(record => record.kind === 'event')
+      .map(record => record.row);
+  };
+}
+
 /** Every private chat in one database, with its messages in order. */
 function readChats(file, running) {
   const db = openDatabase(file);
   const chats = new Map();
+  let unreadable = 0;
   try {
-    const rows = db
-      .prepare(
-        `SELECT w.session_key, e.session_id, e.seq, e.created_at, e.event_json, e.event_zstd
-           FROM transcript_events e JOIN session_windows w ON w.session_id = e.session_id
-          ORDER BY w.created_at, e.session_id, e.seq`
-      )
-      .iterate();
-    for (const row of rows) {
-      const message = readMessage(row);
-      if (!message) continue;
-      const key = row.session_key;
+    const archived = archiveReader(db, file);
+    const current = db.prepare(
+      'SELECT created_at, event_json, event_zstd FROM transcript_events WHERE session_id = ? ORDER BY seq'
+    );
+    const sessions = db
+      .prepare('SELECT session_id, session_key FROM session_windows ORDER BY created_at, session_id')
+      .all();
+    for (const { session_id: id, session_key: key } of sessions) {
+      let rows;
+      try {
+        rows = archived(id) ?? current.iterate(id);
+      } catch {
+        unreadable += 1;
+        continue;
+      }
       if (!chats.has(key)) {
         chats.set(key, { key, messages: [], title: undefined, shared: false, confirmed: false });
       }
-      addMessage(chats.get(key), message);
+      for (const row of rows) {
+        const message = readMessage(row);
+        if (message) addMessage(chats.get(key), message);
+      }
     }
   } finally {
     db.close();
   }
-  return [...chats.values()].filter(
+  const found = [...chats.values()].filter(
     chat =>
       chat.confirmed &&
       !chat.shared &&
       chat.messages.length > 0 &&
       !running.some(id => chat.key === id || chat.key.endsWith(`:${id}`))
   );
+  return { found, unreadable };
 }
 
 function privateChats(options) {
   const running = runningConversations(options.privateTurnsPath ?? PRIVATE_TURNS_PATH);
-  return databases(options.agentsDir ?? AGENTS_DIR)
-    .flatMap(file => readChats(file, running))
+  const read = databases(options.agentsDir ?? AGENTS_DIR).map(file => readChats(file, running));
+  const chats = read
+    .flatMap(({ found }) => found)
     .map(chat => ({
       ...chat,
       id: crypto.createHash('sha256').update(chat.key).digest('hex').slice(0, 12),
       started: chat.messages[0].at,
       lastActive: chat.messages[chat.messages.length - 1].at,
     }));
+  return { chats, unreadable: read.reduce((sum, { unreadable }) => sum + unreadable, 0) };
 }
 
 const pacific = new Intl.DateTimeFormat('en-US', {
@@ -242,7 +297,7 @@ const describe = chat => ({
 function search({ query, since, limit = 5, ...options }) {
   const stems = queryStems(query);
   if (stems.length === 0) throw new SearchError('usage', '--query needs at least one word');
-  const chats = privateChats(options);
+  const { chats, unreadable } = privateChats(options);
   const results = [];
   for (const chat of chats) {
     if (since !== undefined && chat.lastActive < since) continue;
@@ -263,6 +318,7 @@ function search({ query, since, limit = 5, ...options }) {
   return {
     chatsSearched: chats.length,
     chatsFound: results.length,
+    ...(unreadable > 0 ? { olderChatsNotReadable: unreadable } : {}),
     results: results.slice(0, limit).map(({ chat, covered, matches }) => ({
       ...describe(chat),
       wordsMatched: `${covered} of ${stems.length}`,
@@ -280,7 +336,7 @@ function search({ query, since, limit = 5, ...options }) {
 }
 
 function open({ chat: id, at, ...options }) {
-  const chat = privateChats(options).find(candidate => candidate.id === id);
+  const chat = privateChats(options).chats.find(candidate => candidate.id === id);
   if (!chat) throw new SearchError('not_found', `No past chat ${id}. Search again for its id.`);
   const last = chat.messages.length - 1;
   const from = Math.max(0, at === undefined ? last - OPEN_BEFORE - OPEN_AFTER : at - OPEN_BEFORE);
