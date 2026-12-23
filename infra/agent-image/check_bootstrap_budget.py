@@ -13,7 +13,7 @@ checkable so the build gate can reject an over-budget image on a laptop instead
 of shipping a silently-lobotomized agent.
 
 Budgets are ALWAYS read from openclaw.json — never hardcoded — so the gate
-tracks the real runtime limits (32k / 80k today) automatically when they change.
+tracks the real runtime limits (64k / 110k today) automatically when they change.
 
 Two entry modes (one source of truth for the file set + budgets):
 
