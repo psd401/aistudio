@@ -12,16 +12,17 @@ images and graphics are dropped unless you ask for them with `--extract-images`.
 container against the pre-installed `pymupdf4llm` engine — there is **no ML model download
 at runtime** and no external API key.
 
-## Input: there is no chat file-upload path
+## Input
 
-The agent harness cannot receive a file a user drops into chat. Provide the PDF one of
+A PDF the user attaches in chat is already saved in the workspace: pass its path with
+`--path`. Never ask the user to upload it somewhere else first. Provide the PDF one of
 three ways (exactly one):
 
 | Flag | Source | Use when |
 |------|--------|----------|
 | `--url <https>` | A public http(s) URL | The user pasted or linked a PDF URL |
 | `--s3-key <key>` | The caller's own `public-images/<email>/` prefix (requires `--user`) | The PDF is in the caller's workspace prefix |
-| `--path <path>` | A file already in the container/workspace | Another step already fetched the PDF |
+| `--path <path>` | A file already in the container/workspace | The user attached the PDF in chat, or another step already fetched it |
 
 `--url` is SSRF-guarded: only http/https, and the host must resolve to a public address
 (loopback/link-local/private/metadata targets are refused; redirects are re-validated).

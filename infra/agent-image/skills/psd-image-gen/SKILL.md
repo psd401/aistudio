@@ -1,13 +1,13 @@
 ---
 name: psd-image-gen
-summary: Generate images with OpenAI gpt-image-2.5-flare — shared API key, district-funded.
-description: Generate an image from a text prompt (OpenAI gpt-image-2.5-flare) and deliver it privately (a Drive file shared with the requester only). Use for image generation — "make/create/generate a picture or image", logos, illustrations, visuals.
+summary: Generate images, or combine up to four supplied images, with OpenAI — shared API key, district-funded.
+description: Generate an image from a text prompt, change an existing image, or combine up to four images (OpenAI), and deliver it privately (a Drive file shared with the requester only). Use for image generation — "make/create/generate a picture or image", logos, illustrations, visuals.
 allowed-tools: Bash(node:*)
 ---
 
 # psd-image-gen
 
-Generate an image from a prompt using OpenAI `gpt-image-2.5-flare`. The PNG is delivered **privately** by default: it is created in your agent account's Drive and shared with the requester alone, as a writer (same path as `psd-publish-file`).
+Generate an image from a prompt with OpenAI. The model is chosen for you: a fast one for a prompt alone, a more precise one when you pass `--image`. The PNG is delivered **privately** by default: it is created in your agent account's Drive and shared with the requester alone, as a writer (same path as `psd-publish-file`).
 
 **Private by default, whatever the image shows (#2034).** Every output is private to the person who asked until they deliberately widen it. A public link is an explicit, user-confirmed exception — see **Public links** below.
 
@@ -19,8 +19,8 @@ Generate an image from a prompt using OpenAI `gpt-image-2.5-flare`. The PNG is d
 node /opt/psd-skills/psd-image-gen/generate.js \
   --user <email> \
   --prompt "<image description>" \
-  [--image <path-to-reference-image>] \
-  [--size 1024x1024 | 1024x1536 | 1536x1024 | auto] \
+  [--image <path-to-reference-image>]... \
+  [--size square | portrait | landscape | letter | slide | banner | <W>x<H> | auto] \
   [--quality low | medium | high | auto] \
   [--background opaque | transparent | auto] \
   [--name "<Drive file name>"] \
@@ -37,18 +37,22 @@ Returns JSON (default): `{ "url": "<Drive link>", "driveFileId": "...", "fileNam
 
 Only make a public image when the user asks for one **and** confirms after you tell them, in plain words, that **anyone who gets the link can open it without signing in, for 30 days**. Then pass `--to public --public-confirmed`. `--to public` alone returns `public_needs_confirmation` and generates nothing. Never add `--public-confirmed` on your own judgment or because the image "looks harmless" — it asserts the user said yes in this conversation. "Share it with X" is **not** a request for a public link: deliver privately and share the Drive file with the named people (psd-workspace).
 
-### With a reference image (logo, brand asset, layout)
+### With reference images (logo, photo, layout, an earlier result)
 
-When the user asks for a flyer / header / social card that must include a PSD logo or other supplied artwork, fetch the asset first (typically via `psd-brand-guidelines`) and pass its local path with `--image`. The skill then calls OpenAI's `/v1/images/edits` endpoint so the model composes around the supplied image rather than hallucinating a similar one.
+When the user asks for a flyer / header / social card that must include a PSD logo or other supplied artwork, fetch the asset first (typically via `psd-brand-guidelines`) and pass its local path with `--image`, so the model works from the real artwork instead of inventing a similar one. Repeat `--image` to combine up to four, and say in the prompt what each one is, by number.
 
 ```bash
 node /opt/psd-skills/psd-image-gen/generate.js \
   --user <email> \
   --image /home/node/workspace/brand/psd-logo.png \
-  --prompt "School newsletter header with this logo top-left, navy/gold palette, space for a date on the right."
+  --image /home/node/.openclaw/attachments/garden.jpg \
+  --size banner \
+  --prompt "Newsletter header. Image 1 is the logo: keep it unchanged, top left. Image 2 is the background photo. Leave space for a date on the right."
 ```
 
-Accepted reference-image formats: `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`. Max 8 MB. Multiple reference images are not supported in this version — pick the single most important asset.
+Accepted reference-image formats: `.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`. Max 8 MB for all of them together.
+
+**Changing an image you already made** ("same one, but change the date"): pass that image with `--image` and describe only the change, ending with "keep everything else the same". Do not start again from the original prompt. If the file is no longer in the workspace, download it from the Drive link you gave the user (psd-workspace).
 
 ## Required Reply Format
 
@@ -68,13 +72,13 @@ You may add one short sentence of context above or below the URL line ("Here's t
 ## Prompting Guidance
 
 - Be specific about subject, composition, lighting, style.
-- gpt-image-2.5-flare has strong text rendering — request labels, titles, captions where useful.
-- Default `size` is `auto` (model chooses). Specify a size only when aspect ratio matters.
+- Put exact wording in quotes and add "no other text". Then check the spelling in the result.
+- Pick `--size` from what it is for: `letter` for a printed flyer, `slide` for 16:9, `banner` for a 3:1 header, `square` for a social post or icon. Use `auto` only when the shape doesn't matter.
 - Default `quality` is `auto`. Use `high` for hero imagery; `low` for thumbnails / iterative drafts to save spend.
 
 ## Cost Note
 
-gpt-image-2.5-flare is priced per output token. The shared key bills the district. Prefer fewer high-quality generations over many drafts. If the user iterates rapidly, suggest finalizing the prompt before re-generating.
+Images are priced per output token, so larger sizes and higher quality cost more. The shared key bills the district. Prefer fewer high-quality generations over many drafts. If the user iterates rapidly, suggest finalizing the prompt before re-generating.
 
 ## Permission Model
 

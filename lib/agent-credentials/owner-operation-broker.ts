@@ -763,7 +763,10 @@ interface OpenAiImageOperationInput {
   size: unknown;
   quality: unknown;
   background: unknown;
-  referenceDataUrl: unknown;
+  /** One reference image. Sent by agent images built before several were allowed. */
+  referenceDataUrl?: unknown;
+  /** Up to MAX_REFERENCE_IMAGES reference images, in prompt order. */
+  referenceDataUrls?: unknown;
 }
 
 interface ValidatedImageOperation {
@@ -771,34 +774,88 @@ interface ValidatedImageOperation {
   size: string;
   quality: string;
   background: string;
-  reference: string | null;
+  references: string[];
+}
+
+/**
+ * True when `value` is non-empty and holds only base64 characters. Looks for
+ * one bad character instead of matching the whole string: an anchored
+ * `^[…]+$` keeps a backtrack entry per character, and image data runs to tens
+ * of megabytes. V8 reports running out of that stack as "Maximum call stack
+ * size exceeded".
+ */
+function isBase64Text(value: string): boolean {
+  return value.length > 0 && !/[^A-Za-z0-9+/=]/.test(value);
+}
+
+const REFERENCE_IMAGE_PREFIX = /^data:image\/(?:png|jpeg|webp|gif);base64,/;
+
+const MAX_REFERENCE_IMAGES = 4;
+/** All reference images together, as data URLs. */
+const MAX_REFERENCE_CHARS = 12 * 1024 * 1024;
+
+function isReferenceDataUrl(value: string): boolean {
+  if (value.length > MAX_REFERENCE_CHARS) return false;
+  const prefix = REFERENCE_IMAGE_PREFIX.exec(value)?.[0];
+  return prefix !== undefined && isBase64Text(value.slice(prefix.length));
+}
+
+/** The validated reference images, or null when the input is not acceptable. */
+function validatedReferences(input: OpenAiImageOperationInput): string[] | null {
+  const raw = Array.isArray(input.referenceDataUrls)
+    ? input.referenceDataUrls
+    : typeof input.referenceDataUrl === "string"
+      ? [input.referenceDataUrl]
+      : [];
+  if (raw.length > MAX_REFERENCE_IMAGES) return null;
+  const references = raw.filter(
+    (value): value is string =>
+      typeof value === "string" && isReferenceDataUrl(value),
+  );
+  if (references.length !== raw.length) return null;
+  const total = references.reduce((sum, value) => sum + value.length, 0);
+  return total <= MAX_REFERENCE_CHARS ? references : null;
+}
+
+/**
+ * OpenAI's rules for a custom size: both edges a multiple of 16, a ratio
+ * between 1:3 and 3:1, and at least 655,360 pixels. The upper limit is ours:
+ * past 2560x1440 the 2.5 models are experimental and slow enough to hit the
+ * request timeout. Keep in step with isAllowedSize in psd-image-gen.
+ */
+export function isAllowedImageSize(size: string): boolean {
+  if (size === "auto") return true;
+  const match = /^(\d{3,4})x(\d{3,4})$/.exec(size);
+  if (!match) return false;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  const pixels = width * height;
+  return (
+    width % 16 === 0 &&
+    height % 16 === 0 &&
+    Math.max(width, height) <= 3 * Math.min(width, height) &&
+    pixels >= 655_360 &&
+    pixels <= 2560 * 1440
+  );
 }
 
 function validatedImageOperation(
   input: OpenAiImageOperationInput,
 ): ValidatedImageOperation {
-  const sizes = new Set(["auto", "1024x1024", "1024x1536", "1536x1024"]);
   const qualities = new Set(["auto", "low", "medium", "high"]);
   const backgrounds = new Set(["auto", "opaque", "transparent"]);
-  const reference =
-    typeof input.referenceDataUrl === "string" ? input.referenceDataUrl : null;
-  const validReference =
-    reference === null ||
-    (reference.length <= 12 * 1024 * 1024 &&
-      /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(
-        reference,
-      ));
+  const references = validatedReferences(input);
   if (
     typeof input.prompt !== "string" ||
     input.prompt.length === 0 ||
     input.prompt.length > 4000 ||
     typeof input.size !== "string" ||
-    !sizes.has(input.size) ||
+    !isAllowedImageSize(input.size) ||
     typeof input.quality !== "string" ||
     !qualities.has(input.quality) ||
     typeof input.background !== "string" ||
     !backgrounds.has(input.background) ||
-    !validReference
+    references === null
   ) {
     throw new Error("Invalid image operation");
   }
@@ -807,27 +864,33 @@ function validatedImageOperation(
     size: input.size,
     quality: input.quality,
     background: input.background,
-    reference,
+    references,
   };
 }
 
 // gpt-image-2 stopped being served to the district's OpenAI project on
 // 2026-10-26 (403 `model_not_found`: "does not have access to model"), which
 // failed every psd-image-gen call. gpt-image-2.5-flare is the model Nexus
-// image generation already uses in prod. Keep psd-image-gen's MODEL_ID and
-// SKILL.md in step with this value.
+// image generation already uses in prod.
 export const AGENT_IMAGE_MODEL_ID = "gpt-image-2.5-flare";
+// OpenAI recommends Sunburst for precise edits, which is what a logo or a photo
+// passed as a reference needs. If the district's project can't use it, the
+// request falls back to AGENT_IMAGE_MODEL_ID (see executeOpenAiImageOperation).
+export const AGENT_IMAGE_EDIT_MODEL_ID = "gpt-image-2.6-sunburst";
 
 function openAiImageRequestBody(
   input: ValidatedImageOperation,
+  model: string,
 ): Record<string, unknown> {
   return {
-    model: AGENT_IMAGE_MODEL_ID,
+    model,
     prompt: input.prompt,
     ...(input.size !== "auto" ? { size: input.size } : {}),
     ...(input.quality !== "auto" ? { quality: input.quality } : {}),
     ...(input.background !== "auto" ? { background: input.background } : {}),
-    ...(input.reference ? { images: [{ image_url: input.reference }] } : {}),
+    ...(input.references.length > 0
+      ? { images: input.references.map((image_url) => ({ image_url })) }
+      : {}),
   };
 }
 
@@ -841,7 +904,7 @@ function imageBase64FromPayload(payload: unknown): string {
   if (
     typeof first?.b64_json !== "string" ||
     first.b64_json.length > 28 * 1024 * 1024 ||
-    !/^[A-Za-z0-9+/=]+$/.test(first.b64_json)
+    !isBase64Text(first.b64_json)
   ) {
     throw new Error("Image provider returned invalid image data");
   }
@@ -869,9 +932,32 @@ async function openAiErrorDetail(response: Response): Promise<string> {
   }
 }
 
+async function requestOpenAiImage(
+  input: ValidatedImageOperation,
+  model: string,
+  apiKey: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetch(
+    input.references.length > 0
+      ? "https://api.openai.com/v1/images/edits"
+      : "https://api.openai.com/v1/images/generations",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(openAiImageRequestBody(input, model)),
+      redirect: "error",
+      signal,
+    },
+  );
+}
+
 export async function executeOpenAiImageOperation(
   input: OpenAiImageOperationInput,
-): Promise<{ imageBase64: string }> {
+): Promise<{ imageBase64: string; model: string }> {
   const validated = validatedImageOperation(input);
   const broker = new AgentCredentialBroker();
   const credential = await broker.get(input.ownerEmail, "openai_api_key", {
@@ -881,39 +967,53 @@ export async function executeOpenAiImageOperation(
   if (!credential || credential.scope !== "shared") {
     throw new Error("Image generation credential is not configured");
   }
-  const response = await fetch(
-    validated.reference
-      ? "https://api.openai.com/v1/images/edits"
-      : "https://api.openai.com/v1/images/generations",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${credential.value}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(openAiImageRequestBody(validated)),
-      redirect: "error",
-      // Image generation is the slowest operation this broker fronts, and 120s
-      // was not enough: gpt-image renders at higher quality/larger sizes ran
-      // past it and aborted, surfacing to the caller as the generic 502
-      // "Credential operation failed" — which reads like a missing credential
-      // rather than a timeout.
-      //
-      // Three timeouts are stacked on this path and must stay ordered:
-      //   this fetch (240s) < psd-image-gen generate.js (250s) < ALB idle (300s)
-      // The innermost one has to fire first, or the caller sees an opaque
-      // connection reset instead of a timeout it can report. Raise them
-      // together, and keep the total under the ALB's 300s idle timeout.
-      signal: AbortSignal.timeout(240_000),
-    },
+  // Image generation is the slowest operation this broker fronts, and 120s
+  // was not enough: gpt-image renders at higher quality/larger sizes ran
+  // past it and aborted, surfacing to the caller as the generic 502
+  // "Credential operation failed" — which reads like a missing credential
+  // rather than a timeout.
+  //
+  // Three timeouts are stacked on this path and must stay ordered:
+  //   this fetch (240s) < psd-image-gen generate.js (250s) < ALB idle (300s)
+  // The innermost one has to fire first, or the caller sees an opaque
+  // connection reset instead of a timeout it can report. Raise them
+  // together, and keep the total under the ALB's 300s idle timeout. One signal
+  // covers the fallback request too, so a second attempt can't exceed it.
+  const signal = AbortSignal.timeout(240_000);
+  let model =
+    validated.references.length > 0
+      ? AGENT_IMAGE_EDIT_MODEL_ID
+      : AGENT_IMAGE_MODEL_ID;
+  let response = await requestOpenAiImage(
+    validated,
+    model,
+    credential.value,
+    signal,
   );
   if (!response.ok) {
-    throw new Error(
-      `Image provider HTTP ${response.status}${await openAiErrorDetail(response)}`,
-    );
+    let detail = await openAiErrorDetail(response);
+    // OpenAI turns models on per project. The refusal is immediate and costs
+    // nothing, so use the model known to work instead of failing the request.
+    if (
+      model !== AGENT_IMAGE_MODEL_ID &&
+      (response.status === 403 || response.status === 404) &&
+      detail.includes("model_not_found")
+    ) {
+      model = AGENT_IMAGE_MODEL_ID;
+      response = await requestOpenAiImage(
+        validated,
+        model,
+        credential.value,
+        signal,
+      );
+      detail = response.ok ? "" : await openAiErrorDetail(response);
+    }
+    if (!response.ok) {
+      throw new Error(`Image provider HTTP ${response.status}${detail}`);
+    }
   }
   const payload = await readBoundedJson(response, 32 * 1024 * 1024);
-  return { imageBase64: imageBase64FromPayload(payload) };
+  return { imageBase64: imageBase64FromPayload(payload), model };
 }
 
 // ---------------------------------------------------------------------------

@@ -4,13 +4,14 @@
  * generate.js — psd-image-gen.generate
  * Usage:
  *   node generate.js --user <email> --prompt "<text>"
- *                    [--size 1024x1024|1024x1536|1536x1024|auto]
+ *                    [--image <path>]...  (up to 4)
+ *                    [--size square|portrait|landscape|slide|banner|letter|WxH|auto]
  *                    [--quality low|medium|high|auto]
  *                    [--background opaque|transparent|auto]
  *                    [--name "<Drive file name>"]
  *                    [--to drive|file|public] [--out <path.png>] [--public-confirmed]
  *
- * Calls the image broker (gpt-image-2.5-flare) and delivers the PNG PRIVATELY
+ * Calls the image broker, which picks the model, and delivers the PNG PRIVATELY
  * by default (#2034): the file is created in the agent account's Drive and
  * shared with the requester alone.
  *
@@ -55,10 +56,19 @@ const {
 //
 // 2026-10-26: OpenAI stopped serving `gpt-image-2` to the district project
 // (403 model_not_found), so the alias no longer resolves. The broker
-// (AGENT_IMAGE_MODEL_ID in lib/agent-credentials/owner-operation-broker.ts)
-// picks the model; this value is only reported back and must match it.
+// (lib/agent-credentials/owner-operation-broker.ts) picks the model and
+// reports the one it used. This value is only for a broker too old to do that.
 const MODEL_ID = 'gpt-image-2.5-flare';
-const ALLOWED_SIZES = new Set(['1024x1024', '1024x1536', '1536x1024', 'auto']);
+// Names for the shapes staff ask for, so the agent never has to work out pixels.
+const SIZE_NAMES = new Map([
+  ['square', '1024x1024'],
+  ['portrait', '1024x1536'],
+  ['landscape', '1536x1024'],
+  ['slide', '2048x1152'],
+  ['banner', '2304x768'],
+  ['letter', '1184x1536'],
+]);
+const MAX_REFERENCE_IMAGES = 4;
 const ALLOWED_QUALITIES = new Set(['low', 'medium', 'high', 'auto']);
 const ALLOWED_BACKGROUNDS = new Set(['opaque', 'transparent', 'auto']);
 // Reference-image input — psd-brand-guidelines drops logo files in the
@@ -74,6 +84,7 @@ const ALLOWED_IMAGE_EXTS = new Map([
 ]);
 // OpenAI's edits endpoint accepts up to ~20MB per image. Cap at 8MB to keep
 // JSON payload reasonable (base64 inflates 33%, so 8MB → ~11MB on the wire).
+// The limit covers all reference images together.
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const CREDENTIALS_CHECK_CAPABILITY = path.resolve(
@@ -113,7 +124,9 @@ function parseArgs(argv) {
     if (!next || next.startsWith('--')) {
       args[key] = true;
     } else {
-      args[key] = next;
+      // --image repeats; every other flag keeps its last value.
+      if (key === 'image') args.images = [...(args.images || []), next];
+      else args[key] = next;
       i++;
     }
   }
@@ -178,7 +191,7 @@ function enforceCapability() {
 }
 
 /**
- * Read a reference image from disk and return `{ dataUrl, mime }`.
+ * Read a reference image from disk and return `{ dataUrl, bytes }`.
  * Validates the extension is one OpenAI accepts and the file size is
  * under MAX_REFERENCE_IMAGE_BYTES so we fail fast with a clear message
  * rather than blowing up the JSON payload.
@@ -208,16 +221,28 @@ function loadReferenceImage(imagePath) {
     );
   }
   const base64 = validatedFs.readFileSync(imagePath).toString('base64');
-  return { dataUrl: `data:${mime};base64,${base64}`, mime };
+  return { dataUrl: `data:${mime};base64,${base64}`, bytes: stat.size };
 }
 
-async function requestImage(params, referenceDataUrl) {
+function loadReferenceImages(imagePaths) {
+  const references = imagePaths.map(loadReferenceImage);
+  const total = references.reduce((sum, image) => sum + image.bytes, 0);
+  if (total > MAX_REFERENCE_IMAGE_BYTES) {
+    fail(
+      `The --image files total ${total} bytes; the maximum together is ${MAX_REFERENCE_IMAGE_BYTES}`,
+      'bad_args',
+    );
+  }
+  return references.map((image) => image.dataUrl);
+}
+
+async function requestImage(params, referenceDataUrls) {
   const result = await requestAgentBroker(
     '/api/agent/credentials',
     {
       operation: 'openai-image',
       ...params,
-      referenceDataUrl,
+      referenceDataUrls,
     },
     // Must stay above the broker's own 240s fetch timeout on the OpenAI image
     // call (lib/agent-credentials/owner-operation-broker.ts) so the server-side
@@ -227,11 +252,15 @@ async function requestImage(params, referenceDataUrl) {
   );
   if (
     typeof result.imageBase64 !== 'string' ||
-    !/^[A-Za-z0-9+/=]+$/.test(result.imageBase64)
+    result.imageBase64.length === 0 ||
+    /[^A-Za-z0-9+/=]/.test(result.imageBase64)
   ) {
     fail('Image broker returned invalid image data', 'upstream_error');
   }
-  return Buffer.from(result.imageBase64, 'base64');
+  return {
+    bytes: Buffer.from(result.imageBase64, 'base64'),
+    model: typeof result.model === 'string' ? result.model : MODEL_ID,
+  };
 }
 
 /**
@@ -290,6 +319,23 @@ function optionalString(value, fallback) {
   return value && value !== true ? String(value) : fallback;
 }
 
+/** Keep in step with isAllowedImageSize in owner-operation-broker.ts. */
+function isAllowedSize(size) {
+  if (size === 'auto') return true;
+  const match = /^(\d{3,4})x(\d{3,4})$/.exec(size);
+  if (!match) return false;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  const pixels = width * height;
+  return (
+    width % 16 === 0 &&
+    height % 16 === 0 &&
+    Math.max(width, height) <= 3 * Math.min(width, height) &&
+    pixels >= 655_360 &&
+    pixels <= 2560 * 1440
+  );
+}
+
 function validateGenerationOptions(args) {
   if (!validateEmail(args.user)) {
     fail('--user is required and must be a valid email', 'bad_args');
@@ -301,11 +347,16 @@ function validateGenerationOptions(args) {
     fail('--prompt must be 4000 characters or fewer', 'bad_args');
   }
 
-  const size = args.size > 0 ? optionalString(args.size, 'auto') : 'auto';
+  const requestedSize = optionalString(args.size, 'auto');
+  const size = SIZE_NAMES.get(requestedSize) ?? requestedSize;
   const quality = optionalString(args.quality, 'auto');
   const background = optionalString(args.background, 'auto');
-  if (!ALLOWED_SIZES.has(size)) {
-    fail(`Invalid --size. Allowed: ${[...ALLOWED_SIZES].join(', ')}`, 'bad_args');
+  if (!isAllowedSize(size)) {
+    fail(
+      `Invalid --size. Use ${[...SIZE_NAMES.keys()].join(', ')}, auto, or WIDTHxHEIGHT ` +
+        'with both edges a multiple of 16, a ratio no wider than 3:1, and 655,360 to 3,686,400 pixels',
+      'bad_args',
+    );
   }
   if (!ALLOWED_QUALITIES.has(quality)) {
     fail(`Invalid --quality. Allowed: ${[...ALLOWED_QUALITIES].join(', ')}`, 'bad_args');
@@ -313,44 +364,41 @@ function validateGenerationOptions(args) {
   if (!ALLOWED_BACKGROUNDS.has(background)) {
     fail(`Invalid --background. Allowed: ${[...ALLOWED_BACKGROUNDS].join(', ')}`, 'bad_args');
   }
-  const imagePath = optionalString(args.image, null);
-  return { size, quality, background, imagePath };
+  if (args.image === true) fail('--image needs a file path', 'bad_args');
+  const imagePaths = args.images || [];
+  if (imagePaths.length > MAX_REFERENCE_IMAGES) {
+    fail(`At most ${MAX_REFERENCE_IMAGES} --image files can be combined`, 'bad_args');
+  }
+  return { size, quality, background, imagePaths };
 }
 
 async function main() {
   const args = parseArgs(process.argv);
   if (args.help) {
-    console.log('Usage: generate.js --user <email> --prompt "<text>" [--image <path>] [--size auto|1024x1024|1024x1536|1536x1024] [--quality auto|low|medium|high] [--background auto|opaque|transparent] [--name "<Drive file name>"] [--to drive|file|public] [--out <path.png>] [--public-confirmed]');
+    console.log('Usage: generate.js --user <email> --prompt "<text>" [--image <path>]... [--size auto|square|portrait|landscape|slide|banner|letter|WxH] [--quality auto|low|medium|high] [--background auto|opaque|transparent] [--name "<Drive file name>"] [--to drive|file|public] [--out <path.png>] [--public-confirmed]');
     process.exit(0);
   }
-  const { size, quality, background, imagePath } = validateGenerationOptions(args);
+  const { size, quality, background, imagePaths } = validateGenerationOptions(args);
   const delivery = resolveImageDelivery(args);
 
-  // --image is optional. When present it must be a real path (no `--image`
-  // followed by another flag) and selects the /v1/images/edits endpoint so
-  // the model composes the output around the reference image. Validate the
-  // path up front — same tier as size/quality checks — so we fail fast
-  // before the RBAC shell-out + API-key fetch.
-  // Load + validate the reference image up front so a bad path fails fast,
-  // before the RBAC shell-out and API-key fetch.
-  const referenceImage = imagePath ? loadReferenceImage(imagePath) : null;
+  // Load and validate the reference images up front so a bad path fails fast,
+  // before the RBAC shell-out and any paid call. One or more selects the
+  // /v1/images/edits endpoint, which composes the output around them.
+  const references = loadReferenceImages(imagePaths);
 
   enforceCapability();
   const params = { prompt: args.prompt, size, quality, background };
-  const bytes = await requestImage(
-    params,
-    referenceImage ? referenceImage.dataUrl : null,
-  );
+  const { bytes, model } = await requestImage(params, references);
   const delivered = await deliverImage(bytes, delivery, args);
 
   emit({
     ...delivered,
-    model: MODEL_ID,
+    model,
     prompt: args.prompt,
     size,
     quality,
     background,
-    mode: referenceImage ? 'edit' : 'generate',
+    mode: references.length > 0 ? 'edit' : 'generate',
   });
 }
 
