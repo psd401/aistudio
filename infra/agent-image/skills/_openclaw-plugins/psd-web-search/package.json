@@ -1,0 +1,10 @@
+{
+  "name": "psd-web-search",
+  "version": "1.0.0",
+  "description": "OpenClaw web_search provider backed by Amazon Bedrock AgentCore Web Search.",
+  "private": true,
+  "type": "module",
+  "openclaw": {
+    "extensions": ["./index.js"]
+  }
+}

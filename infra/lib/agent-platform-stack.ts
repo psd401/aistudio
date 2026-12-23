@@ -1777,6 +1777,18 @@ export class AgentPlatformStack extends cdk.Stack {
       resources: ['*'],
     }));
 
+    // Web search (OpenClaw's web_search tool). The root-owned loopback relay
+    // makes the call, so the model-facing process never holds a credential.
+    // Limited to the one search tool AWS manages.
+    resources.agentCoreExecutionRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'AgentCoreWebSearch',
+      effect: iam.Effect.ALLOW,
+      actions: ['bedrock-agentcore:InvokeWebSearch'],
+      resources: [
+        `arn:${this.partition}:bedrock-agentcore:${this.region}:aws:tool/web-search.v1`,
+      ],
+    }));
+
     // HyperFrames render invocation (psd-hyperframes skill, #1175/#1442).
     // Scoped to the single render function ARN. The root-owned loopback relay
     // invokes it synchronously using these execution-role credentials and

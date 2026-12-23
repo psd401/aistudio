@@ -16,6 +16,7 @@ the parsing logic, not the HTTP server.
 """
 
 import base64
+import datetime
 import json
 import os
 import sys
@@ -85,6 +86,8 @@ from mantle_proxy import (  # noqa: E402
     _UsageAccumulator,
     _validate_hyperframes_payload,
     _validate_polly_payload,
+    _validate_web_search_payload,
+    _web_search,
     _validate_agent_media_payload,
     _validate_workspace_prefix,
     _workspace_flush_request_allowed,
@@ -281,6 +284,68 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
                 "voice": "Ruth",
                 "engine": "generative",
             })
+
+    def test_web_search_relay_makes_one_bounded_search(self):
+        request = _validate_web_search_payload({
+            "query": "Washington CTSO funding",
+            "maxResults": 3,
+            "domains": ["ospi.k12.wa.us"],
+            "publishedAfter": "2026-09-01",
+        })
+        client = mock.Mock()
+        client.invoke_web_search.return_value = {
+            "results": [{
+                "title": "CTSOs",
+                "url": "https://ospi.k12.wa.us/ctso",
+                "text": "Funding",
+                "publishedAt": datetime.datetime(2026, 10, 1),
+            }]
+        }
+        with mock.patch.object(
+            mantle_proxy, "_new_web_search_client", return_value=client
+        ):
+            results = _web_search(request)
+
+        client.invoke_web_search.assert_called_once_with(
+            webSearchId="web-search.v1",
+            searchQuery="Washington CTSO funding",
+            maxResults=3,
+            filters={
+                "domainFilter": {"include": ["ospi.k12.wa.us"]},
+                "publishedDateFilter": {"publishedAfter": "2026-09-01T00:00:00Z"},
+            },
+        )
+        self.assertEqual(results[0]["publishedAt"], "2026-10-01T00:00:00")
+        json.dumps(results)
+
+    def test_web_search_request_matches_the_pinned_aws_client(self):
+        # The pinned boto3 has to know this operation and these field names.
+        client = mantle_proxy._new_web_search_client()
+        shape = client.meta.service_model.operation_model(
+            "InvokeWebSearch"
+        ).input_shape.members
+        request = _validate_web_search_payload(
+            {"query": "q", "domains": ["a.org"], "publishedAfter": "2026-09-01"}
+        )
+        self.assertLessEqual({"webSearchId", *request}, set(shape))
+        filters = shape["filters"].members
+        self.assertIn("include", filters["domainFilter"].members)
+        self.assertIn("publishedAfter", filters["publishedDateFilter"].members)
+
+    def test_web_search_relay_rejects_anything_else(self):
+        for payload in (
+            {},
+            {"query": "  "},
+            {"query": "x" * 201},
+            {"query": "q", "maxResults": 11},
+            {"query": "q", "maxResults": True},
+            {"query": "q", "webSearchId": "someone-elses-tool"},
+            {"query": "q", "domains": ["https://a.org/x"]},
+            {"query": "q", "domains": ["a.org"] * 21},
+            {"query": "q", "publishedAfter": "2026-13-45"},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                _validate_web_search_payload(payload)
 
     def test_hyperframes_relay_chooses_the_function_outside_the_request(self):
         payload = _validate_hyperframes_payload({

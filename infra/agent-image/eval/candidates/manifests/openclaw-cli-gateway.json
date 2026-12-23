@@ -12,8 +12,6 @@
       "hostVersion": "2026.12.17",
       "bedrockPluginVersion": "2026.12.17",
       "expectedPluginToken": "sonnet-5",
-      "parallelPluginVersion": "2026.12.17",
-      "parallelPluginEndpoint": "https://search.parallel.ai/mcp",
       "gatewayClient": {
         "id": "cli",
         "mode": "cli"

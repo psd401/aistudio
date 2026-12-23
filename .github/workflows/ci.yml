@@ -198,6 +198,9 @@ jobs:
     # collect a user's secret — had no coverage in any runner. It does now.
     - name: Run psd-credentials skill tests (Bun)
       run: bun run test:skill:credentials
+
+    - name: Run agent web-search plugin tests
+      run: bun run test:skill:web-search
       env:
         CI: true
 

@@ -53,6 +53,7 @@
     "test:lambda:cron": "cd infra/lambdas/agent-cron && bun test",
     "test:lambda:media": "cd infra/agent-media && bun test",
     "test:skill:publish-file": "cd infra/agent-image/skills/psd-publish-file && bun test",
+    "test:skill:web-search": "cd infra/agent-image/skills/_openclaw-plugins/psd-web-search && bun test",
     "test:skill:credentials": "cd infra/agent-image/skills/psd-credentials && bun test",
     "test:skill:directory": "cd infra/agent-image/skills/psd-directory && bun test run.test.js",
     "test:skill:workflows": "cd infra/agent-image/skills/psd-workflows && node --test",

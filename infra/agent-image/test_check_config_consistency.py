@@ -384,122 +384,73 @@ class PromptCachingReachabilityTests(unittest.TestCase):
 
 class WebSearchProviderTests(unittest.TestCase):
     CONFIG = {
-        "tools": {
-            "web": {
-                "search": {
-                    "enabled": True,
-                    "provider": "parallel-free",
-                },
-            },
-        },
+        "tools": {"web": {"search": {"enabled": True, "provider": "agentcore"}}},
         "plugins": {
             "load": {
                 "paths": [
                     "/opt/openclaw-plugins/amazon-bedrock",
-                    "/opt/openclaw-plugins/parallel",
+                    "/opt/openclaw-plugins/psd-web-search",
                 ],
             },
-            "entries": {
-                "parallel": {"enabled": True},
-            },
+            "entries": {"psd-web-search": {"enabled": True}},
         },
     }
 
-    def _dockerfile(
-        self,
-        *,
-        host: str = "2026.7.1",
-        plugin: str = "2026.7.1",
-        endpoint: str = "https://search.parallel.ai/mcp",
-        assert_endpoint: bool = True,
-    ) -> str:
+    def _check(self, config, *, pinned: str = "1.0.0", version: str = "1.0.0"):
         directory = tempfile.mkdtemp()
-        path = os.path.join(directory, "Dockerfile")
-        endpoint_assertion = (
-            '    grep -RFq -- "${PARALLEL_PLUGIN_ENDPOINT}" '
-            "/opt/openclaw-plugins/parallel/dist\n"
-            if assert_endpoint
-            else ""
-        )
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(
-                f"#   ghcr.io/openclaw/openclaw:{host}\n"
-                f"#   index: {'sha256:' + '1' * 64}\n"
-                f"ARG PARALLEL_PLUGIN_VERSION={plugin}\n"
-                f"ARG PARALLEL_PLUGIN_ENDPOINT={endpoint}\n"
-                "RUN npm pack "
-                '"@openclaw/parallel-plugin@${PARALLEL_PLUGIN_VERSION}" && \\\n'
-                '    tar -xzf "openclaw-parallel-plugin-'
-                '${PARALLEL_PLUGIN_VERSION}.tgz" && \\\n'
-                '    rm "openclaw-parallel-plugin-'
-                '${PARALLEL_PLUGIN_VERSION}.tgz" && \\\n'
-                f"{endpoint_assertion}"
-            )
-        return path
+        self.addCleanup(shutil.rmtree, directory, True)
+        dockerfile = os.path.join(directory, "Dockerfile")
+        with open(dockerfile, "w", encoding="utf-8") as fh:
+            fh.write(f"ARG WEB_SEARCH_PLUGIN_VERSION={pinned}\n")
+        with open(
+            os.path.join(directory, "package.json"), "w", encoding="utf-8"
+        ) as fh:
+            json.dump({"version": version}, fh)
+        return ccc.check_web_search_provider(config, dockerfile, directory)
 
-    def test_ready_key_free_provider_passes(self):
-        self.assertEqual(
-            ccc.check_web_search_provider(self.CONFIG, self._dockerfile()),
-            [],
-        )
+    def _with_search(self, search):
+        return {**self.CONFIG, "tools": {"web": {"search": search}}}
+
+    def test_ready_provider_passes(self):
+        self.assertEqual(self._check(self.CONFIG), [])
 
     def test_missing_search_config_fails_closed(self):
-        violations = ccc.check_web_search_provider({}, self._dockerfile())
+        violations = self._check({})
         self.assertEqual(len(violations), 1)
         self.assertIn("tools.web.search is missing", violations[0])
 
-    def test_auto_detection_is_rejected_for_key_free_provider(self):
-        config = {
-            **self.CONFIG,
-            "tools": {"web": {"search": {"enabled": True}}},
-        }
-        violations = ccc.check_web_search_provider(config, self._dockerfile())
+    def test_auto_detection_is_rejected(self):
+        violations = self._check(self._with_search({"enabled": True}))
         self.assertTrue(any("never auto-detected" in item for item in violations))
 
-    def test_key_configuration_is_rejected_for_key_free_provider(self):
-        config = {
-            **self.CONFIG,
-            "tools": {
-                "web": {
-                    "search": {
-                        "enabled": True,
-                        "provider": "parallel-free",
-                        "apiKey": "not-needed",
-                    },
-                },
-            },
-        }
-        violations = ccc.check_web_search_provider(config, self._dockerfile())
-        self.assertTrue(any("must not contain an apiKey" in item for item in violations))
+    def test_another_companys_provider_is_rejected(self):
+        violations = self._check(
+            self._with_search({"enabled": True, "provider": "parallel-free"})
+        )
+        self.assertTrue(any("must be 'agentcore'" in item for item in violations))
 
     def test_missing_plugin_load_path_is_rejected(self):
         config = {
             **self.CONFIG,
             "plugins": {
                 "load": {"paths": ["/opt/openclaw-plugins/amazon-bedrock"]},
-                "entries": {"parallel": {"enabled": True}},
+                "entries": {"psd-web-search": {"enabled": True}},
             },
         }
-        violations = ccc.check_web_search_provider(config, self._dockerfile())
-        self.assertTrue(any("plugins.load.paths" in item for item in violations))
-
-    def test_endpoint_drift_or_missing_build_assertion_is_rejected(self):
-        violations = ccc.check_web_search_provider(
-            self.CONFIG,
-            self._dockerfile(
-                endpoint="https://example.invalid/mcp",
-                assert_endpoint=False,
-            ),
+        self.assertTrue(
+            any("plugins.load.paths" in item for item in self._check(config))
         )
-        self.assertTrue(any("must pin" in item for item in violations))
-        self.assertTrue(any("does not assert" in item for item in violations))
 
-    def test_plugin_newer_than_host_is_rejected(self):
-        violations = ccc.check_web_search_provider(
-            self.CONFIG,
-            self._dockerfile(host="2026.6.11"),
+    def test_a_second_plugin_needs_review(self):
+        config = json.loads(json.dumps(self.CONFIG))
+        config["plugins"]["load"]["paths"].append("/opt/openclaw-plugins/parallel")
+        self.assertTrue(any("review it" in item for item in self._check(config)))
+
+    def test_version_drift_is_rejected(self):
+        violations = self._check(self.CONFIG, pinned="1.0.0", version="1.1.0")
+        self.assertTrue(
+            any("WEB_SEARCH_PLUGIN_VERSION" in item for item in violations)
         )
-        self.assertTrue(any("older than parallel-plugin" in item for item in violations))
 
 
 class HostPluginCompatibilityTests(unittest.TestCase):
@@ -696,12 +647,14 @@ class RealFilesTests(unittest.TestCase):
             ccc._version_key(ccc._CACHE_CAPABLE_PLUGIN_MIN["claude-sonnet-5"]),
         )
 
-    def test_repo_dockerfile_pins_the_web_search_plugin(self):
+    def test_repo_web_search_configuration_passes(self):
         here = os.path.dirname(os.path.abspath(__file__))
-        version, violations = ccc.parse_pinned_parallel_plugin_version(
-            os.path.join(here, "Dockerfile"))
-        self.assertEqual(version, "2026.12.17")
-        self.assertEqual(violations, [])
+        with open(os.path.join(here, "openclaw.json"), encoding="utf-8") as fh:
+            config = json.load(fh)
+        self.assertEqual(
+            ccc.check_web_search_provider(config, os.path.join(here, "Dockerfile")),
+            [],
+        )
 
 
 class SkillCdnAllowlistTests(unittest.TestCase):
