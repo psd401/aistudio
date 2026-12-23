@@ -185,6 +185,7 @@
     "192-atrium-private-by-default.sql",
     "193-agent-sonnet-5-6-pricing.sql",
     "194-agent-opus-5-6-pricing.sql",
-    "195-agent-wishes.sql"
+    "195-agent-wishes.sql",
+    "196-agent-claude-bedrock-us-prices.sql"
   ]
 }

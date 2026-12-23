@@ -131,6 +131,7 @@ jobs:
           infra/agent-image/test_check_config_consistency.py \
           infra/agent-image/test_openclaw_tool_policy.py \
           infra/agent-image/test_aborted_run_hint.py \
+          infra/agent-image/test_shared_prompt_cache.py \
           infra/agent-image/test_flatten_image.py \
           infra/agent-image/test_openclaw_upstream_check.py \
           infra/agent-image/test_pdf_scanned_pages.py \
