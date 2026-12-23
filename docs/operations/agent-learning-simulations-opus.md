@@ -8,7 +8,9 @@ page.
 
 The skill (`run.js`) works in steps:
 
-1. Opus writes the page at high effort, following `system-prompt.md`. Pages can use
+1. Opus writes the page at medium effort, following `system-prompt.md`. High effort
+   spent about three quarters of the output limit on thinking and cut the page off
+   (dev, 2026-12-23). Meanwhile the Lambda in step 2 starts its browser. Pages can use
    three.js from cdnjs, the only library host that Atrium's sandbox allows.
 2. The `psd-agent-media-<env>` Lambda opens the page under Atrium's policy, presses its
    main button, and returns four pictures and any browser errors (`page-check`).
@@ -81,8 +83,9 @@ foundation model in the three US regions.
   saves the first page beside its output file, so the second run goes straight to step 2.
   A call that was running when the turn stopped is paid for again and isn't recorded.
 - **Cost.** Two Opus calls instead of one. Check the first few in `/admin/agents`.
-- **Size.** A page has to fit in 64,000 output tokens, including thinking. The skill
-  rejects a page that was cut off.
+- **Size.** A page has to fit in 64,000 output tokens, including thinking. If a
+  page is cut off, one more call at low effort writes the rest. A page that is cut off
+  twice is rejected.
 
 ## Turn it off
 

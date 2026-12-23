@@ -45,6 +45,13 @@ const COMMON_FLAGS = [
   '--disable-crash-reporter',
   '--disable-dev-shm-usage',
   '--hide-scrollbars',
+  // A fresh profile otherwise starts Chromium's own updates and downloads, which
+  // compete with the page for a small, cold computer.
+  '--no-first-run',
+  '--disable-background-networking',
+  '--disable-component-update',
+  '--disable-default-apps',
+  '--disable-sync',
   '--remote-debugging-port=0',
 ];
 // SwiftShader draws WebGL inside the browser process. If it can't start, Chromium
@@ -63,8 +70,90 @@ const NO_WEBGL_FLAGS = Object.freeze([
 
 const DESKTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
-const TOTAL_TIMEOUT_MS = 90_000;
+// A cold container needs most of this. Two attempts still fit in the 780 seconds
+// that the agent's relay waits.
+const TOTAL_TIMEOUT_MS = 240_000;
 const MAX_PROBLEMS = 12;
+
+// The Dockerfile lists every file Chromium loads.
+const CHROMIUM_FILES = path.join(__dirname, 'chromium-files.txt');
+const READ_BYTES = 8 * 1024 * 1024;
+const PARALLEL_READS = 16;
+
+/**
+ * Read every listed file once, so that Lambda has fetched it.
+ *
+ * Lambda loads an image a small piece at a time, when something first reads it.
+ * Chromium reads in thousands of small jumps, each waiting for the last, which
+ * took over two minutes in a new container (2026-12-23). Reading the same files
+ * from start to end, many parts at once, has far less waiting in it.
+ */
+async function readAhead(listFile) {
+  let files;
+  try {
+    files = (await validatedFsPromises.readFile(listFile, 'utf8')).split('\n').filter(Boolean);
+  } catch {
+    return 0; // Not in the Lambda image.
+  }
+  const parts = [];
+  for (const file of files) {
+    const { size } = await validatedFsPromises.stat(file);
+    for (let at = 0; at < size; at += READ_BYTES) parts.push({ file, at });
+  }
+  let total = 0;
+  const reader = async () => {
+    const buffer = Buffer.allocUnsafe(READ_BYTES);
+    for (let part = parts.pop(); part; part = parts.pop()) {
+      const handle = await validatedFsPromises.open(part.file, 'r');
+      try {
+        const { bytesRead } = await handle.read(buffer, 0, READ_BYTES, part.at);
+        total += bytesRead;
+      } finally {
+        await handle.close();
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_READS }, reader));
+  return total;
+}
+
+let chromiumRead;
+/** Once per container. Only a speed-up, so a failure is logged and ignored. */
+function readChromiumAhead() {
+  chromiumRead ??= (async () => {
+    const startedAt = Date.now();
+    try {
+      const bytes = await readAhead(CHROMIUM_FILES);
+      console.error(
+        `[agent-media] read ${Math.round(bytes / 1e6)} MB of Chromium ahead in ${Date.now() - startedAt} ms`,
+      );
+    } catch (error) {
+      console.error('[agent-media] could not read Chromium ahead:', error.message);
+    }
+  })();
+  return chromiumRead;
+}
+
+/**
+ * How long each step took, for the logs. A page check that is slow only in Lambda
+ * can't be explained from anywhere else.
+ */
+function stepTimer() {
+  const startedAt = Date.now();
+  const finished = [];
+  let current = 'start Chromium';
+  let since = startedAt;
+  const seconds = (from) => ((Date.now() - from) / 1000).toFixed(1);
+  return {
+    next(name) {
+      finished.push(`${current} ${seconds(since)}s`);
+      current = name;
+      since = Date.now();
+    },
+    summary: () =>
+      `${[...finished, `${current} ${seconds(since)}s (last)`].join(', ')}; total ${seconds(startedAt)}s`,
+  };
+}
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -107,7 +196,7 @@ function watch(child) {
       reject(new Error(`Chromium stopped (${code ?? signal}): ${said.join('\n').slice(0, 1500)}`)),
     );
   });
-  return { ready, stopped };
+  return { ready, stopped, said: () => said.join('\n').slice(0, 1500) };
 }
 
 async function connect(url, onEvent) {
@@ -158,7 +247,8 @@ function problemFrom(method, params) {
   return null;
 }
 
-async function inspect(devTools, pageUrl) {
+async function inspect(devTools, pageUrl, steps) {
+  steps.next('connect');
   const problems = [];
   const send = await connect(devTools, (method, params) => {
     const problem = problemFrom(method, params);
@@ -166,6 +256,7 @@ async function inspect(devTools, pageUrl) {
       problems.push(problem.slice(0, 400));
     }
   });
+  steps.next('open a tab');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const page = (method, params) => send(method, params, sessionId);
@@ -173,30 +264,40 @@ async function inspect(devTools, pageUrl) {
     (await page('Runtime.evaluate', { expression, returnByValue: true })).result?.value;
   const shots = [];
   const shoot = async (name) => {
+    steps.next(`picture: ${name}`);
     const { data } = await page('Page.captureScreenshot', { format: 'jpeg', quality: 62 });
     shots.push({ name, jpegBase64: data });
   };
 
   await Promise.all([page('Page.enable'), page('Runtime.enable'), page('Log.enable')]);
   await page('Emulation.setDeviceMetricsOverride', DESKTOP);
+  steps.next('load the page');
   await page('Page.navigate', { url: pageUrl });
+  steps.next('let it run');
   await wait(6000);
   await shoot('desktop, just opened');
+  steps.next('try WebGL');
   const webgl = await evaluate(
     "Boolean(document.createElement('canvas').getContext('webgl2'))",
   );
+  steps.next('press the button');
   const started = await evaluate(
     "(() => { const b = document.querySelector('[data-sim-start]'); b?.click(); return Boolean(b); })()",
   );
   if (started) {
+    steps.next('let it run');
     await wait(4000);
     await shoot('desktop, 4 seconds after the main button');
+    steps.next('let it run');
     await wait(9000);
     await shoot('desktop, 13 seconds after the main button');
   }
+  steps.next('switch to a phone');
   await page('Emulation.setDeviceMetricsOverride', PHONE);
+  steps.next('let it run');
   await wait(3000);
   await shoot('phone');
+  steps.next('measure the width');
   // Not innerWidth: a phone browser zooms out to fit a page that is too wide.
   const phoneOverflowPx = await evaluate(
     `Math.max(0, document.documentElement.scrollWidth - ${PHONE.width})`,
@@ -217,20 +318,22 @@ async function runCheck(html, scratch, chromium, flags) {
     },
   );
   const exited = new Promise((resolve) => child.once('close', resolve));
-  const { ready, stopped } = watch(child);
+  const { ready, stopped, said } = watch(child);
+  const steps = stepTimer();
   let timer;
   try {
     return await Promise.race([
-      ready.then((url) => inspect(url, `http://127.0.0.1:${server.address().port}/`)),
+      ready.then((url) => inspect(url, `http://127.0.0.1:${server.address().port}/`, steps)),
       stopped,
       new Promise((_resolve, reject) => {
         timer = setTimeout(
-          () => reject(new Error('the page check took too long')),
+          () => reject(new Error(`the page check took too long. Chromium said: ${said() || 'nothing'}`)),
           TOTAL_TIMEOUT_MS,
         );
       }),
     ]);
   } finally {
+    console.error('[agent-media] page-check steps:', steps.summary());
     clearTimeout(timer);
     child.kill('SIGKILL');
     // The profile folder is deleted next, so Chromium has to be gone first.
@@ -242,6 +345,7 @@ async function runCheck(html, scratch, chromium, flags) {
 
 /** Everything the caller sees; throws only when no picture could be taken. */
 async function pageCheck(html, scratch, chromium) {
+  await readChromiumAhead();
   try {
     return await runCheck(html, scratch, chromium, WEBGL_FLAGS);
   } catch (error) {
@@ -251,4 +355,4 @@ async function pageCheck(html, scratch, chromium) {
   }
 }
 
-module.exports = { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS };
+module.exports = { pageCheck, problemFrom, readAhead, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS };

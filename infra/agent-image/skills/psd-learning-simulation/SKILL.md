@@ -48,7 +48,7 @@ Say first that it takes about 10 minutes. Then run:
 Run it once, in the foreground, without `&`. The command returns when the page is
 finished. Don't start a second run: each one is paid for. The one exception is a turn
 that was stopped before the command returned. Then run it again with the same `--out`,
-and it carries on from the page it had saved.
+and it carries on from what it had saved.
 
 To change a page this skill built, describe only the change:
 

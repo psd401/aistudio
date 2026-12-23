@@ -14,7 +14,7 @@ const { test, expect } = require('bun:test');
 const cdk = require('../cdk.json');
 const { handler } = require('./handler');
 const { buildAtriumSandboxCsp } = require('../lib/atrium-sandbox-host-page.ts');
-const { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS } = require('./page-check');
+const { pageCheck, problemFrom, readAhead, stepTimer, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS } = require('./page-check');
 
 test('the page runs under the policy Atrium enforces', () => {
   expect(ARTIFACT_CDNS).toBe(cdk.context.atriumAllowedArtifactCdns.split(',').join(' '));
@@ -44,6 +44,31 @@ test('reports page errors and ignores ordinary logging', () => {
   expect(
     problemFrom('Log.entryAdded', { entry: { level: 'error', text: '404', url: 'http://x/favicon.ico' } }),
   ).toBeNull();
+});
+
+test('reads every listed file to its end, and nothing when there is no list', async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'read-ahead-'));
+  try {
+    const big = path.join(folder, 'big');
+    const small = path.join(folder, 'small');
+    const list = path.join(folder, 'list.txt');
+    validatedFs.writeFileSync(big, Buffer.alloc(8 * 1024 * 1024 + 5));
+    validatedFs.writeFileSync(small, 'abc');
+    validatedFs.writeFileSync(list, `${big}\n${small}\n`);
+    expect(await readAhead(list)).toBe(8 * 1024 * 1024 + 8);
+    expect(await readAhead(path.join(folder, 'missing'))).toBe(0);
+  } finally {
+    validatedFs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('names the step it was in when time ran out', () => {
+  const steps = stepTimer();
+  steps.next('connect');
+  steps.next('try WebGL');
+  expect(steps.summary()).toMatch(
+    /^start Chromium [\d.]+s, connect [\d.]+s, try WebGL [\d.]+s \(last\); total [\d.]+s$/,
+  );
 });
 
 test('needs a page', async () => {

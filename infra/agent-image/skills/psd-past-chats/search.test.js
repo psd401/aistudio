@@ -26,6 +26,8 @@ beforeEach(() => {
   db = new DatabaseSync(path.join(agentDir, 'openclaw-agent.sqlite'));
   db.exec(`
     CREATE TABLE session_windows (session_id TEXT PRIMARY KEY, session_key TEXT, created_at INTEGER);
+    CREATE TABLE session_transcript_cold_archives (session_id TEXT, archive_name TEXT, archive_blob BLOB);
+    CREATE TABLE session_transcript_cold_archive_chunks (session_id TEXT, chunk_index INTEGER, archive_name TEXT, archive_blob BLOB);
     CREATE TABLE transcript_events (session_id TEXT, seq INTEGER, event_json TEXT, event_zstd BLOB, created_at INTEGER);
   `);
   options = { agentsDir: path.join(root, 'agents'), privateTurnsPath: path.join(root, 'private.json') };
@@ -154,4 +156,65 @@ test('rejects bad arguments', () => {
   expect(() => find('plan', '--limit', '99')).toThrow('--limit');
   expect(() => find('???')).toThrow('at least one word');
   expect(() => run(['--open', 'nope'], options)).toThrow('Search again');
+});
+
+/** Move a chat to archives, as OpenClaw does after a month. Each part is [first, end, where]. */
+function archive(name, parts) {
+  const { session_id: session } = db
+    .prepare('SELECT session_id FROM session_windows WHERE session_key = ?')
+    .get(`agent:main:${name}`);
+  const rows = db
+    .prepare('SELECT seq, created_at, event_json FROM transcript_events WHERE session_id = ? ORDER BY seq')
+    .all(session);
+  const folder = path.join(root, 'agents/main/sessions/cold');
+  validatedFs.mkdirSync(folder, { recursive: true });
+  const store = ([first, end, where], index) => {
+    const lines = [{ kind: 'header', version: 1 }, ...rows.slice(first, end).map(row => ({ kind: 'event', row }))];
+    const bytes = zlib.zstdCompressSync(lines.map(line => `${JSON.stringify(line)}\n`).join(''));
+    const file = `${String(index).repeat(64)}.jsonl.zst`;
+    if (where === 'file') validatedFs.writeFileSync(path.join(folder, file), bytes);
+    return [file, where === 'database' ? bytes : null];
+  };
+  const stored = parts.map(store);
+  db.prepare('INSERT INTO session_transcript_cold_archives VALUES (?, ?, ?)').run(session, ...stored[0]);
+  if (parts.length > 1) {
+    for (const [index, part] of stored.entries()) {
+      db.prepare('INSERT INTO session_transcript_cold_archive_chunks VALUES (?, ?, ?, ?)').run(session, index, ...part);
+    }
+  }
+  // Rows that OpenClaw still needs for their place in the chat stay, without text.
+  db.prepare('DELETE FROM transcript_events WHERE session_id = ? AND seq > 0').run(session);
+  db.prepare('UPDATE transcript_events SET event_json = NULL WHERE session_id = ?').run(session);
+}
+
+const OLD_CHAT = [
+  ['user', `${CALLER}\n\nPlan the science fair`],
+  ['assistant', 'The science fair is on May 4.'],
+];
+
+test.each([
+  ['the database', [[0, 2, 'database']]],
+  ['a file', [[0, 2, 'file']]],
+  ['parts', [[0, 1, 'database'], [1, 2, 'file']]],
+])('finds an old chat that OpenClaw moved to %s', (_where, parts) => {
+  addChat('agent-chat-old', '2026-10-02T18:00:00Z', OLD_CHAT);
+  archive('agent-chat-old', parts);
+  const result = find('science fair May');
+  expect(result.results[0].wordsMatched).toBe('3 of 3');
+  expect(result.olderChatsNotReadable).toBeUndefined();
+});
+
+test('still searches everything else when an archive is gone, and says so', () => {
+  addChat('agent-chat-old', '2026-10-02T18:00:00Z', OLD_CHAT);
+  archive('agent-chat-old', [[0, 2, 'nowhere']]);
+  addChat('agent-chat-new', '2026-12-02T18:00:00Z', [['user', `${CALLER}\n\nScience fair prizes`]]);
+  const result = find('science fair');
+  expect(result.chatsFound).toBe(1);
+  expect(result.olderChatsNotReadable).toBe(1);
+});
+
+test('a moved chat from a shared space stays out', () => {
+  addChat('agent-chat-space', '2026-10-02T18:00:00Z', [['user', `${CALLER}${SPACE}\n\nScience fair`]]);
+  archive('agent-chat-space', [[0, 1, 'database']]);
+  expect(find('science fair').chatsFound).toBe(0);
 });

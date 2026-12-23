@@ -74,6 +74,15 @@ WORKDIR /var/task
 COPY agent-media/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY agent-media/handler.js agent-media/page-check.js ./
+# What page-check.js reads before it starts Chromium in a new container: the program,
+# the libraries it links to, and the NSS modules it opens by name.
+RUN { find /usr/lib/chromium -type f ! -path '*/locales/*'; \
+      find /usr/lib/chromium/locales -name 'en-US*'; \
+      ldd /usr/lib/chromium/chromium | awk '$3 ~ /^\// { print $3 }'; \
+      find /usr/lib/x86_64-linux-gnu -name 'libsoftokn3.so' -o -name 'libfreebl*.so' -o -name 'libnssckbi.so'; \
+    } | sort -u > chromium-files.txt \
+    && grep -qx /usr/lib/chromium/chromium chromium-files.txt \
+    && grep -q libnss3 chromium-files.txt
 # handler.js resolves ../validated-fs.cjs to /var/validated-fs.cjs at runtime.
 # Built from the infra/ context so this is the canonical shared implementation,
 # not a duplicate that can drift from the repository security wrapper.

@@ -62,8 +62,9 @@ function emit(obj) {
 }
 
 class SkillError extends Error {
-  constructor(code, message, exit = 1) {
+  constructor(code, message, exit = 1, partial = '') {
     super(message);
+    this.partial = partial;
     this.code = code;
     this.exit = exit;
   }
@@ -221,18 +222,43 @@ async function askModel(content, effort) {
       'incomplete',
       `The page was cut off (${stopReason || 'the stream ended early'}). ` +
         'Ask for a smaller simulation: fewer controls or one concept.',
-      12
+      12,
+      text
     );
   }
   return text;
 }
 
-async function requestSimulation(brief, existingHtml) {
-  const html = extractHtml(await askModel(buildUserMessage(brief, existingHtml), 'high'));
+/** The start of a page that was cut off, up to its last whole line. */
+function unfinishedPage(text) {
+  const match = /<!doctype html[\s\S]*\n/i.exec(text);
+  return match ? match[0] : null;
+}
+
+function completePage(text) {
+  const html = extractHtml(text);
   if (!html) {
     throw new SkillError('incomplete', 'The model did not return a complete HTML page.', 12);
   }
   return html;
+}
+
+/** Have the model write the rest of a page that was cut off. */
+async function finishPage(message, start) {
+  const rest = await askModel(
+    [
+      message,
+      '',
+      'You already wrote the start of the page, and it was cut off here:',
+      '',
+      `<page_so_far>\n${start}</page_so_far>`,
+      '',
+      'Write only the rest, starting with the line that comes next and ending with </html>.',
+      "Don't repeat or change anything above, and don't add a code fence or a comment.",
+    ].join('\n'),
+    'low'
+  );
+  return completePage(start + rest.replace(/^\s*```[a-z]*\n/i, ''));
 }
 
 /** Open the page in a browser. Null when that isn't possible right now. */
@@ -334,7 +360,7 @@ async function reviewPage(brief, html, check) {
   return { html, check, reviewed: false };
 }
 
-/** The first page from a run that was stopped before it finished, if there is one. */
+/** What a run saved before it was stopped: a whole first page, or the start of one. */
 function readDraft(file, request) {
   try {
     const draft = JSON.parse(validatedFs.readFileSync(file, 'utf8'));
@@ -342,7 +368,7 @@ function readDraft(file, request) {
     // A rerun may word its brief differently, so a new page matches on its file
     // name alone. A revision must be the same change to the same page.
     const same = draft.revision ? draft.request === request : request === null;
-    return fresh && same ? draft.html : null;
+    return fresh && same ? draft : null;
   } catch {
     return null;
   }
@@ -353,13 +379,41 @@ async function firstPage(brief, existingHtml, draftFile) {
     existingHtml === null
       ? null
       : createHash('sha256').update(`${brief}\0${existingHtml}`).digest('hex');
+  const save = (html, unfinished) =>
+    validatedFs.writeFileSync(
+      draftFile,
+      JSON.stringify({ savedAt: Date.now(), revision: request !== null, request, html, unfinished })
+    );
   const saved = readDraft(draftFile, request);
-  if (saved !== null) return saved;
-  const html = await requestSimulation(brief, existingHtml);
-  validatedFs.writeFileSync(
-    draftFile,
-    JSON.stringify({ savedAt: Date.now(), revision: request !== null, request, html })
-  );
+  if (saved && !saved.unfinished) return saved.html;
+  // The browser is slow to start after a quiet spell. Writing a page takes minutes,
+  // so start it now. A failure here only means that the real check starts it.
+  if (request === null) checkPage('<!doctype html><title>Getting ready</title>');
+
+  const message = buildUserMessage(brief, existingHtml);
+  let html;
+  let start = saved?.html ?? null;
+  if (start === null) {
+    try {
+      // Not high: on 2026-12-23 that spent three quarters of the output limit on
+      // thinking, and the page was cut off after nine minutes.
+      html = completePage(await askModel(message, 'medium'));
+    } catch (err) {
+      start = unfinishedPage(err.partial ?? '');
+      if (start === null) throw err;
+      save(start, true);
+    }
+  }
+  if (start !== null) {
+    try {
+      html = await finishPage(message, start);
+    } catch (err) {
+      // Trying the same start again would fail again.
+      if (err.code === 'incomplete') validatedFs.rmSync(draftFile, { force: true });
+      throw err;
+    }
+  }
+  save(html, false);
   return html;
 }
 
