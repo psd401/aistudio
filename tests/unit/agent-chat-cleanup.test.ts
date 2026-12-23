@@ -173,10 +173,12 @@ describe("sessions", () => {
     const deletes = chat([
       { id: "a", thread: THREAD, at: "2026-12-01T00:00:00Z", type: "BOT", locked: true },
       { id: "b", thread: THREAD, at: "2026-12-01T00:01:00Z" },
+      { id: "c", thread: THREAD, at: "2026-12-01T00:02:00Z", type: "BOT" },
     ])
+    // Replies before the first message, which Chat won't delete while it has any.
     expect((await call(remove)).body).toEqual({
       status: "deleted",
-      appMessages: [`${SPACE}/messages/a`],
+      appMessages: [`${SPACE}/messages/c`, `${SPACE}/messages/a`],
     })
     expect(deletes).toEqual(["b"])
   })
@@ -188,6 +190,42 @@ describe("sessions", () => {
     ])
     expect((await call(remove)).body.status).toBe("in-use")
     expect(deletes).toEqual([])
+  })
+
+  it("stops when somebody writes while it is deleting", async () => {
+    const messages: Message[] = [
+      { id: "a", thread: THREAD, at: "2026-12-01T00:00:00Z", type: "BOT", locked: true },
+      { id: "b", thread: THREAD, at: "2026-12-01T00:01:00Z" },
+    ]
+    const deletes = chat(messages)
+    const answer = global.fetch
+    global.fetch = jest.fn(async (url: string, init: { method: string }) => {
+      if (init.method === "DELETE" && messages.length === 2) {
+        messages.push({ id: "c", thread: THREAD, at: "2026-12-23T12:00:05Z" })
+      }
+      return answer(url, init)
+    }) as unknown as typeof fetch
+    expect((await call(remove)).body).toEqual({ status: "in-use", appMessages: [] })
+    expect(deletes).toEqual([])
+  })
+
+  it("deletes nothing when it can't read the whole session", async () => {
+    const methods: string[] = []
+    global.fetch = jest.fn(async (_url: string, init: { method: string }) => {
+      methods.push(init.method)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          nextPageToken: "more",
+          messages: [
+            { name: `${SPACE}/messages/a`, thread: { name: THREAD }, createTime: "2026-12-01T00:00:00Z" },
+          ],
+        }),
+      }
+    }) as unknown as typeof fetch
+    expect((await call(remove)).status).toBe(502)
+    expect(methods).not.toContain("DELETE")
   })
 
   it("says so when a message of the person's own can't be deleted", async () => {

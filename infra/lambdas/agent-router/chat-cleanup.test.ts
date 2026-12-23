@@ -65,12 +65,13 @@ function buttonParameters(chatCalls: ChatCall[], text: RegExp) {
 }
 
 function checkboxes(chatCalls: ChatCall[]) {
-  const body = JSON.stringify(chatCalls.at(-1)?.body)
-  return JSON.parse(body.match(/"items":(\[.*?\])/)![1]) as Array<{
-    text: string
-    value: string
-    selected: boolean
-  }>
+  const { cardsV2 } = chatCalls.at(-1)?.body as {
+    cardsV2: Array<{ card: { sections: Array<{ widgets: Json[] }> } }>
+  }
+  const picker = cardsV2[0].card.sections[0].widgets.find(widget => widget.selectionInput)
+  return (picker!.selectionInput as {
+    items: Array<{ text: string; value: string; selected: boolean }>
+  }).items
 }
 
 describe("what counts as /cleanup", () => {
@@ -104,6 +105,17 @@ describe("listing", () => {
       { text: "Bus routes (Dec 3)", value: "old Bus routes (Dec 3)", selected: true },
       { text: "first words week (Dec 20)", value: "week first words week (Dec 20)", selected: false },
     ])
+  })
+
+  test("a full list of long, emoji titles fits in one message", async () => {
+    const sessions = Array.from({ length: 60 }, (_, index) =>
+      session(`s${index}`, 20, "👩‍🏫 ".repeat(40))
+    )
+    const { chatCalls, dependencies } = setup(() => ({ sessions }))
+    await runCleanupStep(CARD, { step: "list" }, dependencies)
+    expect(checkboxes(chatCalls)).toHaveLength(50)
+    expect(checkboxes(chatCalls)[0].text.isWellFormed()).toBe(true)
+    expect(Buffer.byteLength(JSON.stringify(chatCalls.at(-1)?.body))).toBeLessThan(30_000)
   })
 
   test("still lists when Chat can't give titles", async () => {

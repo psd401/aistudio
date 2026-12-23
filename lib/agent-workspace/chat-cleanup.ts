@@ -21,8 +21,8 @@ import {
 
 const CHAT_API = "https://chat.googleapis.com/v1"
 const PAGE_SIZE = 1000
-/** 10,000 messages. Older ones wait for the next /cleanup. */
-const MAX_PAGES = 10
+/** 30,000 messages. In a longer direct message, the oldest are listed first. */
+const MAX_PAGES = 30
 const REQUEST_TIMEOUT_MS = 20_000
 /** Google allows about one write a second in a space. */
 const RETRY_DELAYS_MS = [2_000, 5_000, 10_000]
@@ -103,6 +103,7 @@ async function callChat(
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
     if (response.ok) {
+      if (method === "DELETE") return {}
       return (await response.json()) as Record<string, unknown>
     }
     const delay = RETRY_DELAYS_MS[attempt]
@@ -117,7 +118,7 @@ async function listMessages(
   accessToken: string,
   space: string,
   filter?: string
-): Promise<ChatMessage[]> {
+): Promise<{ messages: ChatMessage[]; complete: boolean }> {
   const messages: ChatMessage[] = []
   let pageToken = ""
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -134,9 +135,9 @@ async function listMessages(
       messages.push(...(body.messages as ChatMessage[]))
     }
     pageToken = typeof body.nextPageToken === "string" ? body.nextPageToken : ""
-    if (!pageToken) break
+    if (!pageToken) return { messages, complete: true }
   }
-  return messages
+  return { messages, complete: false }
 }
 
 /** Every session with its last activity, the longest untouched first. */
@@ -145,14 +146,15 @@ export async function listChatSessions(
   space: string
 ): Promise<ChatSessionSummary[]> {
   const sessions = new Map<string, ChatSessionSummary>()
-  for (const message of await listMessages(accessToken, space)) {
+  const { messages } = await listMessages(accessToken, space)
+  for (const message of messages) {
     const thread = message.thread?.name
     if (!isThreadIn(space, thread) || !message.createTime) continue
     const known = sessions.get(thread)
     sessions.set(thread, {
       thread,
       lastActive: message.createTime,
-      firstText: known?.firstText || (message.text ?? "").slice(0, 200),
+      firstText: known?.firstText || (message.text ?? "").slice(0, 200).toWellFormed(),
     })
   }
   return [...sessions.values()].sort((left, right) =>
@@ -186,7 +188,9 @@ async function deleteMessage(
  *
  * Deleting the first message with its replies clears a session in one call when
  * the person started it. Whatever is left (a session the agent started) goes
- * one message at a time. The app's own messages are returned for the router.
+ * one message at a time, replies first, because a message with replies can't be
+ * deleted on its own. The app's own messages are returned, in that same order,
+ * for the router.
  */
 export async function deleteChatSession(
   accessToken: string,
@@ -195,25 +199,28 @@ export async function deleteChatSession(
   unchangedSince: string
 ): Promise<SessionDeletion> {
   const filter = `thread.name = ${thread}`
-  const inThread = async () =>
-    (await listMessages(accessToken, space, filter)).filter(
-      (message) => message.thread?.name === thread
-    )
+  const inThread = async () => {
+    const { messages, complete } = await listMessages(accessToken, space, filter)
+    // Unread messages could be new ones, and deleting the first takes them all.
+    if (!complete) throw new Error("The session is too long to check")
+    return messages.filter((message) => message.thread?.name === thread)
+  }
   const before = await inThread()
   const cutoff = Date.parse(unchangedSince)
-  if (
-    before.some((message) => Date.parse(message.createTime ?? "") > cutoff)
-  ) {
-    return { status: "in-use", appMessages: [] }
-  }
+  const usedSince = (messages: ChatMessage[]) =>
+    messages.some((message) => Date.parse(message.createTime ?? "") > cutoff)
+  if (usedSince(before)) return { status: "in-use", appMessages: [] }
   const [first] = before
   if (!first) return { status: "deleted", appMessages: [] }
 
-  const cleared = await deleteMessage(accessToken, first.name, true)
-  const left = cleared ? await inThread() : before
+  await deleteMessage(accessToken, first.name, true)
+  // Look again: that call can wait on Google's limit, and somebody may have
+  // written meanwhile. A message that lands during the call itself still goes.
+  const left = await inThread()
+  if (usedSince(left)) return { status: "in-use", appMessages: [] }
   const appMessages: string[] = []
   let refused = false
-  for (const message of left) {
+  for (const message of left.reverse()) {
     if (message.sender?.type === "BOT") {
       appMessages.push(message.name)
     } else if (!(await deleteMessage(accessToken, message.name, true))) {

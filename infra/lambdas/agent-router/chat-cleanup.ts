@@ -14,6 +14,7 @@
  */
 
 import type { CardClickAction, CardFormInput } from './card-click';
+import { cutToByteBudget } from './chat-text-budget';
 
 export const CLEANUP_COMMAND_ID = '8';
 const CLEANUP_COMMAND = '/cleanup';
@@ -22,7 +23,8 @@ const SESSIONS_INPUT = 'sessions';
 
 const MAX_LISTED = 50;
 const MAX_CONFIRM_TITLES = 10;
-const MAX_LABEL_CHARS = 60;
+/** Keeps a full list well inside Chat's 32,000 bytes: each label is sent twice. */
+const MAX_LABEL_BYTES = 80;
 const HOUR_MS = 60 * 60 * 1000;
 /** A session used this recently may still have a turn running. */
 const RECENT_MS = HOUR_MS;
@@ -184,11 +186,8 @@ function consentCard(url: string): JsonRecord {
 
 function sessionLabel(title: string, lastActive: string): string {
   const words = title.replace(/\s+/g, ' ').trim() || 'Untitled session';
-  const characters = Array.from(words);
-  const short =
-    characters.length > MAX_LABEL_CHARS
-      ? `${characters.slice(0, MAX_LABEL_CHARS).join('')}…`
-      : words;
+  const cut = cutToByteBudget(words, MAX_LABEL_BYTES);
+  const short = cut === words ? words : `${cut}…`;
   const date = new Date(lastActive).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
