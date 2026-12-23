@@ -391,6 +391,7 @@ describe('deliverScheduledResult writes the mapping for the delivered post', () 
         }) as never,
         titleScheduledSession: async (threadName, scheduleName) => {
           titled.push([threadName, scheduleName]);
+          return true;
         },
       },
     );

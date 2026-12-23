@@ -91,12 +91,14 @@ describe('scheduled posts share the schedule\'s Chat session', () => {
     deliverScheduledResultWithDependencies,
     scheduledDeliveryDependencies,
     buildScheduledChatDeliveryEnvelope,
+    scheduledChatCreateRequest,
     toInvokeResult,
   } = agentCronTestHelpers;
 
   async function deliver(
     chatSession: { threadName: string; title: string } | null,
     postsTo: string | Error,
+    { titles = true, answered = true } = {},
   ) {
     const seen = {
       sentTo: [] as unknown[],
@@ -119,7 +121,10 @@ describe('scheduled posts share the schedule\'s Chat session', () => {
         runtimeSessionId: 'rt',
         workspaceLockId: 'lock',
         fireIdentity: null,
-        result: toInvokeResult({ result: 'Your brief.', metadata: {} }),
+        result: toInvokeResult({
+          result: 'Your brief.',
+          metadata: answered ? {} : { failed: true, error_class: 'Boom' },
+        }),
         log: logger().log,
         chatSession,
       } as never,
@@ -144,6 +149,7 @@ describe('scheduled posts share the schedule\'s Chat session', () => {
         }) as never,
         titleScheduledSession: async (threadName) => {
           seen.titled.push(threadName);
+          return titles;
         },
         keepScheduleChatSession: async (_schedule, session) => {
           seen.kept.push(session);
@@ -174,6 +180,34 @@ describe('scheduled posts share the schedule\'s Chat session', () => {
   test('a renamed schedule renames its session', async () => {
     const seen = await deliver({ ...session, title: 'Old name' }, THREAD);
     expect(seen.titled).toEqual([THREAD]);
+  });
+
+  test('a title Chat refused is tried again by the next run', async () => {
+    const seen = await deliver(null, THREAD, { titles: false });
+    expect(seen.kept).toEqual([{ threadName: THREAD, title: '' }]);
+  });
+
+  test('a queued failure message is mapped to the run that failed', async () => {
+    const seen = await deliver(session, new Error('Chat unavailable'), {
+      answered: false,
+    });
+    expect(seen.mapped).toMatchObject([
+      { threadName: THREAD, conversationSessionId: 'run-today' },
+    ]);
+  });
+
+  test('Chat is asked to open a new thread if the session is gone', () => {
+    expect(
+      scheduledChatCreateRequest(owner.spaceName, { text: 'x' }, 'id', THREAD),
+    ).toEqual({
+      parent: owner.spaceName,
+      requestId: 'id',
+      messageReplyOption: 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD',
+      requestBody: { text: 'x', thread: { name: THREAD } },
+    });
+    expect(
+      scheduledChatCreateRequest(owner.spaceName, { text: 'x' }),
+    ).toEqual({ parent: owner.spaceName, requestBody: { text: 'x' } });
   });
 
   test('a deleted session is replaced by the one Chat opened', async () => {

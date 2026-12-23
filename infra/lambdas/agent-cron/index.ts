@@ -504,14 +504,15 @@ function getChatAuth(): GoogleChatWifAuth {
 
 /**
  * Name the Chat session a scheduled post opened, so the person can find it in
- * their list. Best effort: the post is already delivered.
+ * their list. Best effort: the post is already delivered. False means the title
+ * did not change, so the next run should try again.
  */
 async function titleScheduledSession(
   threadName: string,
   scheduleName: string,
   log: Logger,
-): Promise<void> {
-  if (!CHAT_SESSION_TITLES) return;
+): Promise<boolean> {
+  if (!CHAT_SESSION_TITLES) return false;
   try {
     const { url, body } = scheduledSessionTitle(
       threadName,
@@ -525,10 +526,12 @@ async function titleScheduledSession(
       timeout: CHAT_TITLE_TIMEOUT_MS,
       retry: false,
     });
+    return true;
   } catch (error) {
     log.warn('Scheduled Chat session could not be titled', {
       error: errorDetail(error),
     });
+    return false;
   }
 }
 
@@ -1458,6 +1461,28 @@ function prepareScheduledChatMessage(
   };
 }
 
+/**
+ * A session the person deleted must not lose the post, so Chat opens a new
+ * thread instead and the caller stores the name that comes back.
+ */
+function scheduledChatCreateRequest(
+  spaceName: string,
+  requestBody: Record<string, unknown>,
+  requestId?: string,
+  sharedThreadName?: string,
+) {
+  return {
+    parent: spaceName,
+    ...(requestId ? { requestId } : {}),
+    ...(sharedThreadName
+      ? { messageReplyOption: 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD' }
+      : {}),
+    requestBody: sharedThreadName
+      ? { ...requestBody, thread: { name: sharedThreadName } }
+      : requestBody,
+  };
+}
+
 async function sendPreparedChatMessage(
   spaceName: string,
   prepared: PreparedScheduledChatMessage,
@@ -1466,18 +1491,14 @@ async function sendPreparedChatMessage(
   sharedThreadName?: string,
 ): Promise<string | null> {
   const chatClient = await getChatClient();
-  const created = await chatClient.spaces.messages.create({
-    parent: spaceName,
-    ...(requestId ? { requestId } : {}),
-    // A session the person deleted must not lose the post, so Chat opens a new
-    // thread instead and the caller stores the name that comes back.
-    ...(sharedThreadName
-      ? { messageReplyOption: 'REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD' }
-      : {}),
-    requestBody: sharedThreadName
-      ? { ...prepared.requestBody, thread: { name: sharedThreadName } }
-      : prepared.requestBody,
-  });
+  const created = await chatClient.spaces.messages.create(
+    scheduledChatCreateRequest(
+      spaceName,
+      prepared.requestBody,
+      requestId,
+      sharedThreadName,
+    ),
+  );
   // Google assigns the thread on create. It is the only handle a staff member
   // can reply into, so it is what the thread → session mapping is keyed on.
   const threadName = created?.data?.thread?.name ?? null;
@@ -2132,12 +2153,6 @@ async function deliverScheduledResultWithDependencies(
       );
       return { status: 'error', scheduleId: schedule.scheduleId };
     }
-    // A failed run is `error` however its delivery goes (Codex P2 on PR
-    // #1925): recorded as `deferred`, the router would settle it as `success`
-    // once the queued error message landed, and a schedule failing on every
-    // run would reset its own streak whenever Chat hiccuped. The message
-    // itself is still queued above, so the owner still receives it.
-    if (!result.ok) return recordScheduledCompletion(context, dependencies);
     // The retry posts into the shared session, so a reply there must reach this
     // run and not the previous one. A schedule with no session yet has no
     // thread name to map until the retry lands.
@@ -2146,6 +2161,12 @@ async function deliverScheduledResultWithDependencies(
       context.chatSession?.threadName ?? null,
       dependencies,
     );
+    // A failed run is `error` however its delivery goes (Codex P2 on PR
+    // #1925): recorded as `deferred`, the router would settle it as `success`
+    // once the queued error message landed, and a schedule failing on every
+    // run would reset its own streak whenever Chat hiccuped. The message
+    // itself is still queued above, so the owner still receives it.
+    if (!result.ok) return recordScheduledCompletion(context, dependencies);
     // The post did NOT happen; it is on the retry queue. Recording this as
     // success is the bug in #1890 — a run row said the brief was delivered
     // while the owner had nothing, and nothing ever came back to correct it.
@@ -2232,15 +2253,14 @@ async function rememberScheduleChatSession(
 ): Promise<void> {
   if (!threadName) return;
   const { schedule, scheduleName, chatSession, log } = context;
-  if (
-    chatSession?.threadName !== threadName ||
-    chatSession.title !== scheduleName
-  ) {
-    await dependencies.titleScheduledSession(threadName, scheduleName, log);
-  }
+  const titled =
+    (chatSession?.threadName === threadName &&
+      chatSession.title === scheduleName) ||
+    (await dependencies.titleScheduledSession(threadName, scheduleName, log));
   await dependencies.keepScheduleChatSession(
     schedule,
-    { threadName, title: scheduleName },
+    // An empty title never matches, so the next run titles it again.
+    { threadName, title: titled ? scheduleName : '' },
     log,
   );
 }
@@ -3169,6 +3189,7 @@ async function handleScheduledRunReconciliationEvent(
 
 export const agentCronTestHelpers = {
   buildScheduledChatDeliveryEnvelope,
+  scheduledChatCreateRequest,
   prepareScheduledChatMessage,
   invokeFailure,
   toInvokeResult,

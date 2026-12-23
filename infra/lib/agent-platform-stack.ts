@@ -2086,8 +2086,8 @@ export class AgentPlatformStack extends cdk.Stack {
     );
 
     // Thread → conversation map (#1891). Cron writes one pointer row per
-    // delivered scheduled post, and reads back only the row that names the Chat
-    // session a schedule already posts into.
+    // delivered scheduled post. The code reads back only the row that names the
+    // Chat session a schedule already posts into.
     resources.cronLambdaRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'ThreadSessionMapReadWrite',

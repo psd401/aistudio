@@ -84,7 +84,7 @@ function dependencies(
         return 'spaces/owner-dm/threads/brief';
       }) as never,
       recordThreadSession: (async () => true) as never,
-      titleScheduledSession: async () => {},
+      titleScheduledSession: async () => true,
       findScheduleChatSession: async () => null,
       keepScheduleChatSession: async () => {},
       enqueueScheduledChatDelivery: (async (...args: unknown[]) => {
@@ -166,7 +166,10 @@ describe('a queued Chat retry is recorded as deferred, not success', () => {
     expect(recorded.runs[0]).toMatchObject({ status: 'deferred' });
     // No key to resolve by, so the envelope omits it — the row stays
     // `deferred`, which is still truthful.
-    expect(recorded.enqueued[0][4]).toMatchObject({ fireKey: undefined });
+    expect(recorded.enqueued[0][4]).toEqual({
+      fireKey: undefined,
+      threadName: undefined,
+    });
   });
 
   test('a FAILED run whose post is queued stays error and carries no settle key', async () => {
@@ -183,7 +186,10 @@ describe('a queued Chat retry is recorded as deferred, not success', () => {
     // The owner still gets the error message, via the queue...
     expect(recorded.enqueued).toHaveLength(1);
     // ...but with nothing for the router to settle.
-    expect(recorded.enqueued[0][4]).toMatchObject({ fireKey: undefined });
+    expect(recorded.enqueued[0][4]).toEqual({
+      fireKey: undefined,
+      threadName: undefined,
+    });
     expect(recorded.runs).toHaveLength(1);
     expect(recorded.runs[0]).toMatchObject({
       status: 'error',
