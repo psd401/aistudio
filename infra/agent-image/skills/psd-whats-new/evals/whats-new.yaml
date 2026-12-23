@@ -1,0 +1,10 @@
+id: whats-new-from-the-list
+skill: psd-whats-new
+level: L1
+workspace: pure
+suite: regression
+prompt: "What's new with you lately?"
+trials: 3
+graders:
+  - {"type":"output_match","pattern":"/schedules"}
+  - {"type":"output_match","pattern":"/wish"}

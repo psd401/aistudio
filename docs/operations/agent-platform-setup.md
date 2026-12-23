@@ -1392,6 +1392,27 @@ replaces with the card. Any skill can do the same.
 `/api/agent/wishes`), with who asked and whether the agent could already do it.
 Administrators read and sort them in AI Studio under Admin, Agents, Wishes.
 
+## Telling people what's new
+
+After an update, each person sees one "New:" line under their next answer, once,
+in their own direct message (`infra/lambdas/agent-router/whats-new.ts`). It waits
+for a later answer when this one is a card or very long. `whatsNewSeen` in the
+users table holds the version each person has seen. Someone who starts after the
+update doesn't get it. The full list is in the `psd-whats-new` skill, which
+answers "what's new?" at any time.
+
+To announce something, add a dated section at the top of that skill's list, then
+change `WHATS_NEW_VERSION` and the note in `whats-new.ts`. A test keeps the two
+dates the same. Leave out small fixes: every new version shows a note to
+everyone. Deploy the image and the router together.
+
+`WHATS_NEW_NOTE` on the router turns the note on. It is set for dev only, because
+the note names features that are dev only.
+
+The skill has no such switch: it is part of the image. Before an image with it
+goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
+`CHAT_LIVE_PROGRESS`, `CHAT_NATIVE_MARKDOWN`), or take those lines out.
+
 ## Plugin and skill installs are blocked
 
 `openclaw doctor --fix`, which the wrapper runs once per workspace, updates any
