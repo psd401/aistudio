@@ -101,6 +101,8 @@ export type DriveDeliveryErrorCode =
   | "unsupported_type"
   /** The declared content type does not match the extension. */
   | "content_type_mismatch"
+  /** The agent's own Google account is still being created. Nothing was created. */
+  | "account_not_ready"
   /** Drive refused the upload. Nothing was created. */
   | "create_failed"
   /**

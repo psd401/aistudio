@@ -86,7 +86,10 @@ The broker obtains credentials outside the model runtime for two slots:
 4. If the agnt_ account doesn't exist yet, the mint boundary returns
    `account-not-provisioned`; the skill emits `{status:"account-provisioning"}`
    exit 14 (the router has already kicked off auto-provisioning, #1233). No
-   consent link — the user just retries in ~30 min.
+   consent link — first-time setup can take 30 to 60 minutes, and the
+   user asks again after that. The router tells a new person this once, in their
+   direct message, when it requests the account. A Drive delivery in that time
+   fails with the code `account_not_ready`.
 
 Outbound Google Chat messages are agent-slot-only. The trusted executor
 allowlists both the `chat +send` helper and the raw

@@ -53,8 +53,8 @@ document" section):
 `403`/`404`/consent) yields `gdoc_denied` with the "share it with your agent account"
 guidance — relay that verbatim; never tell the user to share it with their own address.
 Two *transient* conditions are reported distinctly and must **not** be treated as sharing
-problems: `gdoc_provisioning` (the agent account is still being auto-created — try again in
-~30 min, nothing to click) and `ingest_failed` from a transport/network blip (just retry).
+problems: `gdoc_provisioning` (the agent account is still being auto-created;
+first-time setup can take 30 to 60 minutes, nothing to click) and `ingest_failed` from a transport/network blip (just retry).
 
 Optional:
 

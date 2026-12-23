@@ -73,6 +73,7 @@ import {
   MAX_DRIVE_DELIVERY_BYTES,
   type DriveDeliveryDeps,
 } from "@/lib/agent-workspace/drive-delivery"
+import { AccountNotProvisionedError } from "@/lib/agent-workspace/dwd-token-broker"
 import { mintAgentWorkspaceTokenViaBoundary } from "@/lib/agent-workspace/mint-client"
 
 export { validateWorkspaceRelativePath } from "@/lib/agent-workspace/path-policy"
@@ -5442,9 +5443,19 @@ async function mintAgentDriveToken(
   // The agent account is derived SERVER-SIDE from the owner inside the broker
   // (`deriveAgentEmail`); there is deliberately no target-address parameter.
   // A mint failure is reported with its own reason rather than as an opaque
-  // 502: "your agnt_ account is not provisioned yet" is actionable, and the
-  // generic storage message would hide it.
+  // 502. An account that is still being created has its own code, because the
+  // answer is to wait, not to retry.
   return mintToken(ownerEmail).catch((error: unknown) => {
+    if (error instanceof AccountNotProvisionedError) {
+      throw new DriveDeliveryError(
+        "account_not_ready",
+        "Your agent Google account is still being set up, so the file was not " +
+          "delivered. First-time setup can take 30 to 60 minutes. Do not retry " +
+          "in this turn. Tell the user about the wait, that there is nothing " +
+          "for them to do, and to ask for the file again after that.",
+        { cause: error },
+      )
+    }
     throw new DriveDeliveryError(
       "create_failed",
       "Drive delivery could not authenticate as your agent account: " +
