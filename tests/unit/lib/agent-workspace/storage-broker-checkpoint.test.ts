@@ -2404,6 +2404,12 @@ describe("durable workspace checkpoints", () => {
   )
 })
 
+const file = (body: string) => ({
+  size: Buffer.byteLength(body),
+  eTag: `"${createHash("sha256").update(body).digest("hex").slice(0, 8)}"`,
+  body,
+})
+
 describe("rolling a workspace back to before a release", () => {
   const RELEASE = new Date("2026-12-27T00:00:00Z")
   const AFTER = new Date("2026-12-27T01:00:00Z")
@@ -2411,11 +2417,6 @@ describe("rolling a workspace back to before a release", () => {
   const MEMORY = `${PREFIX}/MEMORY.md`
   const ADDED = `${PREFIX}/client/credentials.sqlite`
 
-  const file = (body: string) => ({
-    size: Buffer.byteLength(body),
-    eTag: `"${createHash("sha256").update(body).digest("hex").slice(0, 8)}"`,
-    body,
-  })
   const rollBack = (apply: boolean) =>
     rollBackWorkspace({
       client: { send: s3SendMock } as never,
@@ -2544,6 +2545,7 @@ describe("rolling a workspace back to before a release", () => {
     store.add(DATABASE, file("schema 48"))
     store.add(ADDED, file("new"))
     await ensureWorkspaceCheckpoint(PREFIX)
+    const now = jest.spyOn(Date, "now").mockReturnValue(AFTER.getTime())
 
     expect(await rollBack(true)).toEqual({
       outcome: "restore",
@@ -2551,11 +2553,29 @@ describe("rolling a workspace back to before a release", () => {
       filesToRemove: 1,
     })
     expect((await rollBack(true)).outcome).toBe("unchanged")
+    now.mockRestore()
     await ensureWorkspaceCheckpoint(PREFIX)
     expect(store.current(DATABASE)?.body).toBe("schema 16")
     expect(store.current(MEMORY)?.body).toBe("notes")
     expect(store.current(ADDED)).toBeUndefined()
     expect(store.current(deleted)).toBeUndefined()
     expect(deletedVersions()).toEqual([])
+  })
+
+  it("refuses somebody with no checkpoint once S3 may have dropped old versions", async () => {
+    store.add(MEMORY, file("notes"))
+    store.now = AFTER
+    store.add(MEMORY, file("new notes"))
+    await ensureWorkspaceCheckpoint(PREFIX)
+    const now = jest
+      .spyOn(Date, "now")
+      .mockReturnValue(AFTER.getTime() + 30 * 86_400_000)
+
+    expect(await rollBack(true)).toMatchObject({
+      outcome: "blocked",
+      filesToRemove: 0,
+    })
+    now.mockRestore()
+    expect(store.current(MEMORY)?.body).toBe("new notes")
   })
 })

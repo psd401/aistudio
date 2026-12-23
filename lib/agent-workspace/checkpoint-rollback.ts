@@ -35,6 +35,8 @@ import {
 } from "@/lib/agent-workspace/storage-broker"
 
 const HEAD_CONCURRENCY = 16
+/** How long the bucket's lifecycle rule keeps a replaced version. */
+const REPLACED_VERSION_DAYS = 30
 
 export type RollbackOutcome =
   /** Not saved since the time given, so there is nothing to undo. */
@@ -317,6 +319,16 @@ async function rollBackWithoutCheckpoint(
   const { client, bucket, workspacePrefix, before, apply } = options
   const manifestKey = checkpointManifestKey(workspacePrefix)
   const journalKey = workspaceFinalizationJournalKey(workspacePrefix)
+  // Without a checkpoint to name them, versions that S3 has already removed look
+  // like files that were never there, and their current copies would go.
+  if (Date.now() - before.getTime() >= REPLACED_VERSION_DAYS * 86_400_000) {
+    return {
+      outcome: "blocked",
+      filesToRestore: 0,
+      filesToRemove: 0,
+      problem: `had no checkpoint, and S3 keeps replaced files ${REPLACED_VERSION_DAYS} days`,
+    }
+  }
   const entries = await filesAt(client, bucket, workspacePrefix, before)
   const invalid = entries.some(
     (entry) => workspaceRelativePathRejectionReason(entry.path) !== null,
