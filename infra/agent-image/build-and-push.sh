@@ -242,7 +242,14 @@ else
   echo ""
 
   echo "3. Cross-language workspace persistence contracts..."
-  if ! "${PYTHON}" -m unittest \
+  # The web search test compares our request with boto3's, at the image's version.
+  CONTRACT_PYTHON=("${PYTHON}")
+  if ! "${PYTHON}" -c 'import boto3' >/dev/null 2>&1; then
+    BOTO3_PIN=$(sed -n 's/^\(boto3==[0-9.]*\).*/\1/p' \
+      "${SCRIPT_DIR}/requirements-agentcore.txt")
+    CONTRACT_PYTHON=(uv run --python 3.12 --no-project --with "${BOTO3_PIN}")
+  fi
+  if ! "${CONTRACT_PYTHON[@]}" -m unittest \
         "${SCRIPT_DIR}/test_workspace_sync.py" \
         "${SCRIPT_DIR}/test_mantle_proxy.py" \
         "${SCRIPT_DIR}/test_workspace_path_contract.py"; then

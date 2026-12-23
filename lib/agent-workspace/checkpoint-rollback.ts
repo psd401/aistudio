@@ -21,7 +21,10 @@ import {
   PutObjectCommand,
   type S3Client,
 } from "@aws-sdk/client-s3"
-import { isCheckpointManagedWorkspacePath } from "@/lib/agent-workspace/path-policy"
+import {
+  isCheckpointManagedWorkspacePath,
+  workspaceRelativePathRejectionReason,
+} from "@/lib/agent-workspace/path-policy"
 import {
   checkpointAnchorKey,
   checkpointManifestKey,
@@ -36,7 +39,7 @@ const HEAD_CONCURRENCY = 16
 export type RollbackOutcome =
   /** Not saved since the time given, so there is nothing to undo. */
   | "unchanged"
-  /** Goes back to its checkpoint from before the time given. */
+  /** Goes back to what it held before the time given. */
   | "restore"
   /** Everything in it was saved after the time given, so it starts empty. */
   | "empty"
@@ -51,8 +54,10 @@ export type RollbackResult = {
 }
 
 type ObjectVersion = {
+  key: string
   versionId: string
   eTag: string
+  size: number
   deleted: boolean
   latest: boolean
   modified: number
@@ -69,7 +74,54 @@ type ManifestEntry = {
 
 type CurrentFile = { size: number; eTag: string }
 
-/** Versions of exactly one key, newest first, which is how S3 lists them. */
+/** Every version and delete marker under a prefix. A key's newest come first. */
+async function* versionsUnder(
+  client: S3Client,
+  bucket: string,
+  prefix: string,
+): AsyncGenerator<ObjectVersion> {
+  let keyMarker: string | undefined
+  let versionIdMarker: string | undefined
+  do {
+    const page = await client.send(
+      new ListObjectVersionsCommand({
+        Bucket: bucket,
+        Prefix: prefix,
+        KeyMarker: keyMarker,
+        VersionIdMarker: versionIdMarker,
+      }),
+    )
+    const found = [
+      ...(page.Versions ?? []).map((item) => ({
+        ...item,
+        eTag: item.ETag ?? "",
+        size: item.Size ?? 0,
+        deleted: false,
+      })),
+      ...(page.DeleteMarkers ?? []).map((item) => ({
+        ...item,
+        eTag: "",
+        size: 0,
+        deleted: true,
+      })),
+    ]
+    for (const item of found) {
+      yield {
+        key: item.Key ?? "",
+        versionId: item.VersionId ?? "",
+        eTag: item.eTag,
+        size: item.size,
+        deleted: item.deleted,
+        latest: item.IsLatest === true,
+        modified: item.LastModified?.getTime() ?? 0,
+      }
+    }
+    keyMarker = page.IsTruncated ? page.NextKeyMarker : undefined
+    versionIdMarker = page.NextVersionIdMarker
+  } while (keyMarker)
+}
+
+/** The current version of one key, and the one that was current at `before`. */
 async function versionsOf(
   client: S3Client,
   bucket: string,
@@ -77,55 +129,26 @@ async function versionsOf(
   before: Date,
 ): Promise<{ latest?: ObjectVersion; earlier?: ObjectVersion }> {
   let latest: ObjectVersion | undefined
-  let keyMarker: string | undefined
-  let versionIdMarker: string | undefined
-  do {
-    const page = await client.send(
-      new ListObjectVersionsCommand({
-        Bucket: bucket,
-        Prefix: key,
-        KeyMarker: keyMarker,
-        VersionIdMarker: versionIdMarker,
-      }),
-    )
-    const versions: ObjectVersion[] = [
-      ...(page.Versions ?? []).map((item) => ({
-        ...item,
-        eTag: item.ETag ?? "",
-        deleted: false,
-      })),
-      ...(page.DeleteMarkers ?? []).map((item) => ({
-        ...item,
-        eTag: "",
-        deleted: true,
-      })),
-    ]
-      .filter((item) => item.Key === key)
-      .map((item) => ({
-        versionId: item.VersionId ?? "",
-        eTag: item.eTag,
-        deleted: item.deleted,
-        latest: item.IsLatest === true,
-        modified: item.LastModified?.getTime() ?? 0,
-      }))
-    latest ??= versions.find((version) => version.latest)
-    const earlier = versions
-      .filter((version) => version.modified < before.getTime())
-      .sort((left, right) => right.modified - left.modified)[0]
-    if (earlier) return { latest, earlier }
-    keyMarker = page.IsTruncated ? page.NextKeyMarker : undefined
-    versionIdMarker = page.NextVersionIdMarker
-  } while (keyMarker)
-  return { latest }
+  let earlier: ObjectVersion | undefined
+  for await (const version of versionsUnder(client, bucket, key)) {
+    if (version.key !== key) continue
+    if (version.latest) latest = version
+    if (
+      version.modified < before.getTime() &&
+      version.modified > (earlier?.modified ?? -1)
+    ) {
+      earlier = version
+    }
+  }
+  return { latest, earlier }
 }
 
 async function currentFiles(
   client: S3Client,
   bucket: string,
   workspacePrefix: string,
-): Promise<{ files: Map<string, CurrentFile>; oldest: number }> {
+): Promise<Map<string, CurrentFile>> {
   const files = new Map<string, CurrentFile>()
-  let oldest = Number.POSITIVE_INFINITY
   for await (const page of paginateListObjectsV2(
     { client },
     { Bucket: bucket, Prefix: `${workspacePrefix}/` },
@@ -134,10 +157,61 @@ async function currentFiles(
       const path = object.Key?.slice(workspacePrefix.length + 1)
       if (!path || !isCheckpointManagedWorkspacePath(path)) continue
       files.set(path, { size: object.Size ?? 0, eTag: object.ETag ?? "" })
-      oldest = Math.min(oldest, object.LastModified?.getTime() ?? 0)
     }
   }
-  return { files, oldest }
+  return files
+}
+
+/**
+ * What a checkpoint taken at that time would have held, for a workspace that had
+ * none: not used since checkpoints began, or made later, which gives no files.
+ */
+async function filesAt(
+  client: S3Client,
+  bucket: string,
+  workspacePrefix: string,
+  before: Date,
+): Promise<ManifestEntry[]> {
+  const newest = new Map<string, ObjectVersion>()
+  const prefix = `${workspacePrefix}/`
+  for await (const version of versionsUnder(client, bucket, prefix)) {
+    if (
+      version.modified < before.getTime() &&
+      version.modified > (newest.get(version.key)?.modified ?? -1)
+    ) {
+      newest.set(version.key, version)
+    }
+  }
+  return [...newest.values()]
+    .filter(({ deleted }) => !deleted)
+    .map(({ key, size, eTag, versionId }) => ({
+      path: key.slice(prefix.length),
+      size,
+      eTag,
+      source: "target" as const,
+      versionId,
+      sourceETag: eTag,
+    }))
+    .filter(({ path }) => isCheckpointManagedWorkspacePath(path))
+}
+
+function compare(
+  entries: readonly ManifestEntry[],
+  current: ReadonlyMap<string, CurrentFile>,
+) {
+  const kept = new Set(entries.map((entry) => entry.path))
+  const changed = entries.filter((entry) => {
+    const file = current.get(entry.path)
+    return !file || file.size !== entry.size || file.eTag !== entry.eTag
+  })
+  return {
+    changed,
+    counts: {
+      filesToRestore: changed.length,
+      filesToRemove: [...current.keys()].filter((path) => !kept.has(path))
+        .length,
+    },
+  }
 }
 
 async function readManifestEntries(
@@ -221,14 +295,72 @@ async function putBack(
   )
 }
 
-/** Work out what going back means for one workspace and, with `apply`, do it. */
-export async function rollBackWorkspace(options: {
+type RollbackOptions = {
   client: S3Client
   bucket: string
   workspacePrefix: string
   before: Date
   apply: boolean
-}): Promise<RollbackResult> {
+}
+
+/** Write the checkpoint that this workspace would have had at that time. */
+async function rollBackWithoutCheckpoint(
+  options: RollbackOptions,
+  latest: ObjectVersion,
+  current: ReadonlyMap<string, CurrentFile>,
+): Promise<RollbackResult> {
+  const { client, bucket, workspacePrefix, before, apply } = options
+  const manifestKey = checkpointManifestKey(workspacePrefix)
+  const journalKey = workspaceFinalizationJournalKey(workspacePrefix)
+  const entries = await filesAt(client, bucket, workspacePrefix, before)
+  const invalid = entries.some(
+    (entry) => workspaceRelativePathRejectionReason(entry.path) !== null,
+  )
+  if (invalid) {
+    return {
+      outcome: "blocked",
+      filesToRestore: 0,
+      filesToRemove: 0,
+      problem: "had a file name the storage broker refuses",
+    }
+  }
+  const generation = workspaceGenerationFromEntries(entries)
+  // The checkpoint that an earlier run of this left here.
+  if (
+    !latest.deleted &&
+    workspaceGenerationFromEntries(
+      await readManifestEntries(client, bucket, manifestKey, latest.versionId),
+    ) === generation
+  ) {
+    return { outcome: "unchanged", filesToRestore: 0, filesToRemove: 0 }
+  }
+  if (apply) {
+    await putBack(client, bucket, journalKey, undefined)
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: manifestKey,
+        Body: JSON.stringify({
+          version: 2,
+          signedWorkspacePrefix: workspacePrefix,
+          workspaceGeneration: generation,
+          entries,
+        }),
+        ContentType: "application/json",
+        Tagging: "Scope=checkpoint",
+      }),
+    )
+  }
+  return {
+    outcome: entries.length > 0 ? "restore" : "empty",
+    ...compare(entries, current).counts,
+  }
+}
+
+/** Work out what going back means for one workspace and, with `apply`, do it. */
+export async function rollBackWorkspace(
+  options: RollbackOptions,
+): Promise<RollbackResult> {
   const { client, bucket, workspacePrefix, before, apply } = options
   const manifestKey = checkpointManifestKey(workspacePrefix)
   const journalKey = workspaceFinalizationJournalKey(workspacePrefix)
@@ -250,43 +382,7 @@ export async function rollBackWorkspace(options: {
 
   const current = await currentFiles(client, bucket, workspacePrefix)
   if (!earlier || earlier.deleted) {
-    // An empty checkpoint is what an earlier run leaves here.
-    if (
-      !latest.deleted &&
-      (await readManifestEntries(client, bucket, manifestKey, latest.versionId))
-        .length === 0
-    ) {
-      return { outcome: "unchanged", ...nothing }
-    }
-    if (current.oldest < before.getTime()) {
-      return {
-        outcome: "blocked",
-        ...nothing,
-        problem: "has files from before that time but no checkpoint from then",
-      }
-    }
-    if (apply) {
-      await putBack(client, bucket, journalKey, undefined)
-      await client.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: manifestKey,
-          Body: JSON.stringify({
-            version: 2,
-            signedWorkspacePrefix: workspacePrefix,
-            workspaceGeneration: workspaceGenerationFromEntries([]),
-            entries: [],
-          }),
-          ContentType: "application/json",
-          Tagging: "Scope=checkpoint",
-        }),
-      )
-    }
-    return {
-      outcome: "empty",
-      filesToRestore: 0,
-      filesToRemove: current.files.size,
-    }
+    return rollBackWithoutCheckpoint(options, latest, current)
   }
 
   const entries = await readManifestEntries(
@@ -295,16 +391,7 @@ export async function rollBackWorkspace(options: {
     manifestKey,
     earlier.versionId,
   )
-  const kept = new Set(entries.map((entry) => entry.path))
-  const changed = entries.filter((entry) => {
-    const file = current.files.get(entry.path)
-    return !file || file.size !== entry.size || file.eTag !== entry.eTag
-  })
-  const counts = {
-    filesToRestore: changed.length,
-    filesToRemove: [...current.files.keys()].filter((path) => !kept.has(path))
-      .length,
-  }
+  const { changed, counts } = compare(entries, current)
   const unavailable = await countUnavailable(
     client,
     bucket,

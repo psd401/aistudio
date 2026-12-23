@@ -194,6 +194,7 @@ class VersionedS3 {
           Key: candidate,
           VersionId: version.versionId,
           ETag: version.eTag,
+          Size: version.size,
           IsLatest: index === 0,
           LastModified: version.modified,
           deleted: version.deleteMarker === true,
@@ -2512,7 +2513,7 @@ describe("rolling a workspace back to before a release", () => {
     expect(deletedVersions()).toEqual([])
   })
 
-  it("changes nothing when a saved version is gone, or there was no checkpoint", async () => {
+  it("changes nothing when a saved version is gone", async () => {
     await saveBeforeAndAfter()
     const anchors = [...store.objects.keys()].filter((key) =>
       key.includes("/anchors/"),
@@ -2529,12 +2530,27 @@ describe("rolling a workspace back to before a release", () => {
       problem: "1 saved file version(s) are gone",
     })
     expect(store.versions(manifestKey())).toHaveLength(manifests)
+  })
 
-    store = new VersionedS3()
+  it("takes back somebody who had files but no checkpoint yet", async () => {
+    store.add(DATABASE, file("schema 16"))
+    store.add(MEMORY, file("old notes"))
     store.add(MEMORY, file("notes"))
     store.now = AFTER
+    store.add(DATABASE, file("schema 48"))
+    store.add(ADDED, file("new"))
     await ensureWorkspaceCheckpoint(PREFIX)
-    expect((await rollBack(true)).outcome).toBe("blocked")
+
+    expect(await rollBack(true)).toEqual({
+      outcome: "restore",
+      filesToRestore: 1,
+      filesToRemove: 1,
+    })
+    expect((await rollBack(true)).outcome).toBe("unchanged")
+    await ensureWorkspaceCheckpoint(PREFIX)
+    expect(store.current(DATABASE)?.body).toBe("schema 16")
     expect(store.current(MEMORY)?.body).toBe("notes")
+    expect(store.current(ADDED)).toBeUndefined()
+    expect(deletedVersions()).toEqual([])
   })
 })
