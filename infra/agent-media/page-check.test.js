@@ -14,7 +14,7 @@ const { test, expect } = require('bun:test');
 const cdk = require('../cdk.json');
 const { handler } = require('./handler');
 const { buildAtriumSandboxCsp } = require('../lib/atrium-sandbox-host-page.ts');
-const { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, CHROMIUM_WEBGL_FLAGS } = require('./page-check');
+const { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS } = require('./page-check');
 
 test('the page runs under the policy Atrium enforces', () => {
   expect(ARTIFACT_CDNS).toBe(cdk.context.atriumAllowedArtifactCdns.split(',').join(' '));
@@ -25,10 +25,10 @@ test('the page runs under the policy Atrium enforces', () => {
 
 test('keeps the Lambda sandbox flags and leaves WebGL on', () => {
   for (const flag of ['--no-sandbox', '--in-process-gpu', '--no-zygote', '--disable-dev-shm-usage']) {
-    expect(CHROMIUM_WEBGL_FLAGS).toContain(flag);
+    expect(WEBGL_FLAGS).toContain(flag);
   }
-  expect(CHROMIUM_WEBGL_FLAGS).not.toContain('--disable-gpu');
-  expect(CHROMIUM_WEBGL_FLAGS).not.toContain('--disable-software-rasterizer');
+  expect(WEBGL_FLAGS).not.toContain('--disable-gpu');
+  expect(WEBGL_FLAGS).not.toContain('--disable-software-rasterizer');
 });
 
 test('reports page errors and ignores ordinary logging', () => {
@@ -51,7 +51,9 @@ test('needs a page', async () => {
   expect(result).toMatchObject({ status: 'error', error: 'bad_request' });
 });
 
-const BROWSER = process.env.CHROMIUM_PATH || which('google-chrome') || which('chromium');
+// Not /usr/bin/google-chrome: that launcher renames the process, and then WebGL
+// can't find SwiftShader, which it looks for beside the running program.
+const BROWSER = process.env.CHROMIUM_PATH || which('/opt/google/chrome/chrome') || which('chromium');
 
 // Skipped only on a computer with no browser. CI must have one.
 test.skipIf(!BROWSER && !process.env.CI)(
@@ -81,6 +83,27 @@ test.skipIf(!BROWSER && !process.env.CI)(
       expect(later).toBe(soonAfter);
       expect(result.problems).toContain('pressed');
       expect(result.problems.join()).toContain('Content Security Policy');
+    } finally {
+      validatedFs.rmSync(scratch, { recursive: true, force: true });
+    }
+  },
+  90_000,
+);
+
+test.skipIf(!BROWSER && !process.env.CI)(
+  'still takes pictures when WebGL crashes the browser',
+  async () => {
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'page-check-'));
+    try {
+      const crashing = path.join(scratch, 'chromium');
+      validatedFs.writeFileSync(
+        crashing,
+        `#!/bin/sh\ncase "$*" in *--use-angle*) exit 1;; esac\nexec "${BROWSER}" "$@"\n`,
+        { mode: 0o755 },
+      );
+      const result = await pageCheck('<!doctype html><p>Hi</p>', scratch, crashing);
+      expect(result).toMatchObject({ webgl: false, started: false });
+      expect(result.shots).toHaveLength(2);
     } finally {
       validatedFs.rmSync(scratch, { recursive: true, force: true });
     }

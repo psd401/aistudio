@@ -114,7 +114,7 @@ aws lambda invoke --function-name psd-agent-media-dev --cli-read-timeout 200 \
 ```
 
 `ok (True, 4, [])` is a pass. `False` means that 3D pages are being reviewed without
-their 3D scene.
+their 3D scene. The function's logs say why WebGL didn't start.
 
 `ok <bytes>` means Chromium started and printed. Anything else prints the real
 diagnostic — and since 2026-09-06 the same text is also in the function's

@@ -36,26 +36,34 @@ const PAGE_CSP = [
   "webrtc 'block'",
 ].join('; ');
 
-// handler.js explains the sandbox flags. WebGL needs SwiftShader inside the
-// browser process, so its --disable-gpu and --disable-software-rasterizer are
-// left out here.
-const CHROMIUM_WEBGL_FLAGS = Object.freeze([
+// handler.js explains the sandbox flags.
+const COMMON_FLAGS = [
   '--headless',
   '--no-sandbox',
   '--in-process-gpu',
   '--no-zygote',
   '--disable-crash-reporter',
   '--disable-dev-shm-usage',
+  '--hide-scrollbars',
+  '--remote-debugging-port=0',
+];
+// SwiftShader draws WebGL inside the browser process. If it can't start, Chromium
+// crashes, so the page is opened again without WebGL.
+const WEBGL_FLAGS = Object.freeze([
+  ...COMMON_FLAGS,
   '--use-gl=angle',
   '--use-angle=swiftshader',
   '--enable-unsafe-swiftshader',
-  '--hide-scrollbars',
-  '--remote-debugging-port=0',
+]);
+const NO_WEBGL_FLAGS = Object.freeze([
+  ...COMMON_FLAGS,
+  '--disable-gpu',
+  '--disable-software-rasterizer',
 ]);
 
 const DESKTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false };
 const PHONE = { width: 390, height: 844, deviceScaleFactor: 1, mobile: true };
-const TOTAL_TIMEOUT_MS = 120_000;
+const TOTAL_TIMEOUT_MS = 90_000;
 const MAX_PROBLEMS = 12;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -196,14 +204,13 @@ async function inspect(devTools, pageUrl) {
   return { shots, problems, webgl, started, phoneOverflowPx };
 }
 
-/** Everything the caller sees; throws only when no picture could be taken. */
-async function pageCheck(html, scratch, chromium) {
+async function runCheck(html, scratch, chromium, flags) {
   const profile = path.join(scratch, 'chrome-user-data');
   await validatedFsPromises.mkdir(profile, { recursive: true });
   const server = await servePage(html);
   const child = spawn(
     chromium,
-    [...CHROMIUM_WEBGL_FLAGS, `--user-data-dir=${profile}`, `--crash-dumps-dir=${scratch}`],
+    [...flags, `--user-data-dir=${profile}`, `--crash-dumps-dir=${scratch}`],
     {
       stdio: ['ignore', 'ignore', 'pipe'],
       env: { ...process.env, HOME: scratch, XDG_CONFIG_HOME: scratch, XDG_CACHE_HOME: scratch },
@@ -233,4 +240,15 @@ async function pageCheck(html, scratch, chromium) {
   }
 }
 
-module.exports = { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, CHROMIUM_WEBGL_FLAGS };
+/** Everything the caller sees; throws only when no picture could be taken. */
+async function pageCheck(html, scratch, chromium) {
+  try {
+    return await runCheck(html, scratch, chromium, WEBGL_FLAGS);
+  } catch (error) {
+    // Also in the logs, because the caller only sees `webgl: false`.
+    console.error('[agent-media] page-check with WebGL failed:', error.message);
+    return runCheck(html, scratch, chromium, NO_WEBGL_FLAGS);
+  }
+}
+
+module.exports = { pageCheck, problemFrom, PAGE_CSP, ARTIFACT_CDNS, WEBGL_FLAGS };
