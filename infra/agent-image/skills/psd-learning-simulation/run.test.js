@@ -182,18 +182,21 @@ test('an old error that moved to another line is not a new one', async () => {
 });
 
 test.each([
-  ['breaks the page', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ problems: ['SyntaxError'] })],
-  ['loses the main button', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ started: false })],
-  ["can't be checked", sse(edit('Prey', 'Rabbits'), 'end_turn'), null],
-  ['is cut off', sse(edit('Prey', 'Rabbits'), 'max_tokens'), check()],
-])('a review that %s leaves the first page', async (_name, review, recheck) => {
+  ['breaks the page', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ problems: ['SyntaxError'] }), 'browser error: SyntaxError'],
+  ['loses the main button', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ started: false }), 'main button'],
+  ['widens the phone page', sse(edit('Prey', 'Rabbits'), 'end_turn'), check({ phoneOverflowPx: 9 }), '9px too wide'],
+  ["can't be checked", sse(edit('Prey', 'Rabbits'), 'end_turn'), null, "couldn't be opened"],
+  ['is cut off', sse(edit('Prey', 'Rabbits'), 'max_tokens'), check(), 'cut off'],
+])('a review that %s leaves the first page and says why', async (_name, review, recheck, why) => {
   const { code, out } = await run({
     replies: [sse(GOOD_PAGE, 'end_turn'), review],
     checks: [check(), recheck],
   });
   expect(code).toBe(0);
   expect(out).toMatchObject({ opened_in_browser: true, reviewed: false });
+  expect(out.review_note).toContain(why);
   expect(validatedFs.readFileSync(OUT, 'utf8')).toBe(`${GOOD_PAGE}\n`);
+  expect(validatedFs.existsSync(DRAFT)).toBe(false);
 });
 
 test('a rerun after a stopped turn carries on from the first page', async () => {
@@ -313,4 +316,34 @@ test('gives up on a page that is cut off twice', async () => {
   expect(code).toBe(12);
   expect(requests).toHaveLength(2);
   expect(validatedFs.existsSync(DRAFT)).toBe(false);
+});
+
+test('a rerun after a review that broke off does not pay for a new page', async () => {
+  const broken = 'data: {"type":"error","error":{"message":"connection lost"}}\n\n';
+  const first = await run({ replies: [sse(GOOD_PAGE, 'end_turn'), broken], checks: [check()] });
+  expect(first.out).toMatchObject({ status: 'ok', reviewed: false });
+  expect(requests).toHaveLength(2);
+
+  server.close();
+  requests = [];
+  const second = await run({
+    replies: [sse(edit('Prey', 'Rabbits'), 'end_turn')],
+    checks: [check(), check()],
+  });
+  expect(second.out).toMatchObject({ status: 'ok', reviewed: true });
+  expect(requests).toHaveLength(1);
+  expect(validatedFs.existsSync(DRAFT)).toBe(false);
+});
+
+test('the review also gets the accessibility errors', async () => {
+  const unlabeled = GOOD_PAGE.replace('<label for="n">Prey</label>', '');
+  const { code } = await run({
+    replies: [
+      sse(unlabeled, 'end_turn'),
+      sse(edit('<input id="n"', '<input id="n" aria-label="Prey"'), 'end_turn'),
+    ],
+    checks: [check(), check()],
+  });
+  expect(requests[1].messages[0].content.at(-1).text).toContain('<accessibility_errors>');
+  expect(code).toBe(0);
 });

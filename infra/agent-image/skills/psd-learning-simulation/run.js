@@ -291,7 +291,7 @@ function describeCheck(check) {
   return lines.join('\n');
 }
 
-function buildReviewMessage(brief, html, check) {
+function buildReviewMessage(brief, html, check, blocking) {
   const content = [];
   let pictureBytes = 0;
   for (const { name, jpegBase64 } of check.shots) {
@@ -309,6 +309,9 @@ function buildReviewMessage(brief, html, check) {
       `<request>\n${brief}\n</request>`,
       `<page>\n${html}</page>`,
       `<browser_report>\n${describeCheck(check)}\n</browser_report>`,
+      ...(blocking.length > 0
+        ? [`<accessibility_errors>\n${JSON.stringify(blocking, null, 1)}\n</accessibility_errors>`]
+        : []),
       instructions,
     ].join('\n\n'),
   });
@@ -330,34 +333,45 @@ function applyEdits(html, text) {
   return page;
 }
 
-function isWorse(before, after) {
+/** Why the edited page can't replace the first one, or null when it can. */
+function whyWorse(before, after) {
+  if (!after) return "the edited page couldn't be opened";
   // First lines only: a stack trace changes when the edits move the code.
   const firstLine = (problem) => problem.split('\n', 1)[0];
   const known = new Set(before.problems.map(firstLine));
-  return (
-    after.problems.some((problem) => !known.has(firstLine(problem))) ||
-    (before.started && !after.started) ||
-    after.phoneOverflowPx > before.phoneOverflowPx
-  );
+  const added = after.problems.map(firstLine).find((problem) => !known.has(problem));
+  if (added) return `the edits caused a browser error: ${added}`;
+  if (before.started && !after.started) return 'the edits removed the main button';
+  if (after.phoneOverflowPx > before.phoneOverflowPx) {
+    return `the edits made the phone page ${after.phoneOverflowPx}px too wide (it was ${before.phoneOverflowPx}px)`;
+  }
+  return null;
 }
 
-/** Show Opus its page and take its improvements, if they hold up in the browser. */
+/**
+ * Show Opus its page and take its improvements, if they hold up in the browser.
+ * `interrupted` means that the call broke off, as it does when the turn is stopped.
+ */
 async function reviewPage(brief, html, check) {
+  let note;
+  let interrupted = false;
   try {
-    const text = await askModel(buildReviewMessage(brief, html, check), 'medium');
+    const { blocking } = await auditHtml(html);
+    const text = await askModel(buildReviewMessage(brief, html, check, blocking), 'medium');
     // Edits first: one of them can itself hold a whole document.
     const improved = text.includes('<edit>')
       ? applyEdits(html, text)
       : extractHtml(text) || html;
     if (improved === html) return { html, check, reviewed: true };
     const recheck = await checkPage(improved);
-    if (recheck && !isWorse(check, recheck)) {
-      return { html: improved, check: recheck, reviewed: true };
-    }
+    note = whyWorse(check, recheck);
+    if (note === null) return { html: improved, check: recheck, reviewed: true };
   } catch (err) {
-    process.stderr.write(`psd-learning-simulation: review failed: ${err.message}\n`);
+    note = err.message;
+    interrupted = err.code === 'model_error';
   }
-  return { html, check, reviewed: false };
+  process.stderr.write(`psd-learning-simulation: review not used: ${note}\n`);
+  return { html, check, reviewed: false, note, interrupted };
 }
 
 /** What a run saved before it was stopped: a whole first page, or the start of one. */
@@ -464,12 +478,16 @@ async function main() {
   let html = await firstPage(brief, existingHtml, draftFile);
   let check = await checkPage(html);
   let reviewed = false;
+  let note;
+  let interrupted = false;
   // A small change doesn't need a second look unless it broke something.
   if (check && (existingHtml === null || check.problems.length > 0)) {
-    ({ html, check, reviewed } = await reviewPage(brief, html, check));
+    ({ html, check, reviewed, note, interrupted } = await reviewPage(brief, html, check));
   }
   validatedFs.writeFileSync(args.out, html);
-  validatedFs.rmSync(draftFile, { force: true });
+  // When a turn is stopped during the review, the job that takes over runs this
+  // command again. It needs the first page, or it would pay for a new one.
+  if (!interrupted) validatedFs.rmSync(draftFile, { force: true });
 
   const audit = await auditHtml(html);
   const result = {
@@ -479,6 +497,7 @@ async function main() {
     opened_in_browser: check !== null,
     browser_errors: check?.problems ?? [],
     reviewed,
+    review_note: note, // Left out of the JSON when there is none.
   };
   if (!audit.pass) {
     emit({
