@@ -9,6 +9,7 @@ const { validatedFs } = require('../validated-fs.cjs');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { which } = require('bun');
 const { test, expect } = require('bun:test');
 const cdk = require('../cdk.json');
 const { handler } = require('./handler');
@@ -50,12 +51,7 @@ test('needs a page', async () => {
   expect(result).toMatchObject({ status: 'error', error: 'bad_request' });
 });
 
-const BROWSER = [
-  process.env.CHROMIUM_PATH,
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/opt/pw-browsers/chromium',
-].find((file) => file && validatedFs.existsSync(file));
+const BROWSER = process.env.CHROMIUM_PATH || which('google-chrome') || which('chromium');
 
 // Skipped only on a computer with no browser. CI must have one.
 test.skipIf(!BROWSER && !process.env.CI)(
