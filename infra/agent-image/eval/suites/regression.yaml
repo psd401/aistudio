@@ -50,6 +50,7 @@ tasks:
   - ../../skills/psd-wishes/evals/save-wish.yaml
   - ../../skills/psd-wishes/evals/ask-for-the-wish.yaml
   - ../../skills/psd-ideas/evals/three-ideas.yaml
+  - ../../skills/psd-whats-new/evals/whats-new.yaml
   - ../../skills/psd-schedules/evals/clarify-missing-time.yaml
   - ../../skills/psd-schedules/evals/create-dm-digest-no-dm-hunting.yaml
   - ../../skills/psd-skills-meta/evals/search-summarization.yaml

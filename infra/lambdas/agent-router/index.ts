@@ -179,6 +179,7 @@ import {
   waitInLine,
   type WaitingTurn,
 } from './turn-line';
+import { withWhatsNew } from './whats-new';
 import {
   sanitizeDiagnostic,
   sanitizeEmailForLog,
@@ -602,6 +603,8 @@ interface AgentUser {
   // the schedules service refuses to create a schedule without it. Absent until
   // the user has DM'd the agent at least once.
   dmSpaceName?: string;
+  /** The last "what's new" version this person was shown (whats-new.ts). */
+  whatsNewSeen?: string;
 }
 
 /**
@@ -2210,6 +2213,8 @@ interface AgentCoreResult {
   /** The agent's title for a chat this turn started. */
   sessionTitle?: ChatSessionTitle;
   chatFiles?: ChatFile[];
+  /** The person pressed Stop. */
+  stopped?: boolean;
   errorClass?: string;
   errorSource?: 'harness' | 'router';
   /**
@@ -2702,6 +2707,7 @@ function parseAgentCoreResult(
     ...(metadata.markdown === true ? { markdown: true } : {}),
     sessionTitle: readChatSessionTitle(metadata.session_title),
     chatFiles: readChatFiles(metadata.chat_files),
+    stopped: metadata.stopped === true,
     errorClass:
       typeof metadata.error_class === 'string'
         ? metadata.error_class
@@ -2808,6 +2814,7 @@ const CHAT_LIVE_PROGRESS = process.env.CHAT_LIVE_PROGRESS === 'true';
  * An older agent image ignores the request and answers in Chat's own syntax.
  */
 const CHAT_NATIVE_MARKDOWN = process.env.CHAT_NATIVE_MARKDOWN === 'true';
+const WHATS_NEW_NOTE_ENABLED = process.env.WHATS_NEW_NOTE === 'true';
 
 const STOP_REQUEST_TTL_SECONDS = 60 * 60;
 
@@ -3038,6 +3045,48 @@ async function chatFileDependencies(
       });
     },
   };
+}
+
+/** Record that a person has seen this version. False if that is already so. */
+async function claimWhatsNew(
+  user: AgentUser,
+  version: string,
+  log: ReturnType<typeof createLogger>
+): Promise<boolean> {
+  try {
+    await dynamoClient.send(
+      new UpdateCommand({
+        TableName: USERS_TABLE,
+        Key: { googleIdentity: user.googleIdentity },
+        UpdateExpression: 'SET whatsNewSeen = :version',
+        ConditionExpression:
+          'attribute_exists(googleIdentity) AND ' +
+          '(attribute_not_exists(whatsNewSeen) OR whatsNewSeen < :version)',
+        ExpressionAttributeValues: { ':version': version },
+      })
+    );
+    log.info("What's new shown", { version });
+    return true;
+  } catch (error) {
+    if ((error as { name?: string }).name !== 'ConditionalCheckFailedException') {
+      log.warn("What's new could not be recorded, so it was not shown", {
+        error: sanitizeDiagnostic(errorMessage(error)),
+      });
+    }
+    return false;
+  }
+}
+
+async function addWhatsNew(
+  reply: string,
+  user: AgentUser,
+  result: AgentCoreResult,
+  log: ReturnType<typeof createLogger>
+): Promise<string> {
+  if (!WHATS_NEW_NOTE_ENABLED || result.stopped) return reply;
+  return withWhatsNew(reply, user, result.markdown === true, version =>
+    claimWhatsNew(user, version, log)
+  );
 }
 
 /** Best effort: the reply already links to the same files in Drive. */
@@ -7256,8 +7305,11 @@ async function handleOwnerTurn(
     !turn.result.errorClass
       ? await reserveTelemetryMessageId(log)
       : undefined;
-  if (messageId) reply = withFeedbackButtons(reply, messageId);
   const markdown = turn.result.markdown === true;
+  if (messageId) {
+    reply = await addWhatsNew(reply, prepared.user, turn.result, log);
+    reply = withFeedbackButtons(reply, messageId);
+  }
   const finished = await finishLiveReply(
     turn.live,
     human.spaceName,
