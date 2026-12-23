@@ -28,10 +28,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
 SOURCE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SOURCE_DIR)
+
+from test_shared_prompt_cache import UPSTREAM_PROMPT_CACHE  # noqa: E402
+
 HINT_MODULE = os.path.join(SOURCE_DIR, "openclaw_aborted_hint.mjs")
 PATCH_TEXT_MODULE = os.path.join(SOURCE_DIR, "openclaw_patch_text.mjs")
 PATCH_SCRIPT = os.path.join(SOURCE_DIR, "openclaw_runtime_patch.mjs")
@@ -402,6 +407,10 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
         options = os.path.join(root, "bedrock-options.js")
         with open(options, "w", encoding="utf-8") as fh:
             fh.write(plugin)
+        with open(
+            os.path.join(root, "prompt-cache.runtime.js"), "w", encoding="utf-8"
+        ) as fh:
+            fh.write(UPSTREAM_PROMPT_CACHE)
         completed = subprocess.run(
             [_js_runtime(), PATCH_SCRIPT, dist, options],
             capture_output=True,
@@ -414,6 +423,10 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
                 written[name] = fh.read()
         with open(options, encoding="utf-8") as fh:
             self.patched_plugin = fh.read()
+        with open(
+            os.path.join(root, "prompt-cache.runtime.js"), encoding="utf-8"
+        ) as fh:
+            self.patched_cache = fh.read()
         return completed, written
 
     def test_it_rewrites_only_the_reply_body_bundle(self):
@@ -435,6 +448,11 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
         for model in ("4-6", "5", "5-5", "5-6"):
             self.assertRegex(f"claude-sonnet-{model}", pattern)
         self.assertNotRegex("claude-sonnet-5-7", pattern)
+
+    def test_a_new_chat_reuses_the_whole_shared_prompt(self):
+        completed, _ = self._patch({"get-reply-a.mjs": self.BUNDLE})
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("of splitForSharedCache(", self.patched_cache)
 
     def test_a_plugin_that_changed_fails_the_build(self):
         completed, _ = self._patch(
@@ -467,7 +485,8 @@ class TheBuildAppliesTheRewrite(unittest.TestCase):
             dockerfile = handle.read()
         self.assertIn(
             "rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs "
-            "\\\n       /app/openclaw_patch_text.mjs &&",
+            "\\\n       /app/openclaw_patch_text.mjs "
+            "/app/openclaw_shared_prompt_cache.mjs &&",
             dockerfile,
         )
 

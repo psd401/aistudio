@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 
 /**
- * The two changes we make to the pinned OpenClaw runtime:
+ * The three changes we make to the pinned OpenClaw runtime:
  *
  * 1. The note the model reads after a run was cut off names the platform as the
  *    cause (#1897). See openclaw_aborted_hint.mjs.
  * 2. The Bedrock plugin gives Sonnet 5.6 the 1-hour prompt cache. 2026.12.17
  *    predates the model, so it recognizes 5.6 as cacheable but falls back to 5
  *    minutes, ignoring `cacheRetention: "long"`. AWS lists 1 hour as supported.
+ * 3. A new chat reuses the whole shared prompt from the cache. Upstream marks one
+ *    cache point, before the skill list, so each new chat paid to write about
+ *    38,000 characters again although only the session name on the last line
+ *    differed. See openclaw_shared_prompt_cache.mjs.
  *
  * Usage: openclaw_runtime_patch.mjs <host dist dir> <bedrock-options.js>
  *
@@ -31,6 +35,7 @@ import {
   UPSTREAM_ABORTED_HINT_ANCHOR,
 } from "./openclaw_aborted_hint.mjs";
 import { fail, replaceOnce } from "./openclaw_patch_text.mjs";
+import { patchSharedPromptCache } from "./openclaw_shared_prompt_cache.mjs";
 
 const EXPECTED_OPENCLAW_VERSION = "2026.12.17";
 const distDir = path.resolve(process.argv[2] ?? "/app/dist");
@@ -99,6 +104,15 @@ fs.writeFileSync(
   ),
 );
 
+const promptCachePath = path.join(
+  path.dirname(bedrockOptionsPath),
+  "prompt-cache.runtime.js",
+);
+// eslint-disable-next-line security/detect-non-literal-fs-filename
+const promptCache = fs.readFileSync(promptCachePath, "utf8");
+// eslint-disable-next-line security/detect-non-literal-fs-filename
+fs.writeFileSync(promptCachePath, patchSharedPromptCache(promptCache));
+
 process.stdout.write(
-  `Patched OpenClaw ${EXPECTED_OPENCLAW_VERSION}: ${replyBody.name}, bedrock-options.js\n`,
+  `Patched OpenClaw ${EXPECTED_OPENCLAW_VERSION}: ${replyBody.name}, bedrock-options.js, prompt-cache.runtime.js\n`,
 );

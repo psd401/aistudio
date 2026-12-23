@@ -322,7 +322,7 @@ class ModelPricingTests(unittest.TestCase):
         )
         self.assertEqual(
             loaded["pricing_usd_per_million_tokens"]["cacheRead"],
-            Decimal("0.3"),
+            Decimal("0.11"),
         )
 
     def test_missing_cost_category_is_rejected(self):

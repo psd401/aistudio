@@ -15,7 +15,7 @@
             "contextWindow": 200000,
             "contextTokens": 180000,
             "maxTokens": 32768,
-            "cost": { "input": 3, "output": 15, "cacheRead": 0.3, "cacheWrite": 6 }
+            "cost": { "input": 2.2, "output": 11, "cacheRead": 0.11, "cacheWrite": 4.4 }
           }
         ]
       }

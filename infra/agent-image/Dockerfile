@@ -581,6 +581,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   openclaw_upstream_check.mjs — build-only check of fixes we used to carry
 #   openclaw_aborted_hint.mjs — build-only helper for the patch above (#1897)
 #   openclaw_patch_text.mjs — build-only anchor-replace helper for the patch
+#   openclaw_shared_prompt_cache.mjs — build-only helper for the patch above
 #   workspace_sync.py       — S3 ↔ /home/node/.openclaw sync
 #   mantle_proxy.py         — local proxy to Bedrock Mantle with retry/rescue
 #   chat_format.py          — Markdown→Google Chat formatter + envelope splitter
@@ -609,7 +610,7 @@ RUN node /app/openclaw_upstream_check.mjs /app/dist \
 RUN node /app/openclaw_runtime_patch.mjs /app/dist \
       /opt/openclaw-plugins/amazon-bedrock/dist/bedrock-options.js && \
     rm /app/openclaw_runtime_patch.mjs /app/openclaw_aborted_hint.mjs \
-       /app/openclaw_patch_text.mjs && \
+       /app/openclaw_patch_text.mjs /app/openclaw_shared_prompt_cache.mjs && \
     mkdir -p /home/node/.cache && \
     chown -R node:node /home/node/.openclaw /home/node/.cache && \
     chown -R root:root /app && \

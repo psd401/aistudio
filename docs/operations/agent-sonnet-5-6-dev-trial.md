@@ -14,6 +14,7 @@ edited history from failing (see below).
 | `infra/agent-image/openclaw_runtime_patch.mjs` | Gives 5.6 the 1-hour prompt cache |
 | `infra/lib/agent-platform-stack.ts` | `BedrockChatModelInvoke` also grants 5.6; older Sonnets stay granted |
 | `infra/database/schema/193-agent-sonnet-5-6-pricing.sql` | Pricing rows; without them every turn prices at $0 (#1083) |
+| `infra/database/schema/196-agent-claude-bedrock-us-prices.sql` | Corrects those rows to the billed rates |
 | `lib/agents/platform-model.ts` | Recorded and request ids, aliases |
 | `infra/agent-image/skills/psd-summarize/run.js` | Default `SUMMARIZE_MODEL_ID` |
 | `app/api/agent/model-proxy/[...path]/route.ts` | `ALLOWED_MODELS` admits 5.6 |
@@ -51,7 +52,16 @@ Then check:
   `block_binding`, `thinking` or `tool_choice`; no `AccessDenied` or throttling.
 - **Cache:** `agent_messages.cache_read_input_tokens` is above 0 on a second turn
   sent 10 to 50 minutes after the first. That proves the 1-hour cache.
-- **Cost:** `/admin/agents` shows non-zero spend for Sonnet 5.6.
+- **Cost:** `/admin/agents` shows non-zero spend for Sonnet 5.6. Migration 196 sets
+  the price rows to what AWS bills for the `us.` profile. When Sonnet 5.6 and
+  Opus 5.6 first appear in Cost Explorer, compare them with those rows.
+- **New chats:** start two new chats a minute apart. The first model call of the
+  second one should write far fewer cache tokens than the first one's. The image
+  puts one cache point before the files the agent edits and one before the
+  prompt's `## Runtime` section (`openclaw_shared_prompt_cache.mjs`), so a new
+  chat reuses the tools, rules and skill list. It can still miss: chats that
+  start in the same second can't read what the others are still writing, and each
+  new image starts with an empty cache.
 - **Long threads:** a thread long enough to be pruned still answers.
 
 ## Rollback
