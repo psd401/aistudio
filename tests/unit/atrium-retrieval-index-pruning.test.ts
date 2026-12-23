@@ -135,6 +135,8 @@ jest.mock("@/lib/content/helpers", () => ({
 
 import { retrievalService } from "@/lib/content/retrieval-service";
 import { executeTransaction } from "@/lib/db/drizzle-client";
+import { generateEmbeddings } from "@/lib/ai-helpers";
+import { s3Store } from "@/lib/content/storage/s3-store";
 
 const txMock = executeTransaction as jest.Mock;
 
@@ -210,5 +212,31 @@ describe("re-publish after a prune re-indexes cleanly", () => {
     ]);
     // indexed_at is re-stamped.
     expect(updatedTables).toContain("content_objects");
+  });
+});
+
+describe("indexObject text", () => {
+  it("leaves an embedded image's base64 out of the index", async () => {
+    loadedObject = {
+      id: "obj-1",
+      kind: "document",
+      slug: "doc-1",
+      title: "Doc 1",
+      collectionId: null,
+      visibilityLevel: "internal",
+      tags: [],
+      status: "published",
+    };
+    txResults = [[], [{ id: 77 }]];
+    (s3Store.getText as jest.Mock).mockResolvedValueOnce(
+      "Before ![logo](data:image/png;base64,iVBORw0KGgo+/AAAA==) after"
+    );
+
+    await retrievalService.indexObject("obj-1");
+
+    const indexed = (generateEmbeddings as jest.Mock).mock.lastCall?.[0].join("");
+    expect(indexed).toContain("Before");
+    expect(indexed).toContain("after");
+    expect(indexed).not.toContain("iVBORw0KGgo");
   });
 });

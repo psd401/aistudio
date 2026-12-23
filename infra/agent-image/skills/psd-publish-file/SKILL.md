@@ -2,7 +2,7 @@
 name: psd-publish-file
 summary: Hand a file you just generated to the person who asked for it — privately into their Drive by default, or as a public link only when the user asks for one and confirms. PDFs, Word, Excel, PowerPoint, images, CSVs, audio, video.
 description: Deliver a local file the agent produced. By default it is created in the agent's own Google Drive and shared with the caller alone (PDF, DOCX, XLSX, PPTX, CSV, MD, TXT, PNG, JPEG, WEBP, MP3, MP4). Only with --to public --public-confirmed, after the user said yes, it becomes an unsigned public-by-link URL that anyone can open and that expires after 30 days (PDF, PNG, JPEG, WEBP, SVG, CSV, JSON, MD, TXT, MP3, MP4). Use when the user asks for a file, a link to a file, or to share or send one. Not for HTML pages — those go to Atrium via psd-html-artifact.
-allowed-tools: Bash(node:*)
+allowed-tools: Bash(node:*), Bash(/opt/agentcore-venv/bin/python3:*)
 ---
 
 # psd-publish-file
@@ -97,6 +97,26 @@ split it.
 them, and that is deliberate: an Office file belongs somewhere it opens in
 place and keeps its format. Do not convert a deck to PDF just to get a link —
 deliver the `.pptx` to Drive.
+
+### Excel files with formulas
+
+`openpyxl` saves a formula without its result, so the cell looks **blank** in
+the Chat and Drive previews until someone opens the file in Excel. Before you
+deliver an `.xlsx` that has formulas:
+
+1. Save the workbook with `openpyxl`, as usual.
+2. Compute each formula's result in Python from the same data. Never estimate
+   one. Write them to a JSON file, by sheet and cell:
+   `{"Budget": {"B5": 1250.5, "C5": "Over"}}`. A date is its Excel serial number.
+3. Store the results, then deliver the file:
+
+```bash
+/opt/agentcore-venv/bin/python3 /opt/psd-skills/psd-publish-file/scripts/xlsx_values.py --file /home/node/.openclaw/work/budget.xlsx --values /home/node/.openclaw/work/budget-values.json
+```
+
+The formulas stay, and Excel recalculates them on opening. If the command
+returns `formulas_without_results`, add the cells in `missing` and run it again.
+Saving with `openpyxl` again removes the stored results, so do this step last.
 
 **`.html` is on neither list, deliberately.** An HTML page is a district
 document, so it goes to Atrium — where it gets an owner, a visibility level and

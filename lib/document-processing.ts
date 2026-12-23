@@ -158,7 +158,10 @@ export function chunkText(text: string, maxChunkSize: number = 1000): string[] {
 
     // If paragraph itself exceeds chunk size, split it into sentences
     if (paragraph.length > maxChunkSize) {
-      const sentences = paragraph.match(/[^!.?]+[!.?]+/g) || [paragraph];
+      // The terminator is optional, so every match consumes what it scans. When
+      // it was required, text with no punctuation was rescanned from each
+      // character: one published page froze the web servers on 2026-12-08.
+      const sentences = paragraph.match(/[^!.?]+[!.?]*|[!.?]+/g) || [paragraph];
       for (const sentence of sentences) {
         if (currentChunk.length + sentence.length > maxChunkSize && currentChunk.length > 0) {
           chunks.push(currentChunk.trim());
@@ -171,7 +174,7 @@ export function chunkText(text: string, maxChunkSize: number = 1000): string[] {
           const words = sentence.split(' ');
           const handleNestedBranch1 = () => {
             for (const word of words) {
-            if (currentChunk.length + word.length + 1 > maxChunkSize) {
+            if (currentChunk.length + word.length + 1 > maxChunkSize && currentChunk.length > 0) {
               chunks.push(currentChunk.trim());
               currentChunk = word + ' ';
             } else {

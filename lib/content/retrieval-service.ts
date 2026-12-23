@@ -69,6 +69,9 @@ const VISIBILITY_RANK: Record<VisibilityLevel, number> = {
   public: 3,
 };
 
+/** Base64 of an embedded image or font. Nothing in it is searchable. */
+const EMBEDDED_FILE_RE = /;base64,[\d+/=A-Za-z]+/g;
+
 let cachedRepositoryId: number | null = null;
 
 /** Reset the in-process repository-id cache. Test-only. */
@@ -169,7 +172,10 @@ async function indexObject(objectId: string, versionId?: string): Promise<void> 
     (await versionService.current(obj.id));
   if (!version) return;
 
-  const text = await loadIndexableText(obj, version);
+  const text = (await loadIndexableText(obj, version)).replace(
+    EMBEDDED_FILE_RE,
+    " "
+  );
   if (!text.trim()) {
     log.warn("Skipping retrieval index: empty content", { objectId: obj.id });
     return;

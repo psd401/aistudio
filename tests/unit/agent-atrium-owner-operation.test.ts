@@ -201,6 +201,24 @@ beforeEach(() => {
 })
 
 describe("signed-owner Atrium people lookup (#1860)", () => {
+  it("tells an owner who never signed in to the website what to do", async () => {
+    getUserByEmailMock.mockResolvedValue({ id: 7, cognitoSub: null })
+
+    const result = await executeOwnerAtriumOperation({
+      ownerEmail: "owner@psd401.net",
+      requestId: "request-1",
+      method: "GET",
+      path: "",
+    })
+
+    expect(result).toMatchObject({
+      httpStatus: 403,
+      payload: {
+        error: { message: expect.stringContaining("sign in to AI Studio once") },
+      },
+    })
+  })
+
   it("resolves an email to the users.id a `user` grant stores", async () => {
     searchPeopleMock.mockResolvedValue({
       people: [{ id: 412, name: "J Example", email: "examplej@psd401.net" }],
@@ -1192,7 +1210,7 @@ describe("signed-owner Atrium asset bytes and authorization guards", () => {
         method: "GET",
         path: "",
       })
-    ).rejects.toBeInstanceOf(ForbiddenError)
+    ).resolves.toMatchObject({ httpStatus: 403 })
     expect(contentListMock).not.toHaveBeenCalled()
   })
 })

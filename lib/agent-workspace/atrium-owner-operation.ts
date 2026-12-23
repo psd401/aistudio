@@ -307,8 +307,17 @@ async function ownerRequester(ownerEmail: string): Promise<{
 }> {
   const owner = await getUserByEmail(ownerEmail)
   const req = await requesterForUserId(owner.id)
-  if (!req || !owner.cognitoSub) {
+  if (!req) {
     throw new ForbiddenError("Signed Atrium owner is not an active user")
+  }
+  // An account made by the agent's Google consent step has no Cognito id until
+  // the person's first website sign-in, and the authoring gate is keyed by it.
+  if (!owner.cognitoSub) {
+    throw new ForbiddenError(
+      "This person has never signed in to the AI Studio website, so nothing " +
+        "can be saved to Atrium for them yet. Ask them to sign in to AI " +
+        "Studio once in a browser, then try again."
+    )
   }
   return { req, cognitoSub: owner.cognitoSub }
 }
@@ -913,7 +922,17 @@ export async function executeOwnerAtriumOperation(
   input: AgentAtriumOperationInput
 ): Promise<AgentAtriumOperationResult> {
   const segments = parsePath(input.path)
-  const { req, cognitoSub } = await ownerRequester(input.ownerEmail)
+  let owner: Awaited<ReturnType<typeof ownerRequester>>
+  try {
+    owner = await ownerRequester(input.ownerEmail)
+  } catch (error) {
+    // Say why. Thrown on, this reached the agent as a bare 502.
+    if (error instanceof ForbiddenError) {
+      return contentFailure(error, input.requestId)
+    }
+    throw error
+  }
+  const { req, cognitoSub } = owner
   let audit: MutationAudit | undefined
   const setAudit: SetAudit = (next) => {
     audit = next

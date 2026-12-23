@@ -112,7 +112,7 @@ jobs:
 
     - name: Run all agent-image Python tests (unittest)
       run: |
-        uv run --python 3.12 --no-project -m unittest \
+        uv run --python 3.12 --no-project --with openpyxl==3.1.5 -m unittest \
           infra/agent-image/test_harness_adapter.py \
           infra/agent-image/test_reply_replay.py \
           infra/agent-image/test_agentcore_wrapper.py \
@@ -138,6 +138,7 @@ jobs:
           infra/agent-image/test_flatten_image.py \
           infra/agent-image/test_openclaw_upstream_check.py \
           infra/agent-image/test_pdf_scanned_pages.py \
+          infra/agent-image/test_xlsx_values.py \
           infra/agent-image/test_workspace_path_contract.py \
           infra/agent-image/test_soul_prompt.py \
           infra/agent-image/test_candidate_matrix.py \
