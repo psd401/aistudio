@@ -49,7 +49,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("agentcore_wrapper")
 
-from harness_adapter import OpenClawAdapter
+from harness_adapter import START_SECONDS, OpenClawAdapter
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
@@ -232,6 +232,8 @@ LONG_JOB_PROXY_FINALIZATION_DRAIN_SECONDS = 830
 # own bounded deadline. Keep the threshold above the previous 600-second
 # interactive ceiling so a rolling deploy cannot accidentally select 830s.
 LONG_JOB_DEADLINE_THRESHOLD_SECONDS = 600
+# What the adapter gives a turn that sends no deadline of its own.
+INTERACTIVE_DEADLINE_SECONDS = 550
 PROXY_FINALIZATION_TRANSPORT_MARGIN_SECONDS = 5
 SHUTDOWN_PROXY_DRAIN_SECONDS = 5
 _shutdown_started = False
@@ -682,6 +684,24 @@ async def _start_gateway() -> None:
         await loop.run_in_executor(
             None, adapter.configure, {"gateway_port": 3100}
         )
+
+
+def _deadline_after_start(
+    deadline_s: Optional[int], start_seconds: float
+) -> Optional[int]:
+    """Take a slow start out of the turn's own time.
+
+    The caller is a 900-second Lambda, so a start of several minutes plus a full
+    turn would outlast it and the answer would be lost. A long job has no such
+    caller. The two together stay within what a usual start and turn could use.
+    """
+    if start_seconds <= START_SECONDS or (
+        deadline_s is not None
+        and deadline_s > LONG_JOB_DEADLINE_THRESHOLD_SECONDS
+    ):
+        return deadline_s
+    left = START_SECONDS + INTERACTIVE_DEADLINE_SECONDS - int(start_seconds)
+    return max(60, min(deadline_s or INTERACTIVE_DEADLINE_SECONDS, left))
 
 
 async def _start_gateway_events(quiet_seconds: float = 30):
@@ -2093,8 +2113,12 @@ def main():
             if workspace_prefix:
                 _workspace_local_clean = False
                 _workspace_turn_writable = True
+            gateway_start_began = time.monotonic()
             async for event in _start_gateway_events():
                 yield event
+            deadline_s = _deadline_after_start(
+                deadline_s, time.monotonic() - gateway_start_began
+            )
             if workspace_prefix:
                 _workspace_prefix_hydrated = True
             if seat.leads:

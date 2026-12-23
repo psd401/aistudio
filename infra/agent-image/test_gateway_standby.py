@@ -204,6 +204,14 @@ class SlowStartTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "not ready"):
             await self.events(mock.Mock(side_effect=RuntimeError("not ready")))
 
+    def test_a_slow_start_comes_out_of_the_turn(self):
+        after = agentcore_wrapper._deadline_after_start
+        self.assertIsNone(after(None, 30))
+        self.assertEqual(after(None, 500), 170)
+        self.assertEqual(after(None, 605), 65)
+        self.assertEqual(after(100, 500), 100)
+        self.assertEqual(after(7200, 500), 7200)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,13 +17,13 @@ Instantiating OpenClawAdapter runs no subprocess/network — __init__ only sets
 plain attributes.
 """
 
-import tempfile
 import contextlib
 import json
 import os
 import pathlib
 import sqlite3
 import sys
+import tempfile
 import time
 import unittest
 from datetime import datetime, timezone
