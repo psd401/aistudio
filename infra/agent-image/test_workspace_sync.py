@@ -466,6 +466,46 @@ class PullTraversalTests(unittest.TestCase):
             )
         )
 
+    def test_exact_restore_ignores_folders_deleted_while_it_runs(self):
+        """OpenClaw may still be deleting its temporary folders."""
+        real_open = os.open
+
+        for committed in (set(), {"tmp/plugin/keep.txt"}):
+            # Committed parents survive the prune, so the sidecar scan sees them.
+            with self.subTest(committed=committed):
+                # The prune opens names; the sidecar scan opens whole paths.
+                opened_by = Path if committed else str
+                (self.root / "tmp" / "plugin").mkdir(parents=True)
+                (self.root / "stale.txt").write_text("remove me")
+
+                def vanish(path, *args, **kwargs):
+                    if (
+                        isinstance(path, opened_by)
+                        and Path(path).name == "plugin"
+                    ):
+                        # Not rmtree, which opens the folder through this mock.
+                        (self.root / "tmp" / "plugin").rmdir()
+                    return real_open(path, *args, **kwargs)
+
+                with mock.patch.object(
+                    workspace_sync, "WORKSPACE_DIR", self.root
+                ), mock.patch.object(
+                    workspace_sync,
+                    "_prepare_committed_remote_parents",
+                ), mock.patch.object(
+                    workspace_sync.os, "open", side_effect=vanish
+                ):
+                    workspace_sync._discard_uncommitted_local_state(committed)
+
+                self.assertFalse((self.root / "tmp" / "plugin").exists())
+                self.assertFalse((self.root / "stale.txt").exists())
+
+    def test_exact_restore_still_fails_without_a_workspace(self):
+        with mock.patch.object(
+            workspace_sync, "WORKSPACE_DIR", self.root / "missing"
+        ), self.assertRaises(FileNotFoundError):
+            list(workspace_sync._iter_workspace_sqlite_sidecars())
+
     def test_restored_sqlite_discards_boot_generation_sidecars(self):
         restored_source = self.root.parent / "restored.sqlite"
         connection = sqlite3.connect(restored_source)
