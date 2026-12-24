@@ -4,9 +4,13 @@
 The canary turn starts from an empty workspace, so it can't catch a gateway
 that fails while upgrading a returning user's databases, or while starting
 again on that workspace after a new container restores it. build-and-push.sh
-runs this in the built image, as root, through the adapter the agent uses.
+runs this in the built image, as root, through the start each turn uses.
+
+The saved chat in agent.sql holds fields that only the previous release wrote.
+The gateway refuses to open it until they are converted.
 """
 
+import asyncio
 import os
 import pwd
 import shutil
@@ -16,6 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PROBE_APP_DIR", "/app"))
+import agentcore_wrapper  # noqa: E402
 import harness_adapter  # noqa: E402
 import workspace_sync  # noqa: E402
 
@@ -119,11 +124,10 @@ def restore_in_new_container() -> None:
 
 
 def start_gateway() -> None:
-    adapter = harness_adapter.OpenClawAdapter()
     try:
-        adapter.configure({"gateway_port": 3100})
+        asyncio.run(agentcore_wrapper._start_gateway())
     finally:
-        adapter.shutdown()
+        agentcore_wrapper.adapter.shutdown()
 
 
 def main() -> None:
