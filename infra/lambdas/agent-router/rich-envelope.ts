@@ -130,3 +130,49 @@ export function recomposeRichText(
   )}${RICH_ENVELOPE_CLOSE}`;
   return prose ? `${prose}\n${block}` : block;
 }
+
+/**
+ * Point every button at the Chat app's own Pub/Sub topic.
+ *
+ * Chat delivers a click by the action's `function`. For an app built as a
+ * Workspace add-on that must name the topic; with any other value the click is
+ * never sent, and there is nothing in the logs. For a Chat API app the value
+ * is free text. The button's meaning is in its parameters, so a card's own
+ * function name is kept as `intent` when it has none. Without a topic, nothing
+ * changes.
+ */
+export function withClickTopic<T>(
+  value: T,
+  topic: string | undefined = process.env.CHAT_CLICK_TOPIC
+): T {
+  if (!topic) return value;
+  const visit = (node: unknown): unknown => {
+    if (Array.isArray(node)) return node.map(visit);
+    if (node === null || typeof node !== 'object') return node;
+    return Object.fromEntries(
+      Object.entries(node).map(([key, child]) => [
+        key,
+        /action$/i.test(key) ? pointAtTopic(visit(child), topic) : visit(child),
+      ])
+    );
+  };
+  return visit(value) as T;
+}
+
+function pointAtTopic(action: unknown, topic: string): unknown {
+  if (action === null || typeof action !== 'object' || Array.isArray(action)) {
+    return action;
+  }
+  const { function: name, parameters, ...rest } = action as Record<string, unknown>;
+  if (typeof name !== 'string') return action;
+  const given = Array.isArray(parameters) ? parameters : [];
+  const named =
+    name === 'psd-agent' ||
+    name === topic ||
+    given.some(parameter => parameter?.key === 'intent');
+  return {
+    ...rest,
+    function: topic,
+    parameters: named ? given : [{ key: 'intent', value: name }, ...given],
+  };
+}
