@@ -109,7 +109,7 @@ function takeDefinitions(text: string): {
 /** Whether the text ends in a link or a bare address, which a tag would break. */
 function endsInAddress(text: string): boolean {
   const last = text.slice(-MAX_ADDRESS_CHARS).split(/\s/).at(-1) ?? '';
-  return last.includes('](') || last.includes('://');
+  return /\]\(|:\/\/|@|\.[a-z]{2,}\//i.test(last);
 }
 
 /** Swaps marks for tags, and collects which footnotes each tag stands for. */
@@ -147,6 +147,7 @@ class Citer {
    */
   private tagLastWord(text: string, footnotes: string[]): string {
     if (footnotes.length === 0) return text;
+    // Every part of the pattern may be empty, so it always matches.
     const [end, word, closing] = LAST_WORD.exec(text.slice(-LAST_WORD_CHARS))!;
     if (!word || endsInAddress(text)) return text;
     const key = footnotes.join(' ');

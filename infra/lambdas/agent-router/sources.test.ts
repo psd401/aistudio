@@ -72,6 +72,9 @@ describe("footnotes become Chat citations", () => {
     expect(text("Run `ls`[^1], [the page](https://a.example/x)[^1].")).toBe(
       "Run `ls`, [the page](https://a.example/x)."
     )
+    expect(text("Ask a@b.example[^1] or see www.a.example/page[^1].")).toBe(
+      "Ask a@b.example or see www.a.example/page."
+    )
     const bare = citeSources(`See https://a.example/page[^1]${sources}`)
     expect(bare.text).toBe("See https://a.example/page")
     expect(bare.elements?.citations).toBeUndefined()
