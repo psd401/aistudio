@@ -1031,9 +1031,9 @@ that first start (`UPGRADE_START_SECONDS`) instead of the usual 2.
 OpenClaw upgrades the databases itself as it starts, but then refuses all of a
 user's chats if one still holds a field that only the older release wrote (`Legacy
 session entry state requires migration`). So when a restored database is on an
-older schema, the wrapper runs `openclaw doctor --fix` before it starts OpenClaw
-(`_upgrade_chats`). Doctor does the upgrade and converts those fields. A 1.5 GB
-database took about 3 minutes.
+older schema, the wrapper converts those fields first (`legacy_chats.py`).
+OpenClaw's own repair, `openclaw doctor --fix`, can't do it: it stops at a database
+that has the memory search tables (`memory_index_chunks_vec*`).
 
 The upgrade leaves a full copy of each database next to it
 (`*.sqlite.pre-startup-migration-*.bak` and

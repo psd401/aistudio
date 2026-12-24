@@ -573,6 +573,7 @@ ENV OPENCLAW_SKIP_CRON=1
 #   turn_control.py         — progress and Stop for the running turn
 #   turn_group.py           — which turns may run at the same time
 #   gateway_standby.py      — starts OpenClaw ahead of the next turn
+#   legacy_chats.py         — readies chats from the previous OpenClaw release
 #   chat_cards.py           — cards a skill saved for the reply
 #   chat_files.py           — files the agent attaches to its reply
 #   chat_sources.py         — footnotes for what the agent looked up

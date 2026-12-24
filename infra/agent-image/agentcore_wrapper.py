@@ -31,6 +31,7 @@ import os
 import re
 import secrets
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -50,8 +51,8 @@ logging.basicConfig(
 logger = logging.getLogger("agentcore_wrapper")
 
 from harness_adapter import (
+    AGENT_DATABASE,
     START_SECONDS,
-    UPGRADE_START_SECONDS,
     OpenClawAdapter,
     chats_need_upgrade,
 )
@@ -62,6 +63,7 @@ from chat_files import FILES_REQUEST
 from chat_sources import SOURCES_REQUEST
 from chat_title import TITLE_REQUEST
 from gateway_standby import GatewayStandby
+from legacy_chats import convert_chats
 from private_turns import PrivateTurns
 from turn_control import ActiveTurns, StoppedConversations, TurnControl
 from turn_group import Seat, TurnGroup, sharing_key
@@ -687,27 +689,25 @@ async def _start_gateway() -> None:
     async with _gateway_start_lock:
         await loop.run_in_executor(None, _standby.wait)
         if await loop.run_in_executor(None, chats_need_upgrade):
-            await loop.run_in_executor(None, _upgrade_chats)
+            await loop.run_in_executor(None, _convert_older_chats)
         await loop.run_in_executor(
             None, adapter.configure, {"gateway_port": 3100}
         )
 
 
-def _upgrade_chats() -> None:
-    """Upgrade chats saved by an older OpenClaw release, before it opens them.
+def _convert_older_chats() -> None:
+    """Drop what the older OpenClaw release left that this one refuses.
 
-    OpenClaw upgrades them itself as it starts, but then refuses every chat if
-    one still holds a field the older release used, such as `memoryFlushAt`.
-    Only doctor converts those. If doctor fails, OpenClaw may still start. If it
-    runs out of time, a second wait would outlast the caller, so that raises.
+    OpenClaw then upgrades the rest itself. If this fails, it may still start.
     """
-    began = time.monotonic()
     try:
-        migrate_openclaw_workspace()
-    except (OSError, subprocess.CalledProcessError) as exc:
-        logger.warning("chat upgrade failed, starting OpenClaw anyway: %s", exc)
+        count, fields = convert_chats(AGENT_DATABASE)
+    except sqlite3.Error as exc:
+        logger.warning("older chats not converted, starting anyway: %s", exc)
         return
-    logger.info("chats upgraded: seconds=%.1f", time.monotonic() - began)
+    logger.info(
+        "older chats converted: chats=%d fields=%s", count, sorted(fields)
+    )
 
 
 def _deadline_after_start(
@@ -1033,7 +1033,7 @@ def _restore_exact_file(
 def migrate_openclaw_workspace(
     config_path: str = OPENCLAW_CONFIG_PATH,
 ) -> None:
-    """Run OpenClaw's persisted-state migration while it is stopped.
+    """Run OpenClaw's one-time persisted-state migration while it is stopped.
 
     `doctor --fix` upgrades the restored databases, then imports every JSONL
     transcript and workspace attestation. Doctor also rewrites unrelated config
@@ -1060,7 +1060,7 @@ def migrate_openclaw_workspace(
                 "--no-workspace-suggestions",
             ],
             check=True,
-            timeout=UPGRADE_START_SECONDS,
+            timeout=300,
             cwd="/home/node",
             env=_node_process_environment(),
             **process_options,

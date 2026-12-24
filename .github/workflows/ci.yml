@@ -119,6 +119,7 @@ jobs:
           infra/agent-image/test_turn_control.py \
           infra/agent-image/test_turn_group.py \
           infra/agent-image/test_gateway_standby.py \
+          infra/agent-image/test_legacy_chats.py \
           infra/agent-image/test_chat_title.py \
           infra/agent-image/test_chat_sources.py \
           infra/agent-image/test_chat_files.py \
