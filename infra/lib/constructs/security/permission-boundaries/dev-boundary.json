@@ -42,6 +42,7 @@
         "bedrock:GetDataAutomationStatus",
         "bedrock-agentcore:InvokeAgentRuntime",
         "bedrock-agentcore:InvokeAgentRuntimeForUser",
+        "bedrock-agentcore:StopRuntimeSession",
         "ssm:GetParameter",
         "ssm:GetParameters",
         "ssm:GetParametersByPath"
