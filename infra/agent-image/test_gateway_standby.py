@@ -1,6 +1,6 @@
 """Starting OpenClaw ahead of the next turn."""
 
-import subprocess
+import sqlite3
 import sys
 import threading
 import time
@@ -186,8 +186,12 @@ class RefreshTest(unittest.TestCase):
 class SlowStartTest(unittest.IsolatedAsyncioTestCase):
     """The first start after an OpenClaw upgrade can take minutes."""
 
-    async def events(self, configure):
-        with mock.patch.object(agentcore_wrapper.adapter, "configure", configure):
+    async def events(self, configure, older_chats=False):
+        with mock.patch.object(
+            agentcore_wrapper.adapter, "configure", configure
+        ), mock.patch.object(
+            agentcore_wrapper, "chats_need_upgrade", lambda: older_chats
+        ):
             return [
                 event["type"]
                 async for event in agentcore_wrapper._start_gateway_events(0.02)
@@ -205,40 +209,33 @@ class SlowStartTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "not ready"):
             await self.events(mock.Mock(side_effect=RuntimeError("not ready")))
 
-    async def upgrade_log(self, needed, failure=None):
+    async def start_log(self, needed, failure=None):
         """What a start does, in order."""
         log = []
 
-        def upgrade():
-            log.append("upgrade")
+        def convert(_path):
+            log.append("convert")
             if failure:
                 raise failure
+            return 1, {"memoryFlushAt"}
 
-        with mock.patch.multiple(
-            agentcore_wrapper,
-            chats_need_upgrade=lambda: needed,
-            migrate_openclaw_workspace=upgrade,
-        ):
-            await self.events(lambda _config: log.append("start"))
+        with mock.patch.object(agentcore_wrapper, "convert_chats", convert):
+            await self.events(
+                lambda _config: log.append("start"), older_chats=needed
+            )
         return log
 
-    async def test_older_chats_are_upgraded_before_openclaw_opens_them(self):
-        self.assertEqual(await self.upgrade_log(True), ["upgrade", "start"])
+    async def test_older_chats_are_converted_before_openclaw_opens_them(self):
+        self.assertEqual(await self.start_log(True), ["convert", "start"])
 
-    async def test_current_chats_start_without_an_upgrade(self):
-        self.assertEqual(await self.upgrade_log(False), ["start"])
+    async def test_current_chats_are_left_alone(self):
+        self.assertEqual(await self.start_log(False), ["start"])
 
-    async def test_a_failed_upgrade_still_lets_openclaw_try(self):
-        failure = subprocess.CalledProcessError(1, "openclaw")
+    async def test_a_failed_conversion_still_lets_openclaw_try(self):
+        failure = sqlite3.DatabaseError("malformed")
         self.assertEqual(
-            await self.upgrade_log(True, failure), ["upgrade", "start"]
+            await self.start_log(True, failure), ["convert", "start"]
         )
-
-    async def test_an_upgrade_out_of_time_fails_the_start(self):
-        with self.assertRaises(subprocess.TimeoutExpired):
-            await self.upgrade_log(
-                True, subprocess.TimeoutExpired("openclaw", 600)
-            )
 
     def test_a_slow_start_comes_out_of_the_turn(self):
         after = agentcore_wrapper._deadline_after_start

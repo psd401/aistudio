@@ -7,7 +7,7 @@ again on that workspace after a new container restores it. build-and-push.sh
 runs this in the built image, as root, through the start each turn uses.
 
 The saved chat in agent.sql holds fields that only the previous release wrote.
-The gateway refuses to open it until they are converted.
+The gateway refuses to open it until they are converted (legacy_chats.py).
 """
 
 import asyncio
@@ -66,6 +66,21 @@ for (const [name, content] of Object.entries(files)) {
 """
 
 
+# Most people's databases have the memory search table. Python's SQLite can't
+# create one, so this uses the extension OpenClaw ships.
+ADD_SEARCH_TABLE = """
+const { DatabaseSync } = require("node:sqlite");
+const database = new DatabaseSync(process.argv[1], { allowExtension: true });
+database.loadExtension(process.argv[2]);
+database.exec(
+  "CREATE VIRTUAL TABLE memory_index_chunks_vec " +
+    "USING vec0(id TEXT PRIMARY KEY, embedding FLOAT[4])",
+);
+database.close();
+"""
+OPENCLAW_ROOT = Path(os.environ.get("PROBE_OPENCLAW_DIR", "/app/node_modules"))
+
+
 def schema_version(path: Path) -> int:
     with sqlite3.connect(path) as database:
         return database.execute("PRAGMA user_version").fetchone()[0]
@@ -81,6 +96,12 @@ def install_previous_databases() -> dict[Path, int]:
         path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(path) as database:
             database.executescript((FIXTURES / fixture).read_text())
+        if fixture == "agent.sql":
+            extension = next(OPENCLAW_ROOT.rglob("vec0.so"))
+            subprocess.run(
+                ["node", "-e", ADD_SEARCH_TABLE, str(path), str(extension)],
+                check=True,
+            )
         path.chmod(0o600)
         for owned in (path, *path.parents):
             if owned == WORKSPACE:
