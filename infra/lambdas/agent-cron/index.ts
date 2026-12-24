@@ -66,7 +66,11 @@ import {
   ExecuteStatementCommand,
   RDSDataClient,
 } from '@aws-sdk/client-rds-data';
-import { extractRichEnvelope, recomposeRichText } from './rich-envelope';
+import {
+  extractRichEnvelope,
+  recomposeRichText,
+  withClickTopic,
+} from './rich-envelope';
 import { fitChatMessageText } from './chat-text-budget';
 import {
   createAgentRequestProof,
@@ -1444,9 +1448,11 @@ function prepareScheduledChatMessage(
   // forwarded it. This is not drift from agent-router/index.ts.
   const richParts: Record<string, unknown> = {};
   if (envelope) {
-    if (envelope.cardsV2) richParts.cardsV2 = envelope.cardsV2;
+    if (envelope.cardsV2) {
+      richParts.cardsV2 = withClickTopic(envelope.cardsV2);
+    }
     if (envelope.accessoryWidgets) {
-      richParts.accessoryWidgets = envelope.accessoryWidgets;
+      richParts.accessoryWidgets = withClickTopic(envelope.accessoryWidgets);
     }
   }
   // `remaining` arrives trimmed; trim the fallback too so re-preparing

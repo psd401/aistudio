@@ -1177,6 +1177,14 @@ Google puts the parameters in a different place for Chat API apps
 synthetic message name, so a second click on the same card is a new turn and
 only a Pub/Sub redelivery counts as a duplicate.
 
+Google also delivers the click by the action's `function`. For an add-on app
+using Pub/Sub it must be the app's own topic, or Chat shows an error and sends
+nothing. So the router and cron replace `psd-agent` with `CHAT_CLICK_TOPIC` as
+they post (`withClickTopic` in `rich-envelope.ts`). The stack works the topic out
+from `gcpPubsubSubscription`; `--context gcpPubsubTopic=…` overrides it. An add-on
+app also gets registered slash commands in `chat.appCommandPayload`, which the
+router turns into a message.
+
 When testing: send any prompt that exercises the agent's use of
 `chat-card --button …`, click the button in Chat, then check the next
 event the Router logs — it should appear as `MESSAGE` with the bracketed

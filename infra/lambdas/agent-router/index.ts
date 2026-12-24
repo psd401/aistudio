@@ -83,6 +83,7 @@ import {
   extractRichEnvelope,
   recomposeRichText,
   type RichEnvelope,
+  withClickTopic,
 } from './rich-envelope';
 import {
   readChatSessionTitle,
@@ -483,6 +484,40 @@ function normalizeAddedToSpaceEvent(
   };
 }
 
+/**
+ * A registered slash command. A Workspace add-on app gets it in a payload of its
+ * own, where a Chat API app gets an ordinary message with `slashCommand` set.
+ */
+function readAddOnSlashCommand(
+  chat: Record<string, unknown>
+): Required<Pick<GoogleChatEvent, 'space' | 'message'>> | undefined {
+  const payload = chat.appCommandPayload as
+    | {
+        appCommandMetadata?: { appCommandId?: string | number };
+        space?: GoogleChatEvent['space'];
+        thread?: { name: string };
+        message?: NonNullable<GoogleChatEvent['message']>;
+      }
+    | undefined;
+  const commandId = payload?.appCommandMetadata?.appCommandId;
+  // A quick command has no message, and none is registered.
+  if (!payload?.space || !payload.message || commandId === undefined) {
+    return undefined;
+  }
+  const { message, space, thread } = payload;
+  return {
+    space,
+    message: {
+      ...message,
+      sender:
+        message.sender ??
+        (chat.user as NonNullable<GoogleChatEvent['message']>['sender']),
+      ...(message.thread ?? thread ? { thread: message.thread ?? thread } : {}),
+      slashCommand: { commandId: String(commandId) },
+    },
+  };
+}
+
 function normalizeCommonChatEvent(
   chat: Record<string, unknown>,
   eventTime: string,
@@ -506,6 +541,9 @@ function normalizeCommonChatEvent(
       message: messagePayload.message,
     };
   }
+
+  const command = readAddOnSlashCommand(chat);
+  if (command) return { type: 'MESSAGE', eventTime, ...command };
 
   if (addedPayload?.space) {
     return normalizeAddedToSpaceEvent(chat, eventTime, {
@@ -2837,7 +2875,7 @@ async function requestChatApi(
   const response = await getChatAuth().request<Record<string, unknown>>({
     url: input.url,
     method: input.method,
-    ...(input.body ? { data: input.body } : {}),
+    ...(input.body ? { data: withClickTopic(input.body) } : {}),
     timeout: CHAT_STREAM_TIMEOUT_MS,
     // A repeated append would carry a token the first one already used.
     retry: false,
@@ -4304,7 +4342,7 @@ interface PreparedGoogleChatMessage {
 
 /** The parts of an envelope Google gets. Everything else in it is dropped. */
 function forwardedParts(envelope: RichEnvelope | null): Record<string, unknown> {
-  return {
+  return withClickTopic({
     ...(envelope?.cardsV2 ? { cardsV2: envelope.cardsV2 } : {}),
     ...(envelope?.accessoryWidgets
       ? { accessoryWidgets: envelope.accessoryWidgets }
@@ -4312,7 +4350,7 @@ function forwardedParts(envelope: RichEnvelope | null): Record<string, unknown> 
     ...(envelope?.actionResponse
       ? { actionResponse: envelope.actionResponse }
       : {}),
-  };
+  });
 }
 
 /**

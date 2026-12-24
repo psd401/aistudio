@@ -84,6 +84,8 @@ interface ChatIngressConfig {
   serviceAccountEmail?: string;
   serviceAccountSubject?: string;
   subscription?: string;
+  /** Where Chat sends button clicks. Empty when there is no ingress. */
+  clickTopic: string;
   configured: boolean;
 }
 
@@ -2549,7 +2551,7 @@ export class AgentPlatformStack extends cdk.Stack {
       environment: {
         ENVIRONMENT: environment,
         SCHEDULES_TABLE: resources.schedulesTable.tableName,
-        ...googleChatAuthEnvironment(this, environment),
+        ...this.chatAppEnvironment(environment),
         DATABASE_RESOURCE_ARN: props.databaseResourceArn,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
         DATABASE_NAME: props.databaseName ?? 'aistudio',
@@ -3120,7 +3122,7 @@ export class AgentPlatformStack extends cdk.Stack {
         ENVIRONMENT: environment,
         TRIAGE_TABLE: resources.triageTable.tableName,
         USERS_TABLE: resources.usersTable.tableName,
-        ...googleChatAuthEnvironment(this, environment),
+        ...this.chatAppEnvironment(environment),
         // Lambda reads <prefix>/MEMORY.md from this bucket to extract the
         // user's task-creation instructions and embed them in the
         // AgentCore prompt verbatim.
@@ -3352,7 +3354,7 @@ export class AgentPlatformStack extends cdk.Stack {
       environment: {
         ENVIRONMENT: environment,
         TRIAGE_TABLE: resources.triageTable.tableName,
-        ...googleChatAuthEnvironment(this, environment),
+        ...this.chatAppEnvironment(environment),
       },
       architecture: lambda.Architecture.ARM_64,
     });
@@ -3550,7 +3552,7 @@ export class AgentPlatformStack extends cdk.Stack {
         DATABASE_HOST: props.databaseHost,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
         DATABASE_NAME: props.databaseName || 'aistudio',
-        ...googleChatAuthEnvironment(this, environment),
+        ...this.chatAppEnvironment(environment),
         TOKEN_LIMIT_PER_INTERACTION: '100000',
         // The Lambda decides whether an attempt is the one that dead-letters a
         // record; it must read that limit from the queue that enforces it
@@ -3861,7 +3863,7 @@ export class AgentPlatformStack extends cdk.Stack {
         NODE_ENV: 'production',
         SESSION_LOCKS_TABLE: resources.sessionLocksTable.tableName,
         ROUTER_QUEUE_URL: resources.routerQueue.queueUrl,
-        ...googleChatAuthEnvironment(this, environment),
+        ...this.chatAppEnvironment(environment),
         AGENT_INVOCATION_SIGNING_SECRET_ID: resources.agentInvocationSigningSecret.secretName,
         DATABASE_HOST: props.databaseHost,
         DATABASE_SECRET_ARN: props.databaseSecretArn,
@@ -4164,6 +4166,17 @@ export class AgentPlatformStack extends cdk.Stack {
     // key manager's watchdog). Reuse it here for Router/DLQ alerts.
   }
 
+  /** What every function that posts as the Chat app needs. */
+  private chatAppEnvironment(
+    environment: 'dev' | 'staging' | 'prod',
+  ): Record<string, string> {
+    return {
+      ...googleChatAuthEnvironment(this, environment),
+      // Buttons name this topic, or an add-on Chat app never sends the click.
+      CHAT_CLICK_TOPIC: this.resolveChatIngressConfig(environment).clickTopic,
+    };
+  }
+
   private resolveChatIngressConfig(environment: string): ChatIngressConfig {
     // Resolution order: --context flag, then the per-environment defaults in
     // git-ignored infra/cdk.local.json (chatIngress.<env>; loaded by
@@ -4211,6 +4224,13 @@ export class AgentPlatformStack extends cdk.Stack {
 
     return {
       ...values,
+      clickTopic:
+        fromContext('gcpPubsubTopic') ??
+        values.subscription?.replace(
+          /\/subscriptions\/[^/]+$/,
+          '/topics/agent-chat-messages',
+        ) ??
+        '',
       configured: missing.length === 0,
     };
   }

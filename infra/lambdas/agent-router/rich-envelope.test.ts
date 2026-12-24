@@ -13,6 +13,7 @@ import {
   RICH_ENVELOPE_CLOSE,
   RICH_ENVELOPE_OPEN,
   extractRichEnvelope,
+  withClickTopic,
 } from './rich-envelope';
 
 function wrap(payload: unknown): string {
@@ -93,5 +94,45 @@ describe('extractRichEnvelope', () => {
     expect(result.envelope).toBeNull();
     expect(result.remaining).toBe(text);
     expect(result.malformed).toBe(true);
+  });
+});
+
+describe('withClickTopic', () => {
+  const TOPIC = 'projects/example/topics/chat';
+  const button = (action: Record<string, unknown>) => ({
+    cardsV2: [{ card: { sections: [{ widgets: [{ onClick: { action } }] }] } }],
+  });
+  const parameters = [{ key: 'intent', value: 'answer' }];
+
+  test('points a button at the topic and keeps its parameters', () => {
+    expect(
+      withClickTopic(button({ function: 'psd-agent', parameters }), TOPIC)
+    ).toEqual(button({ function: TOPIC, parameters }));
+  });
+
+  test('covers a menu that acts on change', () => {
+    expect(
+      withClickTopic({ onChangeAction: { function: 'psd-agent' } }, TOPIC)
+    ).toEqual({ onChangeAction: { function: TOPIC, parameters: [] } });
+  });
+
+  test("keeps a card's own function name as the intent", () => {
+    expect(
+      withClickTopic(button({ function: 'approve', parameters: [] }), TOPIC)
+    ).toEqual(
+      button({ function: TOPIC, parameters: [{ key: 'intent', value: 'approve' }] })
+    );
+  });
+
+  test('gives the same card the second time', () => {
+    const once = withClickTopic(button({ function: 'approve' }), TOPIC);
+    expect(withClickTopic(once, TOPIC)).toEqual(once);
+  });
+
+  test('leaves links and cards without a topic alone', () => {
+    const link = { onClick: { openLink: { url: 'https://example.com' } } };
+    expect(withClickTopic(link, TOPIC)).toEqual(link);
+    const card = button({ function: 'psd-agent', parameters });
+    expect(withClickTopic(card, '')).toBe(card);
   });
 });

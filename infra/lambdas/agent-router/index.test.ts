@@ -241,6 +241,42 @@ function promotionDependencies(
   }
 }
 
+describe("add-on slash commands", () => {
+  test.each([5, "5"])(
+    "reads an add-on slash command as a message (id %p)",
+    appCommandId => {
+      const user = {
+        name: "users/one",
+        displayName: "User",
+        email: "user@psd401.net",
+        type: "HUMAN",
+      }
+      const event = normalizeChatEvent({
+        commonEventObject: { hostApp: "CHAT" },
+        chat: {
+          eventTime: "2026-07-26T12:00:00Z",
+          user,
+          appCommandPayload: {
+            appCommandMetadata: { appCommandId, appCommandType: "SLASH_COMMAND" },
+            space: { name: "spaces/one", type: "DM" },
+            thread: { name: "spaces/one/threads/one" },
+            message: { name: "spaces/one/messages/one", text: "/schedules" },
+          },
+        },
+      })
+
+      expect(event.type).toBe("MESSAGE")
+      expect(event.space.type).toBe("DM")
+      expect(event.message).toMatchObject({
+        text: "/schedules",
+        sender: user,
+        thread: { name: "spaces/one/threads/one" },
+        slashCommand: { commandId: "5" },
+      })
+    }
+  )
+})
+
 describe("agent router event normalization", () => {
   test("normalizes Workspace common message events", () => {
     const event = normalizeChatEvent({
