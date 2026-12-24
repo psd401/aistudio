@@ -163,8 +163,11 @@ class SideBySideTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(slow.done())
 
         chats.release["slow"].set()
+        # Only the turn that saved, with nobody left beside it, gives the age:
+        # the scheduler may stop the container on the strength of it.
         self.assertEqual((await slow)[-1]["metadata"], {
             "workspace_finalization_confirmed": True,
+            "container_age_s": mock.ANY,
         })
         self.assertEqual(chats.log.count("save"), 1)
         self.assertTrue(chats.seats["slow"].overlapped)

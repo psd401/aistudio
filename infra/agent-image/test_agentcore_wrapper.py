@@ -521,7 +521,10 @@ class TestSerializedInvocationSignature(unittest.TestCase):
         self.assertEqual(seen["context"], "ctx")
         self.assertEqual(events, [{
             "result": "ok",
-            "metadata": {"workspace_finalization_confirmed": True},
+            "metadata": {
+                "workspace_finalization_confirmed": True,
+                "container_age_s": mock.ANY,
+            },
         }])
 
 
@@ -1040,7 +1043,8 @@ class TestSerializedInvocationCleanup(unittest.IsolatedAsyncioTestCase):
                     {
                         "result": "done",
                         "metadata": {
-                            "workspace_finalization_confirmed": True
+                            "workspace_finalization_confirmed": True,
+                            "container_age_s": mock.ANY,
                         },
                     },
                 )

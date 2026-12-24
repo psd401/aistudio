@@ -101,6 +101,7 @@ import {
   ownerWorkspaceLockId,
   scheduledConversationSessionId,
 } from './workspace-identity';
+import { readContainerAge, replaceAgedSession } from './session-age';
 import {
   lookupScheduleChatSession,
   saveScheduleChatSession,
@@ -329,6 +330,8 @@ interface InvokeResult {
    * terminal metadata explicitly proved final workspace shutdown and push.
    */
   workspaceFinalizationConfirmed: boolean;
+  /** How long the container has been up, once the workspace is saved. */
+  containerAgeSeconds?: number;
   /**
    * Harness error class from the response metadata, when the turn failed.
    *
@@ -832,6 +835,7 @@ function toInvokeResult(responseBody: Record<string, unknown>): InvokeResult {
     responseBody.metadata && typeof responseBody.metadata === 'object'
       ? (responseBody.metadata as Record<string, unknown>)
       : {};
+  const containerAgeSeconds = readContainerAge(metadata.container_age_s);
   // Deliberate silence is only trusted on a turn that did not fail; a failed
   // turn always surfaces its error text.
   const silent = metadata.silent === true && metadata.failed !== true;
@@ -846,6 +850,7 @@ function toInvokeResult(responseBody: Record<string, unknown>): InvokeResult {
       silent: true,
       workspaceFinalizationConfirmed:
         metadata.workspace_finalization_confirmed === true,
+      containerAgeSeconds,
     };
   }
   const result = typeof rawResult === 'string' && rawResult.length > 0
@@ -869,6 +874,7 @@ function toInvokeResult(responseBody: Record<string, unknown>): InvokeResult {
     errorClass,
     workspaceFinalizationConfirmed:
       metadata.workspace_finalization_confirmed === true,
+    containerAgeSeconds,
   };
 }
 
@@ -954,6 +960,37 @@ async function invokeAgentCore(
         : 'Agent temporarily unavailable for scheduled task. Please try again later.',
     );
   }
+}
+
+/** Ends the owner's container. The session id stays valid for the next turn. */
+async function stopAgentCoreSession(
+  sessionId: string,
+  signal: AbortSignal,
+  log: Logger,
+): Promise<number> {
+  const runtime = resolveAgentCoreRuntimeArn(await getRuntimeId(log), log);
+  if ('failure' in runtime) throw new Error(runtime.failure.response);
+  const region = process.env.AWS_REGION || 'us-east-1';
+  const hostname = `bedrock-agentcore.${region}.amazonaws.com`;
+  const signed = await agentCoreSigner.sign(
+    new HttpRequest({
+      method: 'POST',
+      protocol: 'https:',
+      hostname,
+      path: `/runtimes/${encodeURIComponent(runtime.runtimeArn)}/stopruntimesession`,
+      headers: {
+        'Content-Type': 'application/json',
+        host: hostname,
+        'X-Amzn-Bedrock-AgentCore-Runtime-Session-Id': sessionId,
+      },
+    }),
+  );
+  const response = await fetch(`https://${signed.hostname}${signed.path}`, {
+    method: signed.method,
+    headers: signed.headers as Record<string, string>,
+    signal,
+  });
+  return response.status;
 }
 
 /**
@@ -2716,10 +2753,20 @@ async function executeLockedScheduledTurn(
       retainLock: true,
     };
   }
-  return {
-    value: await deliverScheduledResult(scheduledResult),
-    retainLock: shouldRetainScheduledTurnLock(result),
-  };
+  const value = await deliverScheduledResult(scheduledResult);
+  await replaceAgedSession(
+    {
+      containerAgeSeconds: result.containerAgeSeconds,
+      workspaceSaved: result.workspaceFinalizationConfirmed,
+      remainingMs: () => lambdaContext.getRemainingTimeInMillis(),
+    },
+    {
+      stopSession: signal =>
+        stopAgentCoreSession(runtimeSessionId, signal, log),
+      log,
+    },
+  );
+  return { value, retainLock: shouldRetainScheduledTurnLock(result) };
 }
 
 type ScheduleGuardFailure = JobLockFailure | ScheduleFireFailure;

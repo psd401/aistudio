@@ -39,7 +39,8 @@ const scheduledPayloadValue = {
   scheduleId: "36bb0456-1c51-4fb8-97d1-4e87d02765ce",
   scheduleName: "Morning brief",
   userEmail: "owner@psd401.net",
-  sessionId: "workspace-sched-36bb0456-2026-07-28",
+  sessionId: "agent-rt-owner-build",
+  conversationSessionId: "workspace-sched-36bb0456-2026-07-28",
 }
 const scheduledPayload = JSON.stringify(scheduledPayloadValue)
 
@@ -89,6 +90,19 @@ function harness(task: JobTaskSnapshot) {
   }
   return { dependencies, writeRun, recordFailure, log }
 }
+
+describe("agent job STOPPED-state monitor and older payloads", () => {
+  it("finds the run of an older payload by its only session", async () => {
+    const { conversationSessionId, ...older } = scheduledPayloadValue
+    const { dependencies, writeRun, log } = harness(
+      snapshot(0, JSON.stringify({ ...older, sessionId: conversationSessionId })),
+    )
+    await monitorStoppedJob(event, "job-runner", dependencies, log)
+    expect(writeRun).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: conversationSessionId }),
+    )
+  })
+})
 
 describe("agent job STOPPED-state monitor and sign-ins", () => {
   it("settles sign-ins after a clean exit only, when it can reach the owner", async () => {

@@ -2071,7 +2071,8 @@ export class AgentPlatformStack extends cdk.Stack {
           statements: [new iam.PolicyStatement({
             sid: 'AgentCoreInvoke',
             effect: iam.Effect.ALLOW,
-            actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:InvokeAgentRuntimeForUser'],
+            // Stop: replaces a container before AgentCore's 8-hour limit ends it.
+            actions: ['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:InvokeAgentRuntimeForUser', 'bedrock-agentcore:StopRuntimeSession'],
             resources: [`arn:aws:bedrock-agentcore:${this.region}:${this.account}:runtime/*`],
           })],
         }),

@@ -243,6 +243,9 @@ LONG_JOB_DEADLINE_THRESHOLD_SECONDS = 600
 INTERACTIVE_DEADLINE_SECONDS = 550
 PROXY_FINALIZATION_TRANSPORT_MARGIN_SECONDS = 5
 SHUTDOWN_PROXY_DRAIN_SECONDS = 5
+# AgentCore ends the container 8 hours after it starts. The scheduler replaces it
+# before that, between two turns (lambdas/agent-cron/session-age.ts).
+_CONTAINER_STARTED = time.monotonic()
 _shutdown_started = False
 
 
@@ -856,6 +859,15 @@ def _serialize_invocations(function):
                         terminal_metadata[
                             "workspace_finalization_confirmed"
                         ] = finalization_confirmed
+                        if (
+                            finalization_confirmed
+                            and "workspace_save_pending" not in terminal_metadata
+                        ):
+                            # Only from the turn that saved: nobody else is
+                            # using this container.
+                            terminal_metadata["container_age_s"] = int(
+                                time.monotonic() - _CONTAINER_STARTED
+                            )
                         if not finalization_confirmed:
                             terminal_metadata["failed"] = True
                             terminal_metadata[
