@@ -109,7 +109,7 @@ function takeDefinitions(text: string): {
 /** Whether the text ends in a link or a bare address, which a tag would break. */
 function endsInAddress(text: string): boolean {
   const last = text.slice(-MAX_ADDRESS_CHARS).split(/\s/).at(-1) ?? '';
-  return /\]\(|:\/\/|@|\.[a-z]{2,}\//i.test(last);
+  return /\]\(|:\/\/|@|\.[a-z]{2,}[/?#]/i.test(last);
 }
 
 /** Swaps marks for tags, and collects which footnotes each tag stands for. */
