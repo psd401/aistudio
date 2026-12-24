@@ -131,7 +131,11 @@ function scheduledJobIdentity(rawPayload: string): ScheduledJobIdentity | null {
   if (!scheduleId) return null;
 
   const userEmail = nonEmptyString(payload.userEmail, 255);
-  const sessionId = nonEmptyString(payload.sessionId, 512);
+  // The run's row is stored under its conversation. `sessionId` is the owner's
+  // container, which only older payloads used for both (job-main.ts writes the
+  // same pair).
+  const sessionId = nonEmptyString(payload.conversationSessionId, 512)
+    ?? nonEmptyString(payload.sessionId, 512);
   if (!userEmail || !sessionId) {
     throw new Error('Stopped scheduled job payload is missing its owner or session');
   }
