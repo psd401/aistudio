@@ -2148,6 +2148,10 @@ def main():
                 await _turn_group.open()
         except Exception as exc:  # noqa: BLE001
             logger.error("OpenClaw gateway start FAILED: %s", exc)
+            if workspace_prefix and not _workspace_prefix_hydrated:
+                # A failed first start can leave a half-upgraded database that
+                # looks current. Restore the saved one before trying again.
+                _fail_closed_workspace_after_restore_error(workspace_prefix)
             # Distinct from the restore failure above: the workspace came back
             # fine and the gateway did not start. Same telemetry gap, different
             # cause, and telling them apart matters when triaging.

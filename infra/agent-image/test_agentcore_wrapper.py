@@ -2035,6 +2035,18 @@ class PendingCheckpointRetryDoesNotKillTheInvocation(unittest.TestCase):
         )
 
 
+class AFailedFirstStartRestoresAgain(unittest.TestCase):
+    def test_the_next_try_does_not_reuse_a_half_upgraded_database(self):
+        # Pinned by source: the call site is inside the invocation generator.
+        import inspect
+
+        source = inspect.getsource(agentcore_wrapper)
+        start = source.index("OpenClaw gateway start FAILED")
+        window = source[start : source.index("OpenClawStartupFailed", start)]
+        self.assertIn("not _workspace_prefix_hydrated", window)
+        self.assertIn("_fail_closed_workspace_after_restore_error", window)
+
+
 class EveryWrapperFailureIsRecorded(unittest.TestCase):
     """No user-visible failure in the wrapper may be telemetry-silent.
 
