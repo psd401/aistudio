@@ -22,9 +22,11 @@ const MAX_SNIPPET_CHARS = 500;
 /** The start of a footnote, up to the first space after its address. */
 const DEFINITION =
   /^\[\^([\w-]{1,30})\]:\s*\[([^\]\n]+)\]\((https:\/\/\S+)/;
-/** A footnote mark, with the end of the word before it. */
-const REFERENCE =
-  /([\p{L}\p{N}.,;:!?%$'"’”-]{0,40})\[\^([\w-]{1,30})\]/gu;
+const MARK = /( ?\[\^[\w-]{1,30}\])/;
+/** The word that a mark follows, and what closes its bold or italics. */
+const LAST_WORD = /([\p{L}\p{N}.,;:!?%$'"’”()-]{0,40})([*_~]{0,3})$/u;
+const LAST_WORD_CHARS = 43;
+const MAX_ADDRESS_CHARS = 2_000;
 const INLINE_CODE = /(`[^`\n]+`)/;
 const FENCE = /^\s*(?:```|~~~)/;
 const CITATION_TAG = /<chat-citation data-id="[^"]*">([^<]*)<\/chat-citation>/g;
@@ -104,22 +106,66 @@ function takeDefinitions(text: string): {
   return { lines, sources };
 }
 
+/** Whether the text ends in a link or a bare address, which a tag would break. */
+function endsInAddress(text: string): boolean {
+  const last = text.slice(-MAX_ADDRESS_CHARS).split(/\s/).at(-1) ?? '';
+  return /\]\(|:\/\/|@|\.[a-z]{2,}[/?#]/i.test(last);
+}
+
+/** Swaps marks for tags, and collects which footnotes each tag stands for. */
+class Citer {
+  /** Footnotes in reading order. */
+  readonly seen = new Set<string>();
+  /** The footnotes of each citation, by its id. */
+  readonly citations = new Map<string, string[]>();
+  private readonly ids = new Map<string, string>();
+
+  constructor(private readonly sources: ReadonlyMap<string, Source>) {}
+
+  cite(text: string): string {
+    // Odd pieces are marks. Marks side by side share one tag.
+    const cited: string[] = [];
+    let last = '';
+    let footnotes: string[] = [];
+    for (const [index, piece] of text.split(MARK).entries()) {
+      const id = index % 2 === 1 ? piece.trim().slice(2, -1) : '';
+      if (this.sources.has(id)) {
+        this.seen.add(id);
+        if (!footnotes.includes(id)) footnotes.push(id);
+      } else if (piece) {
+        cited.push(this.tagLastWord(last, footnotes));
+        last = piece;
+        footnotes = [];
+      }
+    }
+    return cited.join('') + this.tagLastWord(last, footnotes);
+  }
+
+  /**
+   * Chat puts an icon after the tagged words, so the word before the mark is
+   * tagged. With no word to tag, the source shows only under the message.
+   */
+  private tagLastWord(text: string, footnotes: string[]): string {
+    if (footnotes.length === 0) return text;
+    // Every part of the pattern may be empty, so it always matches.
+    const [end, word, closing] = LAST_WORD.exec(text.slice(-LAST_WORD_CHARS))!;
+    if (!word || endsInAddress(text)) return text;
+    const key = footnotes.join(' ');
+    const id = this.ids.get(key) ?? `s${this.ids.size + 1}`;
+    this.ids.set(key, id);
+    this.citations.set(id, footnotes);
+    const start = text.slice(0, text.length - end.length);
+    return `${start}<chat-citation data-id="${id}">${word}</chat-citation>${closing}`;
+  }
+}
+
 /** Text with no usable footnote comes back unchanged. */
 export function citeSources(text: string): CitedText {
   if (!text.includes('[^')) return { text };
   const { lines, sources } = takeDefinitions(text);
   if (sources.size === 0) return { text };
 
-  // Numbered in reading order, whatever the agent called them.
-  const numbers = new Map<string, number>();
-  // Chat puts an icon after the tagged words, so the word before the mark is
-  // tagged. A number shows only where there is no plain word, as after bold.
-  const tag = (reference: string, word: string, id: string): string => {
-    if (!sources.has(id)) return reference;
-    const number = numbers.get(id) ?? numbers.size + 1;
-    numbers.set(id, number);
-    return `<chat-citation data-id="s${number}">${word || `[${number}]`}</chat-citation>`;
-  };
+  const citer = new Citer(sources);
   const body = lines
     .map(line =>
       line.code
@@ -128,21 +174,21 @@ export function citeSources(text: string): CitedText {
             .split(INLINE_CODE)
             // Odd pieces are inline code.
             .map((piece, index) =>
-              index % 2 === 1 ? piece : piece.replace(REFERENCE, tag)
+              index % 2 === 1 ? piece : citer.cite(piece)
             )
             .join('')
     )
     .join('\n')
     .trim();
 
-  const citations = [...numbers].map(([id, number]) => {
-    const { title, uri, quote } = sources.get(id)!;
-    return {
-      id: `s${number}`,
-      citedSources: [{ title, uri, ...(quote ? { snippet: { text: quote } } : {}) }],
-    };
-  });
-  const ordered = [...numbers.keys(), ...sources.keys()];
+  const citations = [...citer.citations].map(([id, footnotes]) => ({
+    id,
+    citedSources: footnotes.map(footnote => {
+      const { title, uri, quote } = sources.get(footnote)!;
+      return { title, uri, ...(quote ? { snippet: { text: quote } } : {}) };
+    }),
+  }));
+  const ordered = [...citer.seen, ...sources.keys()];
   const byAddress = new Map<string, { title: string; uri: string }>();
   for (const id of ordered) {
     const { title, uri } = sources.get(id)!;
@@ -174,7 +220,7 @@ export function safeElements(elements: unknown): MessageElements | undefined {
   return safe ? (parsed as MessageElements) : undefined;
 }
 
-/** The same text with plain `[1]` marks, for when the tags can't be sent. */
+/** The same text without the tags, for when they can't be sent. */
 export function withoutCitationTags(text: string): string {
   return text.replace(CITATION_TAG, '$1');
 }
