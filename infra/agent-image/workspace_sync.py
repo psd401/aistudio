@@ -48,7 +48,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from contextlib import closing
+from contextlib import closing, suppress
 from dataclasses import dataclass, field, replace as dataclass_replace
 from pathlib import Path
 from typing import Callable, Iterable, Optional
@@ -1377,7 +1377,11 @@ def _prune_uncommitted_workspace_entries(
     remote_paths: set[str],
     deadline_monotonic: float | None = None,
 ) -> None:
-    """Delete absent warm-state entries bottom-up without following links."""
+    """Delete absent warm-state entries bottom-up without following links.
+
+    A stopped OpenClaw can still be deleting its own temporary folders. An entry
+    that disappears here is already what this function wants, so it is skipped.
+    """
     committed_paths: set[str] = set()
     committed_parents: set[str] = set()
     for relative in remote_paths:
@@ -1440,11 +1444,14 @@ def _prune_uncommitted_workspace_entries(
             except FileNotFoundError:
                 continue
             if stat.S_ISDIR(metadata.st_mode):
-                child_fd = os.open(
-                    name,
-                    os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-                    dir_fd=directory_fd,
-                )
+                try:
+                    child_fd = os.open(
+                        name,
+                        os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                        dir_fd=directory_fd,
+                    )
+                except FileNotFoundError:
+                    continue
                 try:
                     prune_directory(child_fd, relative)
                 finally:
@@ -1453,11 +1460,16 @@ def _prune_uncommitted_workspace_entries(
                     try:
                         os.rmdir(name, dir_fd=directory_fd)
                     except OSError as exc:
-                        if exc.errno not in (errno.ENOTEMPTY, errno.EEXIST):
+                        if exc.errno not in (
+                            errno.ENOTEMPTY,
+                            errno.EEXIST,
+                            errno.ENOENT,
+                        ):
                             raise
                 continue
             if relative not in committed_paths:
-                os.unlink(name, dir_fd=directory_fd)
+                with suppress(FileNotFoundError):
+                    os.unlink(name, dir_fd=directory_fd)
 
     workspace_fd = os.open(
         WORKSPACE_DIR,
@@ -1477,10 +1489,17 @@ def _iter_workspace_sqlite_sidecars(
     visited = 0
     while stack:
         relative_directory = stack.pop()
-        directory_fd = os.open(
-            WORKSPACE_DIR / relative_directory,
-            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
-        )
+        try:
+            directory_fd = os.open(
+                WORKSPACE_DIR / relative_directory,
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+            )
+        except FileNotFoundError:
+            if not relative_directory:
+                raise
+            # Deleted since it was listed, so it holds no sidecars. This lost a
+            # turn when OpenClaw cleaned up its temporary folders (2026-12-24).
+            continue
         try:
             with os.scandir(directory_fd) as entries:
                 for entry in entries:
@@ -1549,7 +1568,8 @@ def _discard_uncommitted_local_state(
                     )
                     break
         if remove_transient:
-            _unlink_workspace_regular_no_follow(relative)
+            with suppress(FileNotFoundError):
+                _unlink_workspace_regular_no_follow(relative)
 
 
 def _restore_missing_image_seeds(remote_paths: set[str]) -> None:
