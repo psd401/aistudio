@@ -49,7 +49,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger("agentcore_wrapper")
 
-from harness_adapter import START_SECONDS, OpenClawAdapter
+from harness_adapter import (
+    START_SECONDS,
+    UPGRADE_START_SECONDS,
+    OpenClawAdapter,
+    chats_need_upgrade,
+)
 import workspace_sync
 from agent_failures import emit_agent_metric, record_failure
 from check_bootstrap_budget import check_runtime_bootstrap
@@ -681,9 +686,27 @@ async def _start_gateway() -> None:
     loop = asyncio.get_running_loop()
     async with _gateway_start_lock:
         await loop.run_in_executor(None, _standby.wait)
+        if await loop.run_in_executor(None, chats_need_upgrade):
+            await loop.run_in_executor(None, _upgrade_chats)
         await loop.run_in_executor(
             None, adapter.configure, {"gateway_port": 3100}
         )
+
+
+def _upgrade_chats() -> None:
+    """Upgrade chats saved by an older OpenClaw release, before it opens them.
+
+    OpenClaw upgrades them itself as it starts, but then refuses every chat if
+    one still holds a field the older release used, such as `memoryFlushAt`.
+    Only doctor converts those. If doctor fails, OpenClaw may still start.
+    """
+    began = time.monotonic()
+    try:
+        migrate_openclaw_workspace()
+    except (OSError, subprocess.SubprocessError) as exc:
+        logger.warning("chat upgrade failed, starting OpenClaw anyway: %s", exc)
+        return
+    logger.info("chats upgraded: seconds=%.1f", time.monotonic() - began)
 
 
 def _deadline_after_start(
@@ -1009,7 +1032,7 @@ def _restore_exact_file(
 def migrate_openclaw_workspace(
     config_path: str = OPENCLAW_CONFIG_PATH,
 ) -> None:
-    """Run OpenClaw's one-time persisted-state migration while it is stopped.
+    """Run OpenClaw's persisted-state migration while it is stopped.
 
     `doctor --fix` upgrades the restored databases, then imports every JSONL
     transcript and workspace attestation. Doctor also rewrites unrelated config
@@ -1036,7 +1059,7 @@ def migrate_openclaw_workspace(
                 "--no-workspace-suggestions",
             ],
             check=True,
-            timeout=300,
+            timeout=UPGRADE_START_SECONDS,
             cwd="/home/node",
             env=_node_process_environment(),
             **process_options,

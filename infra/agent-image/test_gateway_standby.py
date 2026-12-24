@@ -1,5 +1,6 @@
 """Starting OpenClaw ahead of the next turn."""
 
+import subprocess
 import sys
 import threading
 import time
@@ -203,6 +204,39 @@ class SlowStartTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_failed_start_still_reaches_the_turn(self):
         with self.assertRaisesRegex(RuntimeError, "not ready"):
             await self.events(mock.Mock(side_effect=RuntimeError("not ready")))
+
+    async def upgrade_log(self, needed, failure=None):
+        """What a start does, in order."""
+        log = []
+
+        def upgrade():
+            log.append("upgrade")
+            if failure:
+                raise failure
+
+        with mock.patch.multiple(
+            agentcore_wrapper,
+            chats_need_upgrade=lambda: needed,
+            migrate_openclaw_workspace=upgrade,
+        ):
+            await self.events(lambda _config: log.append("start"))
+        return log
+
+    async def test_older_chats_are_upgraded_before_openclaw_opens_them(self):
+        self.assertEqual(await self.upgrade_log(True), ["upgrade", "start"])
+
+    async def test_current_chats_start_without_an_upgrade(self):
+        self.assertEqual(await self.upgrade_log(False), ["start"])
+
+    async def test_a_failed_upgrade_still_lets_openclaw_try(self):
+        for failure in (
+            subprocess.CalledProcessError(1, "openclaw"),
+            subprocess.TimeoutExpired("openclaw", 600),
+        ):
+            with self.subTest(failure=failure):
+                self.assertEqual(
+                    await self.upgrade_log(True, failure), ["upgrade", "start"]
+                )
 
     def test_a_slow_start_comes_out_of_the_turn(self):
         after = agentcore_wrapper._deadline_after_start

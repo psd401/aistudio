@@ -918,7 +918,7 @@ AGENT_DATABASE = "/home/node/.openclaw/agents/main/agent/openclaw-agent.sqlite"
 AGENT_SCHEMA_VERSION = 48
 
 
-def _chats_need_upgrade() -> bool:
+def chats_need_upgrade() -> bool:
     """Whether the saved chats are from an older OpenClaw release."""
     try:
         with contextlib.closing(
@@ -1077,7 +1077,7 @@ class OpenClawAdapter(HarnessAdapter):
                 # Read before the start: the upgrade changes the answer.
                 timeout = (
                     UPGRADE_START_SECONDS
-                    if _chats_need_upgrade()
+                    if chats_need_upgrade()
                     else START_SECONDS
                 )
                 self._process = subprocess.Popen(
