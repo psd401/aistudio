@@ -58,6 +58,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from email.utils import parsedate_to_datetime
@@ -110,12 +111,16 @@ ARCTIC_API = "https://arctic-shift.photon-reddit.com/api"
 # GATHER_DEADLINE and returns what it has.
 REDDIT_DETAIL_BUDGET = 35  # seconds
 REDDIT_COMMENT_THREADS = 5
+ARXIV_RETRY_WAIT = 4  # seconds; arXiv asks for at least 3 between requests
+ARXIV_MAX_WORDS = 6  # a long topic would otherwise match nothing
 REDDIT_COMMENTS_SHOWN = 2
 QUOTE_CHARS = 240
 # How much of the topic a loosely matched result must mention to be kept.
 MIN_RELEVANCE = 0.5
 
 _EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+_ARXIV_PAPER_RE = re.compile(r"^https?://(?:www\.)?arxiv\.org/(?:abs|pdf|html)/")
 
 # Stopwords for the mechanical "recurring terms" line — kept tiny on purpose.
 _STOPWORDS = frozenset("""
@@ -186,6 +191,10 @@ class _GuardedRedirectHandler(urllib.request.HTTPRedirectHandler):
             # remove_header covers unredirected_hdrs and normalizes casing.
             new_req.remove_header("Authorization")
         return new_req
+
+
+def _error_text(exc):
+    return f"{type(exc).__name__}: {exc}"
 
 
 def _fetch(url, headers=None):
@@ -523,7 +532,8 @@ def source_reddit(query, cutoff, limit, days):
         except Exception as exc:  # noqa: BLE001 — the other route may still answer
             errors.append(exc)
     if len(errors) == 2:
-        raise errors[-1]
+        raise RuntimeError(
+            f"web search: {_error_text(errors[0])}; Reddit's feed: {_error_text(errors[1])}")
 
     threads = {}
     for item in found:
@@ -566,13 +576,68 @@ def source_reddit(query, cutoff, limit, days):
     return items
 
 
+def _arxiv_query(query):
+    """Every meaningful word of the topic has to appear. arXiv reads a bare
+    phrase as "any of these words", which is slow and mostly off-topic."""
+    words = dict.fromkeys(
+        word for word in re.findall(r"[a-z0-9]+", query.lower())
+        if len(word) > 1 and word not in _STOPWORDS)
+    return " AND ".join(f"all:{word}" for word in list(words)[:ARXIV_MAX_WORDS]) or f"all:{query}"
+
+
+def _fetch_arxiv(url):
+    """arXiv is often briefly overloaded (429, 503 or a timeout). Try twice."""
+    try:
+        return _fetch(url)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (429, 500, 502, 503, 504):
+            raise
+    except (urllib.error.URLError, TimeoutError):
+        pass
+    time.sleep(ARXIV_RETRY_WAIT)
+    return _fetch(url)
+
+
+def _arxiv_from_search(query, cutoff, limit):
+    """Papers found by the district's Amazon web search, for when arXiv is down."""
+    items = []
+    for result in _amazon_search(query, cutoff, WEB_SEARCH_MAX_RESULTS, ["arxiv.org"]):
+        url = result.get("url") or ""
+        title = re.sub(r"^\[[^\]]+\]\s*", "", _clean(result.get("title") or ""))
+        published = parse_iso(result.get("publishedAt"))
+        if not title or not _ARXIV_PAPER_RE.match(url) or _too_old(published, cutoff):
+            continue
+        items.append({
+            "source": "arxiv",
+            "title": title,
+            "url": url,
+            "published": published,
+            "score": None,
+            "score_label": "arXiv",
+            "snippet": _quote(result.get("text") or ""),
+        })
+    return items[:limit]
+
+
 def source_arxiv(query, cutoff, limit):
-    q = urllib.parse.quote(f"all:{query}")
+    try:
+        return _arxiv_from_api(query, cutoff, limit)
+    except Exception as exc:  # noqa: BLE001 — the web search may still answer
+        try:
+            return _arxiv_from_search(query, cutoff, limit)
+        except Exception as search_exc:  # noqa: BLE001
+            raise RuntimeError(
+                f"arXiv: {_error_text(exc)}; web search: {_error_text(search_exc)}"
+            ) from exc
+
+
+def _arxiv_from_api(query, cutoff, limit):
+    q = urllib.parse.quote(_arxiv_query(query))
     url = (
         f"https://export.arxiv.org/api/query?search_query={q}"
         f"&sortBy=submittedDate&sortOrder=descending&max_results={min(limit * 2, 50)}"
     )
-    root = ET.fromstring(_fetch(url))
+    root = ET.fromstring(_fetch_arxiv(url))
     items = []
     for entry in _find_all(root, "entry"):
         title = _clean(_text(entry, "title"))

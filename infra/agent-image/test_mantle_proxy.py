@@ -332,6 +332,20 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
         self.assertIn("include", filters["domainFilter"].members)
         self.assertIn("publishedAfter", filters["publishedDateFilter"].members)
 
+    def test_an_aws_failure_is_logged_by_code_and_never_by_message(self):
+        from botocore.exceptions import ClientError
+
+        refused = ClientError(
+            {"Error": {"Code": "AccessDeniedException", "Message": "private query"}},
+            "InvokeWebSearch",
+        )
+        self.assertEqual(
+            mantle_proxy._aws_error_name(refused), "ClientError:AccessDeniedException"
+        )
+        self.assertEqual(mantle_proxy._aws_error_name(TimeoutError("private")), "TimeoutError")
+        odd = ClientError({"Error": {"Code": "private query!"}}, "InvokeWebSearch")
+        self.assertEqual(mantle_proxy._aws_error_name(odd), "ClientError")
+
     def test_web_search_relay_rejects_anything_else(self):
         for payload in (
             {},

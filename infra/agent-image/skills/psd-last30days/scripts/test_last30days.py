@@ -513,8 +513,50 @@ class RedditAdapterTests(unittest.TestCase):
         self.assertIsNone(items[0]["score"])
 
     def test_both_routes_failing_is_an_outage(self):
-        with self.assertRaises(urllib.error.URLError):
+        # The warning has to name both, or the feed's refusal hides why search failed.
+        with self.assertRaisesRegex(RuntimeError, "web search: .*refused.*feed: .*429"):
             self._run(feed=urllib.error.URLError("429"), search=urllib.error.URLError("refused"))
+
+
+class ArxivAdapterTests(unittest.TestCase):
+    CUTOFF = dt.datetime(2026, 6, 10, tzinfo=dt.timezone.utc)
+    FEED = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <title>Gemini in class</title><published>2026-06-20T00:00:00Z</published>
+      <link rel="alternate" href="https://arxiv.org/abs/2606.00001"/></entry></feed>"""
+    BUSY = urllib.error.HTTPError("https://export.arxiv.org", 503, "busy", {}, None)
+
+    def setUp(self):
+        patcher = mock.patch.object(last30days.time, "sleep")
+        self.sleep = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _run(self, replies, search):
+        with mock.patch.object(last30days, "_fetch", side_effect=replies) as fetched, \
+                mock.patch.object(last30days, "_amazon_search", side_effect=search):
+            return last30days.source_arxiv("Gemini in schools", self.CUTOFF, 5), fetched
+
+    def test_asks_for_every_word_of_the_topic(self):
+        items, fetched = self._run([self.FEED], AssertionError("not needed"))
+        self.assertEqual([i["title"] for i in items], ["Gemini in class"])
+        self.assertIn("all%3Agemini%20AND%20all%3Aschools&", fetched.call_args.args[0])
+
+    def test_a_brief_overload_is_tried_again(self):
+        items, _ = self._run([self.BUSY, self.FEED], AssertionError("not needed"))
+        self.assertEqual(len(items), 1)
+        self.sleep.assert_called_once_with(last30days.ARXIV_RETRY_WAIT)
+
+    def test_web_search_stands_in_when_arxiv_is_down(self):
+        found = [
+            {"title": "[2606.00002] Tutors", "url": "https://arxiv.org/abs/2606.00002",
+             "text": "About tutors", "publishedAt": "2026-06-21T00:00:00"},
+            {"title": "Listing", "url": "https://arxiv.org/list/cs.AI/recent", "text": ""},
+        ]
+        items, _ = self._run([self.BUSY, TimeoutError()], [found])
+        self.assertEqual([(i["title"], i["source"]) for i in items], [("Tutors", "arxiv")])
+
+    def test_the_warning_names_both_failures(self):
+        with self.assertRaisesRegex(RuntimeError, "503.*web search: ValueError: off"):
+            self._run([self.BUSY, self.BUSY], ValueError("off"))
 
 
 class WebAdapterTests(unittest.TestCase):

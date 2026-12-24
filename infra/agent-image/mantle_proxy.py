@@ -1963,6 +1963,17 @@ async def handle_usage(_request: web.Request) -> web.Response:
     return web.json_response(payload)
 
 
+def _aws_error_name(exc: Exception) -> str:
+    """The error's class, plus AWS's own code for it. Never the message."""
+    name = type(exc).__name__
+    response = getattr(exc, "response", None)
+    error = response.get("Error") if isinstance(response, dict) else None
+    code = error.get("Code") if isinstance(error, dict) else None
+    if isinstance(code, str) and re.fullmatch(r"[A-Za-z0-9.]{1,64}", code) and code != name:
+        return f"{name}:{code}"
+    return name
+
+
 async def _read_fixed_aws_request(
     request: web.Request, *, max_bytes: int
 ) -> dict:
@@ -1998,7 +2009,7 @@ async def handle_polly_synthesize(request: web.Request) -> web.Response:
     try:
         audio = await asyncio.to_thread(_synthesize_polly, payload)
     except Exception as exc:  # noqa: BLE001
-        log.warning(j("polly_synthesize_failed", error=type(exc).__name__))
+        log.warning(j("polly_synthesize_failed", error=_aws_error_name(exc)))
         return web.json_response({"error": "Polly synthesis failed"}, status=502)
     return web.Response(body=audio, content_type="audio/mpeg")
 
@@ -2018,8 +2029,8 @@ async def handle_web_search(request: web.Request) -> web.Response:
     try:
         results = await asyncio.to_thread(_web_search, payload)
     except Exception as exc:  # noqa: BLE001
-        # The class name only: a query can hold something a person typed.
-        log.warning(j("web_search_failed", error=type(exc).__name__))
+        # Never the message: a query can hold something a person typed.
+        log.warning(j("web_search_failed", error=_aws_error_name(exc)))
         return web.json_response({"error": "Web search is unavailable"}, status=502)
     return web.json_response({"results": results})
 
@@ -2040,7 +2051,7 @@ async def handle_hyperframes_invoke(request: web.Request) -> web.Response:
         owner_bound_payload = await _owner_bound_hyperframes_payload(payload)
         result = await asyncio.to_thread(_invoke_hyperframes, owner_bound_payload)
     except Exception as exc:  # noqa: BLE001
-        log.warning(j("hyperframes_invoke_failed", error=type(exc).__name__))
+        log.warning(j("hyperframes_invoke_failed", error=_aws_error_name(exc)))
         return web.json_response({"error": "HyperFrames invocation failed"}, status=502)
     return web.json_response(result)
 
@@ -2068,7 +2079,7 @@ async def handle_agent_media_invoke(request: web.Request) -> web.Response:
         }
         result = await asyncio.to_thread(_invoke_agent_media, bound)
     except Exception as exc:  # noqa: BLE001
-        log.warning(j("agent_media_invoke_failed", error=type(exc).__name__))
+        log.warning(j("agent_media_invoke_failed", error=_aws_error_name(exc)))
         return web.json_response({"error": "Media invocation failed"}, status=502)
     return web.json_response(result)
 
