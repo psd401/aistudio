@@ -22,6 +22,7 @@ import os
 import sys
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 # Stub aiohttp BEFORE importing mantle_proxy so the module-level
@@ -319,7 +320,15 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
         json.dumps(results)
 
     def test_web_search_request_matches_the_pinned_aws_client(self):
-        # The pinned boto3 has to know this operation and these field names.
+        # The image's botocore has to know this operation and these field names. A
+        # newer one here would pass while the image fails, so check that first.
+        import botocore
+
+        pins = (Path(mantle_proxy.__file__).parent / "requirements-agentcore.txt").read_text()
+        self.assertTrue(
+            f"\nbotocore=={botocore.__version__} " in pins,
+            f"botocore {botocore.__version__} is not the image's version",
+        )
         client = mantle_proxy._new_web_search_client()
         shape = client.meta.service_model.operation_model(
             "InvokeWebSearch"

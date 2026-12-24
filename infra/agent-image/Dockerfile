@@ -180,9 +180,11 @@ COPY --chmod=755 bin/gh-wrapper.sh /usr/local/bin/gh
 # compatibility with agentcore_wrapper.py is verified for 1.15.1 (see the
 # header in requirements-agentcore.txt). Regenerate the hashes after a bump.
 COPY requirements-agentcore.txt /tmp/requirements-agentcore.txt
+# The last check stops the build if the AWS library can't do web search.
 RUN python3 -m venv /opt/agentcore-venv && \
     /opt/agentcore-venv/bin/pip install --no-cache-dir --require-hashes \
       -r /tmp/requirements-agentcore.txt && \
+    /opt/agentcore-venv/bin/python3 -c "import boto3; boto3.client('bedrock-agentcore', region_name='us-east-1').invoke_web_search" && \
     rm -f /tmp/requirements-agentcore.txt
 # matplotlib is deliberately NOT installed here. It was added once for
 # chat-chart's local engine and triggered AgentCore's overlay-mount
