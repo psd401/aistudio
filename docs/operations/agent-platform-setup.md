@@ -1487,6 +1487,15 @@ The skill has no such switch: it is part of the image. Before an image with it
 goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
 `CHAT_LIVE_PROGRESS`, `CHAT_NATIVE_MARKDOWN`), or take those lines out.
 
+## The eight-hour container limit
+
+AgentCore ends a container 8 hours after it started, even
+in the middle of a turn. A person with a job every 15 minutes always reaches
+that. So after a scheduled turn in a container older than 6 h 45 min, `agent-cron`
+stops it (`lambdas/agent-cron/session-age.ts`), and the next turn starts a new
+one. Look for `Stopped the old agent session` in its log. Somebody who only
+chats, without a pause of an hour, can still reach the limit.
+
 ## Finding past chats
 
 "Find that chat where we..." runs the `psd-past-chats` skill, which searches
@@ -1501,12 +1510,6 @@ space or a consultation, and it either sees every chat or only the current one.
 - **What it searches:** chats whose messages never carried the shared-space or
   consultation header, used at least once since 2026-08-15. Shared spaces had no
   header before late July 2026, so older chats can't be told apart.
-- **Eight-hour limit:** AgentCore ends a container 8 hours after it started, even
-  in the middle of a turn. A person with a job every 15 minutes always reaches
-  that. So after a scheduled turn in a container older than 6 h 45 min, `agent-cron`
-  stops it (`lambdas/agent-cron/session-age.ts`), and the next turn starts a new
-  one. Look for `Stopped the old agent session` in its log. Somebody who only
-  chats, without a pause of an hour, can still reach the limit.
 - **Older chats:** by default OpenClaw moves a chat that has been idle for a month
   into compressed archives (`session.maintenance.coldStorage`). We turn that off,
   because the workspace save skips the archive folder. The skill still reads
