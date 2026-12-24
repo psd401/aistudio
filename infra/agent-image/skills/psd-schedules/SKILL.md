@@ -167,6 +167,16 @@ whose job is to post into a team space, a project room, or any space other
 than the owner's own DM should absolutely use it. The rule is narrow: do not
 go looking for the owner's own DM, because you are already in it.
 
+## Each schedule has its own chat
+
+A schedule posts into a chat of its own, named after the schedule, in the
+owner's direct messages with you. Every later run posts into that same chat, and
+the owner can reply there to ask about the latest result. It is never the chat
+where the schedule was set up. So when you confirm one, don't say results will
+arrive "here" or "in this chat". Say:
+
+> Results will show up in their own chat, called "Evening heads-up".
+
 ## What a scheduled run may do to schedules
 
 A fired schedule runs in `scheduled` mode, and the broker splits read from
@@ -265,7 +275,8 @@ node /opt/psd-skills/psd-schedules/create.js \
 ```
 
 Then tell the user: "I've scheduled a deep-dive research pass for 8:15pm PT
-(10 minutes). You'll get the recommendation in this DM automatically."
+(10 minutes). The recommendation will arrive in its own chat, called "Google
+Workspace + OpenClaw research"."
 
 **Prompt-writing rules for `at()` schedules.** The fired turn starts a brand-
 new session with zero conversational history. The prompt is the *only*

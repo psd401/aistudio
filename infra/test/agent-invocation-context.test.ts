@@ -316,7 +316,7 @@ describe('Agent schedule reliability infrastructure', () => {
   it('sizes cron for fleet bursts while preserving the per-session lock', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       FunctionName: `psd-agent-cron-${ENV}`,
-      ReservedConcurrentExecutions: 10,
+      ReservedConcurrentExecutions: 20,
     });
   });
 

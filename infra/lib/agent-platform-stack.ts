@@ -2478,7 +2478,9 @@ export class AgentPlatformStack extends cdk.Stack {
       retryAttempts: 2,
       // Fleet-level capacity. Per-schedule overlap is guarded by the
       // conditional session-lock put in lambdas/agent-cron/job-lock.ts.
-      reservedConcurrentExecutions: 10,
+      // Room for everyone's 7:00 AM briefs at once: 16 on the busiest morning in
+      // December 2026. Past this, runs start late and the throttle alarm fires.
+      reservedConcurrentExecutions: 20,
       functionName: resources.cronFunctionName,
       runtime: AGENT_LAMBDA_RUNTIME,
       handler: 'index.handler',
