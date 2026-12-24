@@ -1233,8 +1233,8 @@ sources below, the router posts the answer without them
 
 When a reply uses web pages, documents or records, the agent marks each fact with
 a Markdown footnote. The router turns those into Chat's own sources
-(`infra/lambdas/agent-router/sources.ts`): a hover card on the mark and links
-under the message. Only `https` links count.
+(`infra/lambdas/agent-router/sources.ts`): a hover card on the word before the
+mark and links under the message. Only `https` links count.
 
 The router asks for footnotes with `sources: true`, only when it also asks for
 Markdown (`CHAT_NATIVE_MARKDOWN`). A reply that falls back to Chat's own syntax

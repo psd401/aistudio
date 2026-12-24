@@ -12,7 +12,7 @@ const {
 } = agentRouterTestHelpers
 const SPACE = "spaces/one"
 const BELLS = '[^b]: [Bell schedule](https://example.org/bells) "Lunch 11:40"'
-const cited = (n: number, word = `[${n}]`) =>
+const cited = (n: number, word: string) =>
   `<chat-citation data-id="s${n}">${word}</chat-citation>`
 
 describe("footnotes become Chat citations", () => {
@@ -58,14 +58,32 @@ describe("footnotes become Chat citations", () => {
     ])
   })
 
-  test("a number shows only where there is no plain word to tag", () => {
+  test("never shows a number, whatever comes before the mark", () => {
     const sources = "\n[^1]: [A](https://a.example)\n[^2]: [B](https://b.example)"
-    expect(citeSources(`**1,080**[^1] or **1,027**.[^2]${sources}`).text).toBe(
-      `**1,080**${cited(1)} or **1,027**${cited(2, ".")}`
+    const text = (reply: string) => citeSources(`${reply}${sources}`).text
+    expect(text("- Agent test (new)[^1]\n- Due (you accepted)[^2]")).toBe(
+      `- Agent test ${cited(1, "(new)")}\n- Due (you ${cited(2, "accepted)")}`
     )
-    expect(citeSources(`Hours.[^1][^2]${sources}`).text).toBe(
-      `${cited(1, "Hours.")}${cited(2)}`
+    expect(text("**1,080**[^1] or **1,027**.[^2]")).toBe(
+      `**${cited(1, "1,080")}** or **1,027**${cited(2, ".")}`
     )
+    expect(text("Lunch moves. [^1] Again.")).toBe(`Lunch ${cited(1, "moves.")} Again.`)
+    // Nothing to tag, or a tag would break the link. The source is still listed.
+    expect(text("Run `ls`[^1], [the page](https://a.example/x)[^1].")).toBe(
+      "Run `ls`, [the page](https://a.example/x)."
+    )
+    const bare = citeSources(`See https://a.example/page[^1]${sources}`)
+    expect(bare.text).toBe("See https://a.example/page")
+    expect(bare.elements?.citations).toBeUndefined()
+    expect(bare.elements?.citedSources).toHaveLength(2)
+  })
+
+  test("marks side by side share one hover card", () => {
+    const { text, elements } = citeSources(
+      "Hours.[^1][^2] Fees.[^2]\n[^1]: [A](https://a.example)\n[^2]: [B](https://b.example)"
+    )
+    expect(text).toBe(`${cited(1, "Hours.")} ${cited(2, "Fees.")}`)
+    expect(elements?.citations?.map(({ citedSources }) => citedSources.length)).toEqual([2, 1])
   })
 
   test("code, unknown marks and unsafe addresses are left as they are", () => {
@@ -167,6 +185,6 @@ describe("the message that is sent", () => {
   })
 
   test("tags can be taken out again", () => {
-    expect(withoutCitationTags(`Lunch.${cited(1)}`)).toBe("Lunch.[1]")
+    expect(withoutCitationTags(`Lunch ${cited(1, "moves.")}`)).toBe("Lunch moves.")
   })
 })
