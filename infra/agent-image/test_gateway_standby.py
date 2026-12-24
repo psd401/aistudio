@@ -229,14 +229,16 @@ class SlowStartTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.upgrade_log(False), ["start"])
 
     async def test_a_failed_upgrade_still_lets_openclaw_try(self):
-        for failure in (
-            subprocess.CalledProcessError(1, "openclaw"),
-            subprocess.TimeoutExpired("openclaw", 600),
-        ):
-            with self.subTest(failure=failure):
-                self.assertEqual(
-                    await self.upgrade_log(True, failure), ["upgrade", "start"]
-                )
+        failure = subprocess.CalledProcessError(1, "openclaw")
+        self.assertEqual(
+            await self.upgrade_log(True, failure), ["upgrade", "start"]
+        )
+
+    async def test_an_upgrade_out_of_time_fails_the_start(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            await self.upgrade_log(
+                True, subprocess.TimeoutExpired("openclaw", 600)
+            )
 
     def test_a_slow_start_comes_out_of_the_turn(self):
         after = agentcore_wrapper._deadline_after_start

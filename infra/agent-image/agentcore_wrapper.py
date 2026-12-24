@@ -698,12 +698,13 @@ def _upgrade_chats() -> None:
 
     OpenClaw upgrades them itself as it starts, but then refuses every chat if
     one still holds a field the older release used, such as `memoryFlushAt`.
-    Only doctor converts those. If doctor fails, OpenClaw may still start.
+    Only doctor converts those. If doctor fails, OpenClaw may still start. If it
+    runs out of time, a second wait would outlast the caller, so that raises.
     """
     began = time.monotonic()
     try:
         migrate_openclaw_workspace()
-    except (OSError, subprocess.SubprocessError) as exc:
+    except (OSError, subprocess.CalledProcessError) as exc:
         logger.warning("chat upgrade failed, starting OpenClaw anyway: %s", exc)
         return
     logger.info("chats upgraded: seconds=%.1f", time.monotonic() - began)
