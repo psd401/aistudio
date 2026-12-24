@@ -9,7 +9,7 @@
 #
 # Top-level inputs (see requirements-agentcore.in next to this file):
 #   bedrock-agentcore==1.15.1   (official AWS SDK, github.com/aws/bedrock-agentcore-sdk-python)
-#   websocket-client>=1.7.0  boto3>=1.34.0  aiohttp>=3.9.0
+#   websocket-client>=1.7.0  boto3>=1.43.127  botocore>=1.43.127  aiohttp>=3.9.0
 #   pymupdf4llm>=0.0.17,<1.0    (psd-pdf-to-markdown; pinned pre-1.0 to avoid the
 #                                1.x onnxruntime/numpy ML stack — see the .in comment)
 #   openpyxl>=3.1.5,<4          (Excel files for the agent's own scripts)
@@ -211,12 +211,12 @@ attrs==26.1.0 \
 bedrock-agentcore==1.18.1 \
     --hash=sha256:6d8001f09cdfca0a20650ea691426149f521037d8d56917057fc191c00801086 \
     --hash=sha256:ed4aa8822e39aa5846b9d68d1461afee19f2f795c1f6d71a61bc650ecc00ee31
-boto3==1.43.38 \
-    --hash=sha256:a8d1e175a87a743e755237d884d7e5f4606e61e5602e9823469a1a630e379b3c \
-    --hash=sha256:edffb4a8f49c0a61e8f4aa4104cc2da3c362de8042fc0819216d5e5ce5d38380
-botocore==1.43.38 \
-    --hash=sha256:54c1c41aff82422d2b88a8a7d782fde8ae1299a45f088d00011d85c4bc44b0cc \
-    --hash=sha256:70fbd5c74f5742f5975ddcc61e6afb5174cb80577c2ccc17c6898ad3a49b51f3
+boto3==1.43.127 \
+    --hash=sha256:47f87f89b10e62f5191bd98674beb0dd52ed368c19fcdfef2ef38ead31126f49 \
+    --hash=sha256:b5417e81d439b35ccf3a1eb51fa06cf9c97167c9a6beaa1929175ee9840d505a
+botocore==1.43.127 \
+    --hash=sha256:93bae360fb3a6f1b8e36593faa8bbbfa05b19866f7a37e9606a98f13394156f8 \
+    --hash=sha256:aa0e3188679a2164a2098a14ea9b59520520cb573aaee9999d852480691e134a
 click==8.4.2 \
     --hash=sha256:9a6cea6e60b17ebe0a44c5cc636d94f09bd66142c1cd7d8b4cd731c4917a15f6 \
     --hash=sha256:e6f9f66136c816745b9d65817da91d61d957fb16e02e4dcd0552553c5a197b76

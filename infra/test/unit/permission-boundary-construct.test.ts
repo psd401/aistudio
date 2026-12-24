@@ -47,6 +47,20 @@ describe("PermissionBoundaryConstruct", () => {
     }
   );
 
+  test.each(["dev", "prod"] as const)(
+    "%s permits the transcription calls the agent media function makes",
+    (environment) => {
+      const actions = allowedActions(environment);
+      expect(actions).toEqual(
+        expect.arrayContaining([
+          "transcribe:StartTranscriptionJob",
+          "transcribe:GetTranscriptionJob",
+        ])
+      );
+      expect(actions).not.toContain("transcribe:*");
+    }
+  );
+
   test("prod permits the exact S3 lifecycle operations used by canonical uploads", () => {
     expect(allowedActions("prod")).toEqual(
       expect.arrayContaining([

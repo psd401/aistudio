@@ -22,6 +22,7 @@ import os
 import sys
 import types
 import unittest
+from pathlib import Path
 from unittest import mock
 
 # Stub aiohttp BEFORE importing mantle_proxy so the module-level
@@ -319,7 +320,15 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
         json.dumps(results)
 
     def test_web_search_request_matches_the_pinned_aws_client(self):
-        # The pinned boto3 has to know this operation and these field names.
+        # The image's botocore has to know this operation and these field names. A
+        # newer one here would pass while the image fails, so check that first.
+        import botocore
+
+        pins = (Path(mantle_proxy.__file__).parent / "requirements-agentcore.txt").read_text()
+        self.assertTrue(
+            f"\nbotocore=={botocore.__version__} " in pins,
+            f"botocore {botocore.__version__} is not the image's version",
+        )
         client = mantle_proxy._new_web_search_client()
         shape = client.meta.service_model.operation_model(
             "InvokeWebSearch"
@@ -331,6 +340,20 @@ class TestDirectAwsSkillRelay(unittest.TestCase):
         filters = shape["filters"].members
         self.assertIn("include", filters["domainFilter"].members)
         self.assertIn("publishedAfter", filters["publishedDateFilter"].members)
+
+    def test_an_aws_failure_is_logged_by_code_and_never_by_message(self):
+        from botocore.exceptions import ClientError
+
+        refused = ClientError(
+            {"Error": {"Code": "AccessDeniedException", "Message": "private query"}},
+            "InvokeWebSearch",
+        )
+        self.assertEqual(
+            mantle_proxy._aws_error_name(refused), "ClientError:AccessDeniedException"
+        )
+        self.assertEqual(mantle_proxy._aws_error_name(TimeoutError("private")), "TimeoutError")
+        odd = ClientError({"Error": {"Code": "private query!"}}, "InvokeWebSearch")
+        self.assertEqual(mantle_proxy._aws_error_name(odd), "ClientError")
 
     def test_web_search_relay_rejects_anything_else(self):
         for payload in (

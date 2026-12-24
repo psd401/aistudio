@@ -243,12 +243,16 @@ else
 
   echo "3. Cross-language workspace persistence contracts..."
   # The web search test compares our request with boto3's, at the image's version.
+  # botocore holds the API definitions, and boto3 alone lets a newer one in.
   BOTO3_PIN=$(sed -n 's/^boto3==\([0-9.]*\).*/\1/p' \
     "${SCRIPT_DIR}/requirements-agentcore.txt")
+  BOTOCORE_PIN=$(sed -n 's/^botocore==\([0-9.]*\).*/\1/p' \
+    "${SCRIPT_DIR}/requirements-agentcore.txt")
   CONTRACT_PYTHON=("${PYTHON}")
-  if [[ "$("${PYTHON}" -c 'import boto3; print(boto3.__version__)' 2>/dev/null)" \
-        != "${BOTO3_PIN}" ]]; then
-    CONTRACT_PYTHON=(uv run --python 3.12 --no-project --with "boto3==${BOTO3_PIN}" python)
+  if [[ "$("${PYTHON}" -c 'import boto3, botocore; print(boto3.__version__, botocore.__version__)' 2>/dev/null)" \
+        != "${BOTO3_PIN} ${BOTOCORE_PIN}" ]]; then
+    CONTRACT_PYTHON=(uv run --python 3.12 --no-project --with "boto3==${BOTO3_PIN}" \
+      --with "botocore==${BOTOCORE_PIN}" python)
   fi
   if ! "${CONTRACT_PYTHON[@]}" -m unittest \
         "${SCRIPT_DIR}/test_workspace_sync.py" \

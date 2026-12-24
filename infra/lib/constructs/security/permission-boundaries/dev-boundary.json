@@ -31,6 +31,8 @@
         "ecs:*",
         "textract:StartDocumentTextDetection",
         "textract:GetDocumentTextDetection",
+        "transcribe:StartTranscriptionJob",
+        "transcribe:GetTranscriptionJob",
         "bedrock:InvokeModel",
         "bedrock:InvokeModelWithResponseStream",
         "bedrock:CallWithBearerToken",

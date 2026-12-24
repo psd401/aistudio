@@ -24,7 +24,7 @@ the engine does the grounding, you do the sense-making.
 |--------|--------|-------|
 | **Hacker News** | points, comments | Algolia search, window-filtered |
 | **Reddit** | upvotes, comments | Threads from our web search and Reddit's public feed; scores and top comments from the Arctic Shift archive |
-| **arXiv** | recency | Research pre-prints, newest first |
+| **arXiv** | recency | Research pre-prints that mention the topic's words (the first six), newest first. Falls back to our web search when arXiv is overloaded |
 | **GitHub** | stars | Repos pushed within the window; borrows your `gh auth token` for a higher rate limit if you have one, otherwise keyless |
 | **Web** | none | Our web search (Amazon) and Google News |
 
