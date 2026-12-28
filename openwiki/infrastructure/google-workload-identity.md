@@ -50,7 +50,7 @@ openwiki:
     - bunx jest --silent tests/unit/lib/ai/google-provider.test.ts tests/unit/lib/ai/provider-factory-google.test.ts tests/unit/lib/ai/google-vertex-wif.test.ts tests/unit/lib/ai/gemini-deep-research-service.test.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-a25a7844edb7706eacee6dfd
     resource: repo://infra/lambdas/agent-cron/index.ts
@@ -90,7 +90,7 @@ sources:
     resource: repo://tests/unit/lib/ai/gemini-deep-research-service.test.ts
   - id: openwiki-source-6d01dd579365ffc7b3e9503b
     resource: repo://tests/unit/lib/ai/google-provider.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Keyless Google Auth (Workload Identity Federation)
@@ -131,7 +131,7 @@ sequenceDiagram
 
 ### Mirrored Helper
 
-`createGoogleChatWifAuth()` builds a `chatPkg.auth.AwsClient` from `GOOGLE_CHAT_WIF_AUDIENCE` and `GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL`. It throws synchronously when it is called, if either variable or the AWS region is missing. Each Lambda calls it while it builds its Chat client, so a misconfigured Lambda fails before it sends a message. The canonical file is `infra/lambdas/shared/google-chat-wif.ts`. The Lambda build contexts are isolated, so the same file is copied byte-for-byte into `agent-router`, `agent-cron`, `agent-triage-poll`, and `agent-triage-digest`.
+`createGoogleChatWifAuth()` builds a `chatPkg.auth.AwsClient` from `GOOGLE_CHAT_WIF_AUDIENCE` and `GOOGLE_CHAT_SERVICE_ACCOUNT_EMAIL`. It throws synchronously when it is called, if either variable or the AWS region is missing. Each Lambda calls it while it builds its Chat client, so a misconfigured Lambda fails before it sends a message. The router imports it at `infra/lambdas/agent-router/index.ts` line 71 and builds its cached Chat auth at line 2863. The canonical file is `infra/lambdas/shared/google-chat-wif.ts`. The Lambda build contexts are isolated, so the same file is copied byte-for-byte into `agent-router`, `agent-cron`, `agent-triage-poll`, and `agent-triage-digest`.
 
 **Extension rule:** edit only the shared file, then copy it to the four Lambda directories. `tests/unit/google-chat-wif-mirrors.test.ts` compares each copy to the canonical file and also checks that each `package.json` pins `@googleapis/chat` `^47.0.0`.
 

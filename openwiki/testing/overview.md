@@ -5,7 +5,7 @@ description: Map of AI Studio's test suites (root Jest unit, component, integrat
 tags: [testing, jest, playwright, e2e, bun, smoke, cdk, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-baf30c604828cfde90a8ab63
     resource: repo://.githooks/pre-push
@@ -47,7 +47,9 @@ sources:
     resource: repo://tests/security/security-headers.test.ts
   - id: openwiki-source-1a02f5772a0f127c4e70f2c4
     resource: repo://tests/smoke/atrium-visibility-reference.smoke.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+  - id: openwiki-source-ac16e7e979bf293e21fb2173
+    resource: repo://tests/unit/agentcore-boundary.test.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Testing Overview
@@ -100,8 +102,22 @@ The rows below match the task-routing table in the [Quickstart](../quickstart.md
 | `psd-iready-report` student report | [build.test.js](../../infra/agent-image/skills/psd-iready-report/build.test.js) | `bun test infra/agent-image/skills/psd-iready-report/build.test.js` |
 | Google Chat, Cloud Identity, or Vertex AI keyless auth | [google-chat-wif-mirrors.test.ts](../../tests/unit/google-chat-wif-mirrors.test.ts) | `bunx jest --silent tests/unit/google-chat-wif-mirrors.test.ts` |
 | CDK stacks, Lambda bundling, IAM roles, WAF rules | [frontend-waf-body-signatures.test.ts](../../infra/test/frontend-waf-body-signatures.test.ts) | `cd infra && bun run test` |
+| AgentCore session permissions and the permissions boundary | [agentcore-boundary.test.ts](../../tests/unit/agentcore-boundary.test.ts) | `bunx jest --silent tests/unit/agentcore-boundary.test.ts` |
 | Middleware and security headers | [security-headers.test.ts](../../tests/security/security-headers.test.ts) | `bun run test -- tests/security/security-headers.test.ts` |
 | Capability guards and authenticated UI | [capability-api-guards.spec.ts](../../tests/e2e/capability-api-guards.spec.ts), [capability-functional.spec.ts](../../tests/e2e/capability-functional.spec.ts) | `bunx playwright test tests/e2e/capability-api-guards.spec.ts`; `bun run test:e2e:local` |
+
+### Focused commands for agent platform areas
+
+These commands are the ones `package.json` defines for the agent platform. Run the install step first where it is listed, because the root scripts do not install Lambda dependencies.
+
+| Area | Install first | Full suite | Narrower run |
+|---|---|---|---|
+| Agent router Lambda | `cd infra/lambdas/agent-router && bun install --frozen-lockfile` | `bun run test:lambda:router` | `cd infra/lambdas/agent-router && bun test index.test.ts` |
+| Agent cron Lambda | `cd infra/lambdas/agent-cron && bun install --frozen-lockfile` (CI installs it; the root script does not) | `bun run test:lambda:cron` | `cd infra/lambdas/agent-cron && bun test schedule-failure-notice.test.ts` |
+| Agent skills (`psd-*`) | none | `bun run test:skill:<name>`, for example `test:skill:schedules`, `test:skill:workspace`, `test:skill:atrium` | `bun run test:skill:email-triage` runs two named files |
+| Agent image Python | `uv` on Python 3.12 | `bun run test:tool:psd-observances-extraction` (one module) | `uv run --python 3.12 --no-project -m unittest infra/agent-image/test_legacy_chats.py` |
+
+The agent-image Python modules that CI runs as a group are listed in the [Bun, Python, and CDK suites](#bun-python-and-cdk-suites) section. Skills outside the root list, such as `psd-freshservice`, run from their own directory.
 
 ### Jest (root)
 
@@ -150,7 +166,7 @@ Lambda and skill tests are not part of the root Jest run. Each has a root script
 
 The directory must have its dependencies installed first. `infra/lambdas/agent-router`, `infra/lambdas/agent-cron`, and `infra/agent-media` each have their own `package.json`, and the root scripts `test:lambda:router`, `test:lambda:cron`, and `test:lambda:media` do not run `bun install`. CI installs those three directories with `bun install --frozen-lockfile` before their Lambda test steps. `test:lambda:triage-poll` and `test:lambda:group-sync` run the install inside the script. In a fresh checkout, run the matching install before the router script, as the [agent-router install requirement](#verification-checklist) describes.
 
-The agent-image Python suites are split across two gates. The root script `test:tool:psd-observances-extraction` runs one module with `uv run --python 3.12 --no-project -m unittest`. CI runs a fixed list of other agent-image modules with the same `uv` command, and runs the direct-AWS relay tests under `python3 -m unittest`.
+The agent-image Python suites are split across two gates. The root script `test:tool:psd-observances-extraction` runs one module with `uv run --python 3.12 --no-project -m unittest`. CI runs a fixed list of other agent-image modules with the same `uv` command (with `openpyxl`, `boto3` and `botocore` pinned through `--with`). The direct-AWS relay tests (`test_mantle_proxy.py` and `test_tts_synthesize.py`) also run through `uv`, and CI runs one model-UID isolation test as root with `sudo` and the system `python3 -m unittest`. A Python module that is not in CI's fixed list is not run by any gate, so a new module must be added to that list.
 
 The Bun smoke scripts under `tests/smoke/` run through their `test:smoke:*` names. Several need a local database. Those commands set `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/aistudio` and `DB_SSL=false` inline. Start Postgres with `bun run db:up` and seed it before running them. The Atrium visibility smoke also needs the seed `tests/e2e/fixtures/atrium-reference-seed.sql` applied first. CI's `unified-content-integration` job migrates and seeds a pgvector Postgres service and then runs the unified-content foundation smoke against it.
 

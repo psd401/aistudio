@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9005dc493a6dff417f7501bbb48b078e19e168aea9953c6d15284732b6291ad6",
+  "pageVersion": "sha256:a49a914a6d95ffe98c6aeee787d246a05af30e68b8e310b61e29bc557cc2ca96",
   "claims": [
     {
       "id": "claim_a05fa4d631a6492e8b31338092b398c9",
@@ -108,11 +108,11 @@
     },
     {
       "id": "claim_cd114a7ca0fc4f7db5d1d9a748b041ea",
-      "statement": "@aws-sdk/client-cloudwatch is pinned to the exact version 3.1184.0 in infra/package.json (no caret), while its sibling @aws-sdk clients use caret ranges.",
+      "statement": "@aws-sdk/client-cloudwatch is pinned to the exact version 3.1193.0 in infra/package.json (no caret), while its sibling @aws-sdk clients in that file use caret ranges.",
       "evidence": [
         {
-          "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
+          "resource": "repo://infra/package.json#L36-L46",
+          "version": "repo-lines-v1:sha256:ab0919c9fde22e6918011ff801031193ab65cbafe9a2ed0d6c7c939e412e3ef2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlZjI3ZDhkY2NhNDUyYTg5ZWFjNjM0NGY2MTMwYjIwMWU4Y2JlMmQ5Y2M4ODBlODQzYTI1MzliZjkzNjc1MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNjFkMzM4ZTM3YjZiOWIyMDIzMjRlNGZmN2UzNDkyNmM5Yzg2MzQyNmZkMjgyYmYxNTNhYzRhMDZkZmIzOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1OWRiOGRjODdkYjQwMzUzNjdhMDNmOGNiYWViYTM5M2Q5MGVhNjhkYWFjZWQ1YzBiYzczMjk3ZTQ0MWE5MTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1ZGJmZmE4MWVkMTgzM2UwMTVlYWRlNWNkNGUxNmNlYzIxNjI0OThiNTk1OGU4ZjNhZWQ2YTRiMGNmYjQ1MDQifQ"
         }
       ]
     },
@@ -181,7 +181,7 @@
       "statement": "The CI job Validate CDK Infrastructure builds the CDK TypeScript, runs the infra and Lambda Jest suites, synthesizes all stacks with --no-lookups and dummy account and region values, and on pull requests runs cdk diff into the job summary.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L592-L672",
+          "resource": "repo://.github/workflows/ci.yml#L626-L706",
           "version": "repo-lines-v1:sha256:fc620819c60fab75cfb452c6d654c3100b6ad943eb0d7f7602ad41c7523ec071:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYTZmZmRkMDc1NTczOGEzOTk4NWU2NmVkM2FhZjkwNjJkNTBlZGU1YjE4NzI4MTg0MzBjOGJkNTI4NjA3YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYzU0ZDAyZWMxMzAwOTE3YmJjNGEzZGI3ZDliMmI1MmZhMTFlYjI5NTcxYWQxNDUyNzZjOTVmNzk1ZGRlODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzA2NWMxMGM5YzMxZjhiNmViZGMwOTVhYjBmOTBiYzQ5MzkzOGI5Yjc5M2Y4MmYyMjhjN2MxODU1OTI2NGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjRmMjg3OTJkYjRiNTAzMTJmMDY3MTg3YTkzN2ZhNGM0ZmFiYzM4NDg2YmRlZGQ5NDdhMmJmNDZjYzg4MzgifQ"
         }
       ]
@@ -201,32 +201,32 @@
       "statement": "The infra Jest suites must run serially: the infra package test script uses jest --runInBand, and CI documents that parallel workers deadlock while staging CDK Lambda assets.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L611-L650",
-          "version": "repo-lines-v1:sha256:0cbef3f7b5a77c9d9d7e3fe21bf7f4f425410cf6b4e3a9d27f4aa54120c4b815:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNzQzM2VhNTg0ODYyNjUxY2UzMjNmM2IzODE2NDI0NjM4MWNmNmRlODAwZmViNjUyNmQ1OWY5YjgzYmRjODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiZjc4YmZhNGI2NjMwNTMwYWE1ZjY3YTM0YWEwNzAyOTE4NmE5NTllMDhlNmZhMzZjYTQ4ZDM1Zjc2MjkxZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwY2EyMzRhMzhjMDlkZjJiMGRkZTAwNmQxZmYwYjEzNDhmNzk3MWIzOTM2NDQ3MDA0ZTUxZDZkYjdkMDYxMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmNzk0NGM4YjE2Yzc0NGMzMDEzM2ZhNjFmZDU1MWY1MTQ3Y2E3M2Q5NWFiMzNkNjI3NGU0ZDY3MTU0MGU2YmUifQ"
+          "resource": "repo://.github/workflows/ci.yml#L676-L685",
+          "version": "repo-lines-v1:sha256:dfd7197576e7aed1fbce42d6adf23bf3468eb5cecccdff969f53fc8ab5e1c6ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNDdkZjE4YjZiZjYyZDJlMzZiOWU5YzIzZjAyYmEwNjExMjQxYjRjYTllZjQ5M2Q2MmE1ZjAyNmM0Njc4MWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjOTUwZTZiNjBlYjA2ODEzOWE3ODkxYmQ5YzRlYzI4MGQ2YTg0NDE5YjE4Yjk2NjJjOTdmYWNiZDkyMGYxOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MTFmMDY3NzFmN2EyMzFhODZlZTZmZDRiNjZhMGViNTRmM2IyZjc2YTlmZTA5NTY4NTMwYjVhNjBlY2M4MjMifQ"
         },
         {
-          "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
+          "resource": "repo://infra/package.json#L13-L13",
+          "version": "repo-lines-v1:sha256:941ab1b6608cf283d0549e72c6f9863684991700cdcc9a11f3f4b58e0e83839d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQxYWIxYjY2MDhjZjI4M2QwNTQ5ZTcyYzZmOTg2MzY4NDk5MTcwMGNkY2M5YTExZjNmNGI1OGUwZTgzODM5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQxYWIxYjY2MDhjZjI4M2QwNTQ5ZTcyYzZmOTg2MzY4NDk5MTcwMGNkY2M5YTExZjNmNGI1OGUwZTgzODM5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDY2ZmUzOGYxMmZlZmFhYjgwZTdjNWU5MWMxMzA2ZjJlYjkyZTM5NDQ5ZjMzMTlhMGJhYmYyZWJiNjg0NDNiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDQ4ZWE0MWE1MWIwYjk2YzEzMzJkMWRiOWY0MzUyZWM4OGFmY2Y2YTI2NjQ0Zjc2MjZmOGIxYmZiOGU3OTllNiJ9"
         }
       ]
     },
     {
       "id": "claim_bfac780e5a7449c5b40c7806d47e00f3",
-      "statement": "The openwiki-update workflow runs on pushes to dev (excluding openwiki/** paths), on a Monday 08:00 UTC cron, and on manual dispatch; it calls the PSD401/.github reusable-openwiki workflow pinned to v1.22.4 (bf041d7e) and passes only BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY by name, with contents and pull-requests write permissions.",
+      "statement": "The openwiki-update workflow runs on pushes to dev (excluding openwiki/** paths), on a Monday 08:00 UTC cron, and on manual dispatch; it calls the PSD401/.github reusable-openwiki workflow pinned to v1.27.0 (c911a6a7) and passes only BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY by name, with contents and pull-requests write permissions.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/openwiki-update.yml#L1-L22",
-          "version": "repo-lines-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MDI3ODdhZjZkY2MwODM0ZGUxMjFjYmIxY2I5NWY5NDU5YjcyMWVhYjAzNDlmMTA1MDFiOTk2YzFjNzdmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmM2ExYWM3M2M1N2RiYmM5MzAyZGMyOTQxOWQ5MGRmZGQyNWRiYzViYWY3NTQ5NGUzZmI0NjYxNGVmZDlmNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:93602435aa696eb38659a682cf143321cc2db34cb5a8be8ee2d5547db5e79ab2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MDI3ODdhZjZkY2MwODM0ZGUxMjFjYmIxY2I5NWY5NDU5YjcyMWVhYjAzNDlmMTA1MDFiOTk2YzFjNzdmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmM2ExYWM3M2M1N2RiYmM5MzAyZGMyOTQxOWQ5MGRmZGQyNWRiYzViYWY3NTQ5NGUzZmI0NjYxNGVmZDlmNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_65cebfa750b44dc8b42dc96f71a3ffd9",
-      "statement": "The claude-code-review workflow skips the reusable review for Dependabot-authored pull requests (keyed on github.event.pull_request.user.login) and instead runs a same-named claude-review job that calls a no-op skip workflow, so the required check still reports; it passes only BEDROCK_API_KEY to the review.",
+      "statement": "The claude-code-review workflow skips the reusable review only when the PR was opened by dependabot[bot], the last push was made by dependabot[bot], and the head repository is the same repository (github.event.pull_request.user.login, github.actor and github.event.pull_request.head.repo.full_name); in that case a same-named claude-review job calls a no-op skip workflow so the required check still reports. Every other PR goes to the reusable review, which fails for unexpected actors rather than skipping, and the reusable receives only BEDROCK_API_KEY.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/claude-code-review.yml#L1-L27",
-          "version": "repo-lines-v1:sha256:a79130cc26954dceeeec27eca49fc1aead4ab11be9ec191f6825dbd4549289e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZDU2MGRlZDNiZDY2MWU5YmFkMzkxMmU4ZjU0N2RlOTY5NDM5NzAyNDEzODgzZTg0NTcxZjdlYzg2OGI2MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNTA5OTQ5MTdmMDEyMzc5ODExOGExYWU5MzMwYWIwMGFkZmVjNTdiOTFlN2Q0YjkyZGI4MmE0MzUyYmMwNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://.github/workflows/claude-code-review.yml#L1-L31",
+          "version": "repo-lines-v1:sha256:0740b6f3c3f44448295051e881dcad15da3ab08fb85bbc98f0cd7509784d6798:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZDU2MGRlZDNiZDY2MWU5YmFkMzkxMmU4ZjU0N2RlOTY5NDM5NzAyNDEzODgzZTg0NTcxZjdlYzg2OGI2MjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0YTY1ZWU5ZDZlZWJjYmFkN2FkYjQzNGJlY2U0YmY0NjVmNjliZjE5ZGNiMTdmZmJkZWI3ZDg2ZmRjYjM2ODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
@@ -346,13 +346,13 @@
       "evidence": [
         {
           "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
+          "version": "repo-file-v1:sha256:179e2f58eebdc7a4fd69c0f25cd07a72c567759552417dbc273756d21731ba7d"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

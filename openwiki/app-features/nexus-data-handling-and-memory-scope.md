@@ -1,19 +1,19 @@
 ---
 type: Feature Guide
 title: Nexus Data Handling and Memory Scope
-description: How Nexus persists conversation and memory data, which access gates and retention sweeps apply to it, and the prompt-side, owner-scoped, and logging boundaries that keep personal and district data from leaking across conversations. Use it before changing the Nexus system prompt, memory extraction or recall, memory gates, or retention.
-tags: [nexus, system-prompt, memory, privacy, k-12, retention, data-handling, logging]
+description: How Nexus persists conversation and memory data, what reaches the model on a turn, which access gates and retention sweeps apply, and the prompt-side, owner-scoped, and logging boundaries that keep personal and district data from leaking across conversations. Use it before changing the Nexus system prompt, memory extraction or recall, memory gates, retention, or any code that persists conversation messages or sends attachments to a model.
+tags: [nexus, system-prompt, memory, privacy, k-12, retention, data-handling, logging, attachments]
 openwiki:
   roles: [domain, architecture, testing]
   change_kinds: [prompt-text, memory-scope, eval]
   source_paths: [lib/nexus/system-prompt.ts, lib/nexus/memory/auto-extraction.ts, lib/nexus/memory/memory-fragment.ts, scripts/eval/nexus-privacy-eval.ts]
   symbols: [NEXUS_DATA_HANDLING_PROMPT, NEXUS_BASE_SYSTEM_PROMPT, buildNexusSystemPrompt, AUTO_EXTRACTION_SYSTEM_PROMPT, USER_ONLY_SCOPE_REMINDER, runExtractionModel, AUTO_CONSOLIDATION_SYSTEM_PROMPT, MEMORY_FRAGMENT_SUFFIX, buildUserMemoryFragment, scheduleNexusMemoryAutoExtraction, createNexusMemoryAutoExtractionRunner]
   test_paths: [tests/unit/lib/nexus/nexus-data-handling-prompts.test.ts, tests/unit/lib/nexus/auto-extraction.test.ts, tests/unit/lib/nexus/memory-context.test.ts, tests/integration/nexus-memory-auto-extraction.test.ts]
-  invariants: [The data-handling block is the first section of every Nexus system prompt, ahead of any skill, workspace, repository, memory, or preview fragment., Memory writes are never blocked on PII content; the user-only scope is enforced only in prompts., Automatic memory extraction records only facts about the user, and consolidation returns NOOP for candidates about other people.]
+  invariants: [The data-handling block is embedded in NEXUS_BASE_SYSTEM_PROMPT, after the role and hardware paragraphs and ahead of any skill, workspace, repository, memory, or preview fragment., Memory writes are never blocked on PII content; the user-only scope is enforced only in prompts., Automatic memory extraction records only facts about the user, and consolidation returns NOOP for candidates about other people.]
   validation_commands: ["bunx jest --silent tests/unit/lib/nexus/nexus-data-handling-prompts.test.ts tests/unit/lib/nexus/memory-context.test.ts"]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-5a0d2e0b9de9cfcd1985a0e7
     resource: repo://app/api/nexus/chat/chat-helpers.ts
@@ -59,22 +59,21 @@ sources:
     resource: repo://lib/safety/content-safety-service.ts
   - id: openwiki-source-56a09fbfe0beaf3790f3af6e
     resource: repo://lib/safety/pii-detection-service.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Nexus Data Handling and Memory Scope
 
-Nexus holds user data in three places: conversation rows and their messages, durable user memories, and attachment repositories. What reaches the model on a turn is the request's message array plus server-built prompt fragments. Protection comes from four mechanisms, and none of them is a write-time PII filter:
+Nexus holds user data in three places: conversation rows and their messages, durable user memories, and attachment repositories. What reaches the model on a turn is the request's message array plus server-built prompt fragments and, for some attachments, the bytes themselves. Protection comes from four mechanisms, and none of them is a write-time PII filter:
 
-1. **Prompt text**: a data-handling block that starts every system prompt, and a user-only scope for automatic memory extraction and recall.
+1. **Prompt text**: a data-handling block inside every system prompt, and a user-only scope for automatic memory extraction and recall.
 2. **Owner-scoped access**: memory reads and writes are filtered by the owning user, and memory is gated per user, per conversation, and by a global switch.
 3. **Retention**: a nightly sweep hard-deletes unprotected conversations, and attachment repositories expire on a configured schedule.
 4. **Logging sanitization**: log metadata passes through `sanitizeForLogging` and the logger's own sanitizers. These are structural, not PII detectors.
 
-<!-- openwiki: broken internal link [../architecture/overview.md#pii-detection-gates] heading anchor "pii-detection-gates" does not exist in "../architecture/overview.md". Fix the href or restore the target, then delete this comment. -->
-The policy rationale is canonical in [K-12 Content Safety](../../docs/features/k12-content-safety.md) (PII Privacy Boundary). The detect-only PII gates are summarized in [Architecture Overview](../architecture/overview.md#pii-detection-gates).
+The policy rationale is canonical in [K-12 Content Safety](../../docs/features/k12-content-safety.md) (PII Privacy Boundary). Its detect-only PII telemetry is the only PII handling on the write path.
 
-**When to consult**: changing the Nexus system prompt, the memory extraction or consolidation prompts, the memory recall suffix, the model used for memory extraction (`MEMORY_EXTRACTION_MODEL_ID`), memory gates, retention settings, or any code that persists conversation messages. Conversation code must follow [Nexus Conversation Architecture](../../docs/features/nexus-conversation-architecture.md), which the repository marks as required reading before modifying conversation handling. Change the prompt text and its tests together, and run the live eval when model behavior may change (see [Change Guidance](#change-guidance)).
+**When to consult**: changing the Nexus system prompt, the memory extraction or consolidation prompts, the memory recall suffix, the model used for memory extraction (`MEMORY_EXTRACTION_MODEL_ID`), memory gates, retention settings, attachment handling sent to a model, or any code that persists conversation messages. Conversation code must follow [Nexus Conversation Architecture](../../docs/features/nexus-conversation-architecture.md), which the repository marks as required reading before modifying conversation handling. Change the prompt text and its tests together, and run the live eval when model behavior may change (see [Change Guidance](#change-guidance)).
 
 ## What Is Persisted
 
@@ -82,7 +81,7 @@ The policy rationale is canonical in [K-12 Content Safety](../../docs/features/k
 |------|---------|-----------------------------|
 | Conversation | `nexus_conversations`: `userId`, `title`, `modelUsed`, `metadata`, `isArchived`, `isPinned`, `isSaved` | Owned by `userId` (cascade on user delete). `isSaved` (Keep) and `isPinned` protect a row from the retention sweep. |
 | Messages | `nexus_messages`: `content` text, `parts` JSONB, `metadata`, `modelId`, `tokenUsage` | Rows belong to a conversation. Retention applies at conversation level. |
-| User memory | `nexus_user_memories`: `content`, `category`, `source`, `embedding` (512-dim vector), `deletedAt` | Owned by `userId` (cascade). `sourceConversationId` is nulled when the source conversation is deleted, so the memory survives it. Forget is a soft delete. |
+| User memory | `nexus_user_memories`: `content`, `category`, `source`, `embedding` (512-dim vector), `deletedAt` | Owned by `userId` (cascade). `sourceConversationId` is nulled when the source conversation is deleted, so the memory survives it. Forget is a soft delete. The conversation retention sweep does not touch these rows. |
 | Memory switch | `nexus_user_preferences.settings.memoryEnabled` | Per-user opt-out read by the memory gate. |
 | Repository bindings | `nexus_conversation_repositories`: links conversation, repository, and binding source | Cascades from the conversation and the knowledge repository. |
 
@@ -90,18 +89,20 @@ Evidence for the table: [`lib/db/schema/tables/nexus-conversations.ts`](../../li
 
 ### How a Turn Is Written
 
-The chat route validates the request body with `ChatRequestSchema`, which accepts the client's full `messages` array. The model is called with that array and the turn's system prompt. The route does not rebuild history from stored rows in this path.
+The chat route validates the request body with `ChatRequestSchema`, which accepts the client's full `messages` array. The model is called with the prepared messages and the turn's system prompt. The route does not rebuild history from stored rows in this path.
 
 Persistence is narrower than the request:
 
 - **Latest user message only.** `persistLastUserMessage` saves the last message of the array when it is a user message with content. `saveUserMessage` writes the row and bumps the conversation's `messageCount` and `lastMessageAt` in one transaction. Text is passed through `sanitizeTextForDatabase` first.
 - **Assistant turn on finish.** The assistant reply and its tool rows are persisted after the stream finishes. A notice row is written when a turn produces no answer.
-- **Images are not stored inline.** A user image part is serialized as `{ type: "image", metadata: { hasImage: true } }`, so the row keeps no image bytes.
+- **Images are stored as a marker.** A user image part is serialized as `{ type: "image", metadata: { hasImage: true } }`, so the row keeps no image bytes. The bytes still reach the model during the conversation: the standard chat path sends the inline data URL for the current turn and for every prior turn the client resends. The image adapter downscales the inline copy to a 2048-pixel longest edge to keep resent history small.
+- **PDFs are sent to the model for the current turn only and never persisted.** Extracted text of a PDF is screened by the content-safety check before the PDF is attached. Details are in [PDF Attachments to the Model](#pdf-attachments-to-the-model).
 - **Attachment-only turns are kept.** A message with file parts but no text is still saved, with empty `content`.
+- **Model-side pruning does not change storage.** Superseded workspace artifact and document payloads are replaced with stubs only in the messages sent to the model. The persisted messages keep the full payloads, so the thread reloads unchanged.
 
 ## System Prompt Boundary
 
-`NEXUS_BASE_SYSTEM_PROMPT` in `lib/nexus/system-prompt.ts` embeds `NEXUS_DATA_HANDLING_PROMPT`, so the five data-handling rules are the first thing in every Nexus system prompt. `buildNexusSystemPrompt` only appends: each optional fragment is added after the base text in its own `---` section. The chat route calls it once per turn with the skill, workspace, attachment, repository, and memory fragments.
+`NEXUS_BASE_SYSTEM_PROMPT` in `lib/nexus/system-prompt.ts` embeds `NEXUS_DATA_HANDLING_PROMPT` after the role and hardware paragraphs. The five data-handling rules therefore precede every skill, workspace, repository, memory, and preview fragment. `buildNexusSystemPrompt` only appends: each optional fragment is added after the base text in its own `---` section. The chat route calls it once per turn with the skill, workspace, attachment, repository, and memory fragments.
 
 ```mermaid
 flowchart TD
@@ -113,7 +114,7 @@ flowchart TD
     F --> G["Preview failure block, always last"]
 ```
 
-*Caption: order of sections in the prompt built by `buildNexusSystemPrompt`. Only the base text and the preview block have a fixed position; the data-handling block cannot be displaced by any fragment.*
+*Caption: order of sections in the prompt built by `buildNexusSystemPrompt`. Only the base text (which holds the data-handling block) and the preview block have a fixed position; no fragment can displace the data-handling block.*
 
 ### The Five Data-Handling Rules
 
@@ -168,16 +169,19 @@ Every memory write, whether from automatic extraction, the chat tools, or import
 3. **PII telemetry**: `recordPIITelemetry` calls `detectPII` on the submitted content. It fails open when detection is unavailable. When entities are found, it logs `source`, the entity count, and the entity types only. It never logs offsets or values.
 4. **Sanitized write**: the trimmed `processedContent` is embedded outside the database transaction and saved through `saveWithDedup`.
 
-Two facts bound this behavior:
+Three facts bound this behavior:
 
 - **PII never blocks a memory write.** The detect-only gate was kept deliberately: a memory records the user's own life, so names and dates are the point. The service comment says blocking requires explicit approval.
-- **Guardrail blocks can still refuse a write.** Guardrails evaluate input through `processInput`. The guardrails stack currently sets the input action to `NONE`, so no block is produced under the current configuration. If a policy is re-enabled to block, a memory write can fail with that guardrail's message.
+- **Guardrail blocks can still refuse a write, but guardrail errors do not.** The guardrails stack currently sets the input action to `NONE`, so no block is produced under the current configuration. If a policy is re-enabled to block, a memory write can fail with that guardrail's message. When guardrail evaluation itself throws, the write is allowed, so a guardrail outage never blocks a memory write.
+- **Failures of the detection path do not block turns either.** Detection and guardrail failures are logged and the content proceeds.
 
 Maintainer note: the header comment of `lib/safety/pii-detection-service.ts` still describes Nexus memory writes as a "fail-closed refusal gate". The memory service implements detect-only, fail-open telemetry, and this page follows the implementation. Fix the header comment when touching that file.
 
 ### Deduplication and Ownership
 
-`saveWithDedup` takes a per-user advisory lock, finds the nearest live memory with an embedding, and updates it when similarity is at or above `MEMORY_DEDUP_THRESHOLD` (0.9). Otherwise it inserts. Automatic writes compare only within the same category. `update` and `forget` are owner-scoped, and `forget` sets `deleted_at`. Every read selects live rows explicitly.
+`saveWithDedup` takes a per-user advisory lock, finds the nearest live memory with an embedding, and updates it when similarity is at or above `MEMORY_DEDUP_THRESHOLD` (0.9). Otherwise it inserts. Automatic writes compare only within the same category; writes from other sources compare across categories. `update` and `forget` are owner-scoped, and `forget` sets `deleted_at`. Every read selects live rows explicitly.
+
+Memories have no time-based expiry. They persist until the user forgets them or the owning user is deleted, because the conversation sweep does not reference memory rows.
 
 ## Memory Recall Scope
 
@@ -222,7 +226,7 @@ sequenceDiagram
 
 - **Scheduling.** The route calls `scheduleNexusMemoryAutoExtraction` only after the assistant message is persisted. The call is fire-and-forget, so memory work never delays MCP cleanup or the completed turn. Jobs for the same user and conversation are chained in order.
 - **Gates before the model.** Availability is checked first, and a user message shorter than `MIN_AUTO_EXTRACTION_USER_CHARS` (12) returns `short-message` before the model is created. Both user and assistant text are truncated to `MAX_NEXUS_MEMORY_CONTENT_CHARS` before extraction.
-- **Extraction prompt.** `AUTO_EXTRACTION_SYSTEM_PROMPT` asks for profile, preference, and context facts about the user only. It forbids any candidate that names or describes a student, parent, colleague, or other person, and it forbids recording one task from the exchange such as a letter for a named student. Extraction returns at most 8 candidates.
+- **Extraction prompt.** `AUTO_EXTRACTION_SYSTEM_PROMPT` asks for profile, preference, and context facts about the user only. It forbids any candidate that names or describes a student, parent, colleague, or other person, and it forbids recording one task from the exchange such as a letter for a named student. Extraction returns at most 8 candidates; a batch larger than that fails validation.
 - **Repeated reminder.** `USER_ONLY_SCOPE_REMINDER` is appended to the extraction user prompt and to the extraction tool description. It exists because the default extraction model followed the system-prompt rule alone inconsistently. Keep the copies identical; they are one constant.
 - **Consolidation.** `AUTO_CONSOLIDATION_SYSTEM_PROMPT` returns `NOOP` when a candidate names or describes anyone other than the user. A `NOOP` is counted and skipped, not an error.
 - **Model.** The extraction model is `MEMORY_EXTRACTION_MODEL_ID` on the `amazon-bedrock` provider. When unset, it falls back to `us.amazon.nova-lite-v1:0`.
@@ -236,9 +240,24 @@ sequenceDiagram
 - A user message shorter than `MIN_AUTO_EXTRACTION_USER_CHARS` returns `short-message` before the model is loaded.
 - An UPDATE or DELETE decision whose `memoryId` is not among the similar-memory neighbors is counted as `noop`. The write service is never called.
 - An exception on one candidate is logged with the candidate index, category, and error message, then counted as `noop`. Later candidates still run.
-- A rejected extraction is logged by the scheduler and never surfaced to the chat turn.
+- A rejected extraction (for example, an invalid model response) is logged by the scheduler and never surfaced to the chat turn.
 
 The write path is not gated on content. The unit test "never blocks a memory write on its content" pins this: a candidate containing another person's name is still saved.
+
+## Attachment Retrieval Boundary
+
+`createNexusRepositorySearchTools` builds the `searchNexusAttachments` tool from repository IDs that come from owner-validated server bindings. Non-positive IDs are dropped, and duplicates are removed. The query is limited to 4,000 characters and the result count to 10. Each retrieved chunk passes through `processInput` before the external model sees it. A blocked chunk raises `ContentSafetyBlockedError`. If the safety call itself is rejected, the tool result fails closed and returns no repository bytes. A guardrail evaluation error inside the shared service is allowed through with unchanged content, as described in the write-path section.
+
+### PDF Attachments to the Model
+
+Repository search reaches the model only as extracted text, which loses drawn content such as circled answers. For that reason the chat route also gives the model the current turn's PDFs as documents, under narrow rules:
+
+- Only the current turn's attachments are sent. Later turns keep using repository search.
+- Only Claude 4.x or 5.x models on `amazon-bedrock` qualify (`modelReadsPdfDocuments`).
+- At most 5 documents per request, 20 MB per PDF, and 24 MB in total. Oversized or excess PDFs are skipped.
+- A PDF is attached only after its extracted text, from the text layer and OCR, passes the same content-safety check as retrieved chunks. With guardrails on, a PDF with no extracted text is not attached.
+- Any failing step skips that PDF and the turn continues on text retrieval. Nothing in this path blocks a turn.
+- The bytes go only into the model's copy of the message. Nothing is persisted.
 
 ## Retention and Deletion
 
@@ -256,21 +275,13 @@ A nightly Lambda (05:00 UTC) hard-deletes conversations that are eligible under 
 
 ### Attachment Repositories
 
-Attachment repositories for a conversation are ephemeral unless promoted. An ephemeral repository expires after `NEXUS_ATTACHMENT_RETENTION_DAYS`, which defaults to 30 and must be between 1 and 3650. It then stays in a deletion grace window of `CONTENT_DELETION_GRACE_DAYS` (default 7) before it is eligible for deletion. A promotable repository is one that is still active or inside its grace window.
-
-### Memories
-
-Memories are not swept by the conversation retention job. They persist until the user forgets them, or until the owning user is deleted. Deleting a source conversation detaches the memory (`sourceConversationId` becomes null) instead of removing it, which is a deliberate consequence of the schema.
-
-## Attachment Retrieval Boundary
-
-`createNexusRepositorySearchTools` builds the `searchNexusAttachments` tool from repository IDs that come from owner-validated server bindings. Non-positive IDs are dropped, and duplicates are removed. The query is limited to 4,000 characters and the result count to 10. Each retrieved chunk passes through `processInput` before the external model sees it. A blocked chunk raises `ContentSafetyBlockedError`, and a safety-check failure fails the tool result closed without returning repository bytes.
+Attachment repositories for a conversation are ephemeral unless promoted. An ephemeral repository expires after `NEXUS_ATTACHMENT_RETENTION_DAYS`, which defaults to 30 and must be between 1 and 3650. It then stays in a deletion grace window of `CONTENT_DELETION_GRACE_DAYS` (default 7) before it is eligible for deletion. Reusing an unpurged ephemeral draft refreshes its configured retention. A promotable repository is one that is still active or inside its grace window.
 
 ## Logging Boundary
 
 `sanitizeForLogging` in `lib/logger.ts` is a structural sanitizer. It:
 
-- strips control characters from strings and truncates them to 1,000 characters, which blocks log forging;
+- removes every character outside printable ASCII from strings and truncates them to 1,000 characters, which blocks log forging (and also drops accented letters and other non-ASCII text);
 - limits traversal depth and breaks circular references;
 - replaces the value of any key containing `password`, `token`, `secret`, `apikey`, or `api_key` with `[REDACTED]`;
 - redacts credential-shaped strings, including bearer authorization values and `cognito_sub` assignments;
@@ -278,11 +289,14 @@ Memories are not swept by the conversation retention job. They persist until the
 
 It does not detect or remove names, student identifiers, or other personal content in ordinary text. Treat any string logged through it as potentially personal.
 
+Database errors are sanitized where the query runs. Drizzle puts bound values into a failed query's message, so `executeQuery` and `executeTransaction` pass failures through `redactQueryValues`. That keeps the SQL and the PostgreSQL cause, and replaces the parameter list with `[redacted]` in the message, stack, and `params`.
+
 Concrete consequences in this feature:
 
 - `createConversation` logs the conversation title through `sanitizeForLogging`. The title is the first 40 characters of the first user message, so a title can carry personal text into logs.
 - Memory PII telemetry logs entity counts and types, and the `source` field, but never the content or entity values.
 - Automatic extraction logs the candidate index, category, and error message, never the candidate content.
+- When the guardrail detects a suspicious prompt pattern in an input, it logs a 200-character preview of that input, so user text can reach logs on that path.
 
 The logger's `createLogger` methods also sanitize message text and metadata on every call, so callers do not need to sanitize metadata themselves for the basic structural rules.
 
@@ -309,6 +323,8 @@ Unit tests pin the prompt text and the wiring; they cannot show what a model doe
 | Extraction onFinish turns a fact-bearing exchange into an auto row through the safety check | `tests/integration/nexus-memory-auto-extraction.test.ts`, "Nexus automatic memory onFinish integration" |
 | Retention setting parsing fails closed and the cutoff and eligibility predicate match the SQL | `infra/lambdas/nexus-conversation-retention/retention-policy.test.ts` |
 | Attachment search is limited to bound repositories and fails closed on safety errors | `tests/unit/lib/nexus/attachment-repository-tool.test.ts` |
+| Failed-query errors lose their bound values, and the SQL and cause are kept | `tests/unit/db-redact-query-values.test.ts` |
+| PDFs are capped by count and size, and each one is screened before attachment | `app/api/nexus/chat/__tests__/pdf-attachment-documents.test.ts` |
 
 **Focused check (quiet, default)**:
 
@@ -320,9 +336,7 @@ Add `bun run typecheck` when you change exported signatures. `scripts/eval/nexus
 
 ### Live Eval (conditional, paid, not in CI)
 
-`bun run eval:nexus:privacy` runs `scripts/eval/nexus-privacy-eval.ts` against live Bedrock models with the exact prompt text the route and extractor send. It grades five rule cases with an LLM judge, and memory cases built from two fictional students (no student marker may appear in an extraction from one letter conversation, nor reach a separate conversation writing the other student's letter). Run it only when prompt wording or the extraction model changes, because unit tests cannot show model compliance. Environment variables are `NEXUS_EVAL_CHAT_MODEL_ID`, `NEXUS_EVAL_MEMORY_MODEL_ID`, `NEXUS_EVAL_RUNS`, and `AWS_REGION`. `--without-rules` builds a baseline with the data-handling block removed; the script throws before any model call if that block is not found, so a baseline cannot silently run with the rules on.
-
-The commit that introduced the eval recorded these results, which are useful as a baseline for later comparisons: Sonnet 4.6 passed 27 of 27 across three runs with rules; the no-rules baseline failed both student-data cases. Models change, so re-run instead of trusting these numbers.
+`bun run eval:nexus:privacy` runs `scripts/eval/nexus-privacy-eval.ts` against live Bedrock models with the exact prompt text the route and extractor send. It grades five rule cases with an LLM judge, and memory cases built from two fictional students (no student marker may appear in an extraction from one letter conversation, nor reach a separate conversation writing the other student's letter). Run it only when prompt wording or the extraction model changes, because unit tests cannot show model compliance. Environment variables are `NEXUS_EVAL_CHAT_MODEL_ID` (default Claude Sonnet 4.6), `NEXUS_EVAL_MEMORY_MODEL_ID` (default the production extraction model), `NEXUS_EVAL_RUNS` (default 1), and `AWS_REGION`. `--without-rules` builds a baseline with the data-handling block removed; the script throws before any model call if that block is not found, so a baseline cannot silently run with the rules on. Model results change over time, so run the eval again rather than relying on earlier results.
 
 ## Change Guidance
 
@@ -332,6 +346,7 @@ The commit that introduced the eval recorded these results, which are useful as 
 - **Add a memory gate**: extend `evaluateMemoryGates` and its input type together, keep gate errors fail-closed for memory, and add a case to `memory-availability.test.ts`.
 - **Non-goal**: adding a write-time refusal or redaction for memory content on PII. The standing rule is that memory writes proceed on PII detection, which is telemetry only (see `docs/features/k12-content-safety.md`). Escalate before changing that rule.
 - **Retention changes**: the sweep's eligibility predicate exists in TypeScript and in SQL, and the two must change together. Keep the ordering rules: claim the row first, resolve ephemeral repositories before the cascade, and touch only ephemeral storage. Escalate any change that deletes durable repositories or memories.
+- **Changes to what the model sees**: the model receives the prepared messages, the inline image copies, and the current turn's PDFs. Changing any of them changes what leaves the platform, so re-check the image and PDF limits and the safety screening that gates them.
 - **Escalate** when a change needs a new prompt section, changes the position of the preview block, or alters the `skippedReason` values, since the chat route and the preview-failure contract depend on the order described above (see [Preview Failure Delivery](overview.md#preview-failure-delivery-1839) in the App Features Overview).
 
 ## Related Pages
@@ -339,5 +354,4 @@ The commit that introduced the eval recorded these results, which are useful as 
 - [App Features Overview](overview.md) covers the Nexus chat route, the preview-failure block, and other fragments that share this prompt.
 - [Streaming](../architecture/streaming.md) covers how the chat turn is streamed and when persistence runs.
 - [Data Models Overview](../data-models/overview.md) covers the wider table model that the Nexus tables belong to.
-<!-- openwiki: broken internal link [../architecture/overview.md#pii-detection-gates] heading anchor "pii-detection-gates" does not exist in "../architecture/overview.md". Fix the href or restore the target, then delete this comment. -->
-- [Architecture Overview](../architecture/overview.md#pii-detection-gates) describes the detect-only PII gates that the write path still uses.
+- [Personal Data Gate](../agent-platform/personal-data-gate.md) covers the agent-platform personal-data controls (warehouse queries, public-link checks, narration and chart gates), which are separate from the Nexus memory boundary described here.

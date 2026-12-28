@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9a6383d48b18d75eb46024228fa9314b7bfab27d89fd8b33877a3357148388a5",
+  "pageVersion": "sha256:b66c59ec9ba716cd5aa8f62f9bd174602b4e3b132793b7d643afd51aa98bf2ef",
   "claims": [
     {
       "id": "claim_7071346ba64a4093a322f4a3a7218b81",
@@ -64,17 +64,17 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
     {
       "id": "claim_567f85b1c2174d3688b4d120eddb16fa",
-      "statement": "publicSchedule returns schedulerExpression, a plain-language description, and nextRuns for every schedule, and nextRuns is forced to an empty list when the schedule is disabled so the platform never promises executions EventBridge will not perform.",
+      "statement": "publicSchedule returns schedulerExpression, a plain-language description, and nextRuns for every schedule; nextRuns is forced to an empty list when the schedule is disabled or its sign-in is paused, so the platform never promises executions EventBridge will not perform.",
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
@@ -84,7 +84,7 @@
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
@@ -94,7 +94,7 @@
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
@@ -114,17 +114,17 @@
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
     {
       "id": "claim_3bd8f74a5fc049f69894f3dd858e58e0",
-      "statement": "The duplicate check runs after reconcileOwnerMetadata and before any EventBridge or DynamoDB write, so a refusal leaves nothing to roll back; it is best-effort because create reads a snapshot and takes no owner-level lock.",
+      "statement": "The duplicate check runs after reconcileOwnerMetadata and before any EventBridge or DynamoDB schedule write, so a refusal leaves no schedule to roll back; reconcileOwnerMetadata itself may write quota and name-guard reconciliation rows. The check is best-effort because create reads a snapshot and takes no owner-level lock.",
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
@@ -134,11 +134,11 @@
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         },
         {
           "resource": "repo://tests/unit/agent-schedules-service.test.ts",
-          "version": "repo-file-v1:sha256:3e62ff6c427c8656d9d8ed689a6c158b4031899b6674a38b3d41b0cb8bc2e40b"
+          "version": "repo-file-v1:sha256:04e3111a28544ee6a8499e7a89d0532efaf4e67eb303397b51be20e1d6e60e8f"
         }
       ]
     },
@@ -152,21 +152,21 @@
         },
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
     {
       "id": "claim_598824ab126e43268d6a8ef6a371c66b",
-      "statement": "On create, a failed name-guard item in the TransactWrite CancellationReasons is classified as name_conflict with the existing schedule id from a consistent read of the guard row, a failed quota item is classified as quota exceeded (429), and an unreadable guard probe is reported as a sync error rather than quota.",
+      "statement": "On create, when DynamoDB returns CancellationReasons, a failed name-guard item is classified as name_conflict with the existing schedule id from a consistent read of the guard row (null if that read fails) and a failed quota item as quota exceeded (429); without reasons the guard row is probed, and an unreadable probe is reported as a sync error rather than quota.",
       "evidence": [
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         },
         {
           "resource": "repo://tests/unit/agent-schedules-service.test.ts",
-          "version": "repo-file-v1:sha256:3e62ff6c427c8656d9d8ed689a6c158b4031899b6674a38b3d41b0cb8bc2e40b"
+          "version": "repo-file-v1:sha256:04e3111a28544ee6a8499e7a89d0532efaf4e67eb303397b51be20e1d6e60e8f"
         }
       ]
     },
@@ -180,7 +180,7 @@
         },
         {
           "resource": "repo://lib/agent-schedules/service.ts",
-          "version": "repo-file-v1:sha256:641ed9e2195fc5ddbf7472a5fce3ca6ac1db51d4e8190931b4a5b79371ed9195"
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
         }
       ]
     },
@@ -200,7 +200,7 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/skills/psd-schedules/SKILL.md",
-          "version": "repo-file-v1:sha256:4dbe02d0f825382c5f413614e93f082fbd8565225caf046bf91b75a61fa647d3"
+          "version": "repo-file-v1:sha256:275044a5eb2618e6c92ffe262bfdd62a188fa3036bb5809d9bb5db5ee7e4ac29"
         },
         {
           "resource": "repo://infra/agent-image/skills/psd-schedules/common.js",
@@ -235,10 +235,24 @@
           "version": "repo-file-v1:sha256:0f70847d209fa97bcf6ac5c4c2381133e2a3815779cfe83b80fecdf2201cd24c"
         }
       ]
+    },
+    {
+      "id": "claim_5f9d962c1b244aaf8cbc936403235aa6",
+      "statement": "A schedule whose signInNeeded is paused reports no nextRuns; agent-cron writes and removes the pause, and an update with enabled true clears paused while keeping the signInNeeded record.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/sign-in-pause.ts",
+          "version": "repo-file-v1:sha256:4e45da3362f14c08a4ccd7025974a59db3b8db5c46a088a4d0cb8b8589acdf88"
+        },
+        {
+          "resource": "repo://lib/agent-schedules/service.ts",
+          "version": "repo-file-v1:sha256:e7a9b19d785f6a57fe82aff58e4def4006119fc665b8522597c57ca3a995fc69"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

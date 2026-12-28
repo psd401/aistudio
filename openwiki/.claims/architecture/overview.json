@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fc882d77e469eabe1a5617e5c36098f034fed25a2afd9dca7ecd3f6a3fdcac2f",
+  "pageVersion": "sha256:da9fb04d934bbc747ac6c38d0537690480529edee43fd3e876ec410249292a61",
   "claims": [
     {
       "id": "claim_87494320a9fc4c7682dbdbe0a5fbefa0",
@@ -87,7 +87,7 @@
       "statement": "Critical database rule: multi-statement atomic work must use executeTransaction(); db.transaction() must never be nested inside executeQuery(), and transaction callbacks are retried on transient failure so they must contain only idempotent database work.",
       "evidence": [
         {
-          "resource": "repo://lib/db/drizzle-client.ts#L640-L670",
+          "resource": "repo://lib/db/drizzle-client.ts#L641-L671",
           "version": "repo-lines-v1:sha256:0c8973c3a728fd7cc228219b0f347e3e5ec249d6214362677ef7eab83bf7d6be:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2NiNGMxM2Q2Nzc1OWQ1NGY3NjcxZDQ0MDM0OTcyZDA5MDNhMzlkMDhhZmFlNzNiYjk4MWViOWFiMGRjZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZjliMjM1MmMwMDY4NTUxMmQ3N2ExM2ZiMjU2NDVjYjVjMDA4Y2RmOTI2N2U0OWQ2YjU2NzA5OTc2ODhlNTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyNmVjNGZlMDQyNDUyMGNmMTgyZDY1MzgxNWRlMjExZDdlYzdhZjBjYjY4ZmM4Njk4MWEzYjk2ODY4ZjhkYjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlNzQ2NGVjODg5MjVkMTY4NDAyNDZjYTU3MzI1YTAzOTE1YjcxZDMwYjQ4OTVjMmFkMTVlNjExNDE3Yjk2YjIifQ"
         }
       ]
@@ -112,7 +112,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -122,7 +122,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -132,7 +132,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -337,10 +337,34 @@
           "version": "repo-lines-v1:sha256:4ee10c9beaa1515b70894ae6c282162d03c74ce4b8564698f7036fa5f003b032:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNjc5M2EyNzc2YTg4MzcxNzBhNDk0YjQzNzE1MGVkMDRkZjA4NTU2NjQ2OWNhMjNjYjgzZjM2ZWNlMDRlZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZjMxOTk3OWYxZTgzZTkwMWVhZGQ4Yzg2ZDkxNmQyNzVlN2UzZWQzZWYwYWU1MzIyMGU5YzBkYmZmNTJkNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiOWIxMDZlNThjMzM4NWM1MGIxM2FjZTUyYzJhMGQ5ZjRiYzM0OTU3OTViZDljMjdlOGRlZmJkZjg2YmNjYTkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1da746e63ac74627b0c09823ecb8a691",
+      "statement": "The pool guard declares the postgres.js pool wedged after three consecutive DbPoolDeadlineError failures with no successful database work in between, and then invokes rebuildWedgedPool, which replaces the query client; any real database error or success resets the count.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts#L100-L160",
+          "version": "repo-lines-v1:sha256:9e9288b7e956831bbb1816a373b5db5951ccc91285e9d059af8b8c42f75b41aa:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZTY2OTk1NjI1ODRjZTczNWY3OGI4M2ExMDUzM2I0MjkyMjM0MzZmNjQ3YjI0MTc5MGIwYmY1MWQ4YjY4YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNmNlMDM2NTMxNzUwYjY5NDNjMzEyNDAwYTgwMDM4ZjVjMTIyZmVkODhlYjkwY2VmMGJiYTdkZmI5YjdlYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMzU0NGY4MGNmMzgxOTcyNmNiNGJkMDMyN2EwMWVkMGUwMTg0MjJkMTUxMjQ0YzYyOWNlM2RjMWU3MmNmNTYifQ"
+        },
+        {
+          "resource": "repo://lib/db/pool-guard.ts#L1-L148",
+          "version": "repo-lines-v1:sha256:1c101ca73c0e2848408ccdf86d13f4964501968adf369feff7fc829d9de251e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWYyMmNmMDczMjU5MmMyNDcxNDFjYmU2MWVmYTExMDEyNjEyZjVhMzEyMmI5YWY5YmJhZjUyZjU3MjRkMTk0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_e39ddab06bb74b95a1d64f0b34883903",
+      "statement": "The advisory-session pool used by withUnretriedDatabaseSession is separate from the main query pool, with its maximum connections set by DB_ADVISORY_SESSION_MAX_CONNECTIONS constrained to 1 through 8 and defaulting to 4.",
+      "evidence": [
+        {
+          "resource": "repo://lib/db/drizzle-client.ts#L100-L130",
+          "version": "repo-lines-v1:sha256:2d4af2454f210e35dcc6107fe36680a638304f7fc06b7bd9c11f0eaaafbf630c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlZTY2OTk1NjI1ODRjZTczNWY3OGI4M2ExMDUzM2I0MjkyMjM0MzZmNjQ3YjI0MTc5MGIwYmY1MWQ4YjY4YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlNmNlMDM2NTMxNzUwYjY5NDNjMzEyNDAwYTgwMDM4ZjVjMTIyZmVkODhlYjkwY2VmMGJiYTdkZmI5YjdlYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMGYyZDNhM2FhZGEyNzU4NjQ1NzhkMGE0MzkxNTYzOGQ1NDNmZWNhMmM5NDg1OGRiOTQxMjExZTg2Y2VmMmIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }
