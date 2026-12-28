@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cca6bd0c112646d7a3f3a7ea9f5a071945b1af31a48d89c5c7166139f6ecaac9",
+  "pageVersion": "sha256:e588c95709f45997ffd6a24fcd2f5c2b6c4e8ea4c45795563b56be4643f19393",
   "claims": [
     {
       "id": "claim_3cdcbff98eb2490780d057b85780222c",
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/eval/suites/regression.yaml",
-          "version": "repo-file-v1:sha256:80ae53c08999a17c475d16230da46448dd24b78fd84f141b75ca4dc2891020f9"
+          "version": "repo-file-v1:sha256:0c81c8450d2f878f2fe90148b148703f0a0f6992d32e6c7b85c3342d0195a5d9"
         },
         {
           "resource": "repo://infra/agent-image/skills/psd-iready-report/evals/private-delivery.yaml",
@@ -198,7 +198,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         }
       ]
     },
@@ -208,13 +208,23 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/Dockerfile",
-          "version": "repo-file-v1:sha256:59798a7f8ce6615c69c73eb22e741cded14ca2ccf6c64ac3825e873d4150647e"
+          "version": "repo-file-v1:sha256:2b51d17735a32458b9a4ea5b30f4933d84d57a426333c69a60cb9fb4024b5b45"
+        }
+      ]
+    },
+    {
+      "id": "claim_9b8f6fdf911a4e0a8a462aaa356b2547",
+      "statement": "The test_eval_runner.py suite check (test_committed_skill_suites_meet_issue_1426_contract) requires the iready-report-private-delivery eval id to be in its negative-assertion task set, and each task in that set must carry a no_route_called grader or an output_match negative lookahead.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/test_eval_runner.py#L145-L250",
+          "version": "repo-lines-v1:sha256:1f949b431ee7c9ef7625eb8e9ea4500ce46854e9cd04570f821af9b24e2bf6fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjNGExODZmNTBhZDZhNzdjYWE3NDFjNWM5YmM4Njg4NzZkMTcyMGQ5YmIxZWIxNmIzODc2NzkxOTJiOWM1OTk1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlMmQyNzdkMGVmZTEzMDk3MDVmODY3YzM5MmEyZjZmNzRlZDE4ZDE3Zjg5Mjk4OTc4MGI4Nzk5YTNhZmExMTk4IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxZjBhN2NjOTg5ZDI1ZGFiN2RhMTgwMGYzYzU5ZTViYjJkNTc4YWI3ODU1ZjYyNTdmYmUxZjMxODJiZjZjMWFjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ODkzZmFlNTZkMDI2YTI1NzFkY2EzZDNmMDdlODAxYTg4YTBkZjNmZjA0OTA5MDJlNzYxMWQ2ZGEzNGNmMDBiIn0"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

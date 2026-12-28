@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ecb6558ff9eb15a27da728544a10ffcd540b9ff284dcaf5900c0b45f725955f",
+  "pageVersion": "sha256:a5ff4f14fb36ed33eda012bce9f0feb35ff97c60975d987b8e19f927fa5b3367",
   "claims": [
     {
       "id": "claim_bd3768a759704b7f8604a3f3af5c9761",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -48,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://lib/db/drizzle-client.ts",
-          "version": "repo-file-v1:sha256:ffa2773fabffd15b0838df642e4152cf3a0dde00c8f0ba2d57a58ac962d78ac2"
+          "version": "repo-file-v1:sha256:82f855c242b4a5a2fa98820db7aa49cd195a4a46f79d010c4e89b002c858ebe3"
         }
       ]
     },
@@ -96,7 +96,7 @@
         },
         {
           "resource": "repo://lib/db/schema/index.ts",
-          "version": "repo-file-v1:sha256:98270fc75715cb8d1a2e5cb77e0213c7b303567902cdcbae94dcdce8a394d4f5"
+          "version": "repo-file-v1:sha256:e56140dd1bfb5504e63a4e58076603b2c49cafd3bdab7317a3b8f9b85d1ea8c5"
         }
       ]
     },
@@ -162,7 +162,7 @@
         },
         {
           "resource": "repo://infra/database/migrations.json",
-          "version": "repo-file-v1:sha256:0b11ecaa1121537d770c3004f5452d8c81d47b33b5707de232450f16c523f342"
+          "version": "repo-file-v1:sha256:92954925d9dec967510da8b1f1b978343b4d90fae4f49876364f8d40798bdf14"
         }
       ]
     },
@@ -199,7 +199,7 @@
       "statement": "In the unified-content-integration CI job (run on pull requests to main and dev against a pgvector PostgreSQL service), migrations numbered below 116 from the migrations.json manifest are replayed with ON_ERROR_STOP=0 as a historical bootstrap, while migrations numbered 116 and onward run with ON_ERROR_STOP=1 so a failing strict migration fails the PR.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L440-L495",
+          "resource": "repo://.github/workflows/ci.yml#L467-L522",
           "version": "repo-lines-v1:sha256:583fcee5ef8b7b69c5a439463bbaff2faeacae9608e28bc8f2e49a5892295596:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhMWUwN2MzN2ZkMjdkZjQ5Y2Q2MzZkNWQyOWQ1NDM2MzA5ODQ5NDFhMDU2NTY4YzEwZGExZTljZTE0NDhjNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhNzM2ZTY2NjRjZGUzMDE0ZTNhZWMyYzAwOWFhMGI5Y2Y4NTdiNjdiODkwNDkzZmQ2YzIxMzkyZmI3NjhkZGYifQ"
         }
       ]
@@ -213,10 +213,20 @@
           "version": "repo-file-v1:sha256:5ef07229ff385a5f0ee344e980af5848c8bd81d0aa2645694bfc87e5219a4311"
         }
       ]
+    },
+    {
+      "id": "claim_c6847c337f934bf6b3e87cf395aed0ae",
+      "statement": "The CI job for PostgreSQL lifecycle replays manifest entries numbered below 116 with ON_ERROR_STOP=0 as a historical bootstrap, then replays migrations numbered 116 and later with ON_ERROR_STOP=1 so a failing strict migration fails the pull request, and seeds the database afterwards.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L471-L525",
+          "version": "repo-lines-v1:sha256:98d98ada079adf7ca877f5fe87527cec852bb00dcd5ddd4d9625495e75a0cee3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0ZjBjMTQxMWY3ZDdiYjFhZjQzYzQ1ODQ4NjVkZWJmZjkxODAwMjBhZGM3ODA4ZjcyMzJkZDZjOGE3ODNlNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxNTlmNjgwMmUyY2U3Y2Q5ZGZhYWVlMjY3MGUxZDI4YWQ0NzMyZmYzMjg2ZmY5YTgyOTc5ZmZiY2ZlYjIxMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MmMwYTNiNGIwZmQ2YmFlNjdkZmQ3NTZkYjkyMWYyMTQzOTY2N2M1ZGMzZTk0M2YxMWFmNDM0OWY4MzZmYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MDY3NGIxNDBmNDk5YTdlOTNlZGU1ZDBlMTA5YTI4MTg4ODIyMDFiM2I0NzFhMmM3MGJmMmUyZGM1MGI2OWEifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

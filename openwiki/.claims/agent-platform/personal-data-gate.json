@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d36b865006949a5e2c7e34f0c73e2b283cb755c983c58bc7cd7c7411b4596a0a",
+  "pageVersion": "sha256:020e43eac5c10815f7e0ffa2da9a683c1156a8416fd766f14894fbdf6030f52a",
   "claims": [
     {
       "id": "claim_635def8baa4747248e78f400c464ddb4",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://app/api/agent/credentials/route.ts",
-          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+          "version": "repo-file-v1:sha256:58aa1c926d32839650ad37c924fa51d9781dbaea569be0671165c0397c59b8e1"
         },
         {
           "resource": "repo://infra/agent-image/skills/psd-data/SKILL.md",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://app/api/agent/credentials/route.ts",
-          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+          "version": "repo-file-v1:sha256:58aa1c926d32839650ad37c924fa51d9781dbaea569be0671165c0397c59b8e1"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://app/api/agent/credentials/route.ts",
-          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+          "version": "repo-file-v1:sha256:58aa1c926d32839650ad37c924fa51d9781dbaea569be0671165c0397c59b8e1"
         },
         {
           "resource": "repo://lib/agent-workspace/invocation-context.ts#L374-L422",
@@ -56,11 +56,11 @@
       "evidence": [
         {
           "resource": "repo://app/api/agent/credentials/route.ts",
-          "version": "repo-file-v1:sha256:0d8618e95564f3e3c0b374dd1e30d8969155230745c095ac827199c6a369adb9"
+          "version": "repo-file-v1:sha256:58aa1c926d32839650ad37c924fa51d9781dbaea569be0671165c0397c59b8e1"
         },
         {
           "resource": "repo://lib/agent-credentials/owner-operation-broker.ts",
-          "version": "repo-file-v1:sha256:d61aac0c1a26b13a19493adcd929f65c37d7f96d2f80e8a77e391540fdb085ac"
+          "version": "repo-file-v1:sha256:8d5181794fe29dfe660b2aa289b0cb7b10f587569d1091f8cfa09120bec42df2"
         }
       ]
     },
@@ -69,11 +69,11 @@
       "statement": "The public-link contents check runs in finishClaimedUpload only for public artifacts, after the staged object is verified against its reservation and before the copy into the public prefix; private workspace uploads and Drive deliveries are not scanned.",
       "evidence": [
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3292-L3340",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3548-L3596",
           "version": "repo-lines-v1:sha256:56b9864d33685db0cf3877e4d9c83270610ac03d4c172871f5ae14a496784615:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNDlmYTEyMDBjNGY1NzE2MTIxODQ1YWIyOTlhMDFmNjlmZmM2MmIyNGU5NTlmMTcxMmEzYTViOWY3M2ZiODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MmY4NjhiMWZjMmYwMTNiNjM4NWIzN2NiZmI2NGJmNDQyNDgxNDExYmNmMThkMmJmNzRhOTQ2Mjc0OWZiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmMjg0ZDFmZjgxN2I1MWFjNTJjNTU5MzIwOTQwYzNkMDg0ODNhOTQwOTgwNzkxNTAwZWNlMDRmOTVhMDdmZDEifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3672-L3690",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3928-L3946",
           "version": "repo-lines-v1:sha256:e68ed5ea385ce34a159d0ea6abd1c39eaa6b9cd8ed1eefb81741e33fbaf1f413:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkYmI0NjM0NGVlMjk1MDdmNzZlM2Q5MDAzZmY5NTUwYjA2YTk4ZjEzMTY4YzE2MTI5ZmNjNzQ5MTk1ZjZmNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZjE2ZTM1MjEyNThhNTU5MmYxMTk4MGY4NGMzN2RiMTEwMmY2ZWQ1ZGQwZTRlNmE5N2Y4Yzg4YjA5MDU5YWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxZWE2YzBlN2I0M2EzODI5NGFlMTljNmE3YzBhMGM2NTU3MjhiYjA2YmQ1ODZhZjgzOWM4ZGZjNGNkMzU5YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0NDk2ZjE0ODFjOGI5NDg2ODA3Nzk4ODI5M2QyNzE4ZWVmZmYyMTMxY2I2Y2ExZTY3NmMwYzk2ODA1ZTkwYzIifQ"
         }
       ]
@@ -83,15 +83,15 @@
       "statement": "When the public-link scan refuses an upload, the storage broker throws WorkspacePublicArtifactRefusedError with code personal_data_detected, and the catch path rejects the reservation and deletes the staged version so no public object remains.",
       "evidence": [
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L296-L316",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L303-L323",
           "version": "repo-lines-v1:sha256:c9db5846e8a30c23ae8b2177907ce26d54634a4c26fdc8a3ad3a848940d4361f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZWMyYTUyYzZjNmY3NjdhMmNiMGZmZDY3N2MzNDcxOGJhM2Q4ZGM4YjUwZDc5MWI4NjkyMmU4MGIzMzZhNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhODM4NzcwN2Y1ODc0NGIwNTRjYjU2YzZmYTNiNmZmNmY2YmIyMTZjNGE0ZjMxODczNWZjMDQ4M2M1MzJmZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyMDI2YzUyMDJjODEzN2U2YzdiODY2OTk0NGE2ZGZkOWZhNWQwZTg5ZTRmODU2ZDk3NTc1NjNhNzVhNGI0OWIifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3569-L3600",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3825-L3856",
           "version": "repo-lines-v1:sha256:1b2b7496f8ed00cc391cff99795ac74b15dfc4e75b69d0f66f8e5e6eb591d969:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2YWFmNWY4NDRjMWEwZDFhZGIzMzkzZTZjZjNhODFiMzdkYzEyOTViNDlkZDFmNjdmMWMyOGJlNTYwOGNiYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZThmYmZhZTAzYjE1YjI0NjA5M2VlOWI0M2IzNzFhYWQ4MDE3OWM3NWMzMjQ3MjMzNjUxODI4ZmY0MDg4YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNjVkMjJmZTkwMThiN2ZjOGFmYTI4NDcyMThiNTdiOWQ4OTFjNDk1YjRmOGY0NjNhNDJiYmM1YzEwZmE2YWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzOGEyOTU3ODU3NDdiM2JiOWQ4MjJhZjU2M2U5Y2JmYzEyYzUwZDIzYWUxOTg3N2ExMjZlYmU3Y2E1NDY4MDIifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3795-L3815",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L4051-L4071",
           "version": "repo-lines-v1:sha256:7a314c7a408b4b5b2d74fbc35f900fba0fc02726e5aa241e3d8602ac1ae0fa2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMGQwNDQ5NjdkNWY2YzVjZjg0N2Y1ZGQ1OGNjZWRjMzRmMDY0YjgwYTllYWQ2M2JkNDA3NWQ2NWU0ZWE2ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzk5ZGJiYTdiYjJiMThlOGQ1M2VhMGM0ZjBkNTg3YWExMzk4ZDNhYTdiOWM2YmZmNWI2OWJjMDBjOTJkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllODcyNWI4ZTFlNDU4OWViODBjMWFjYWRmYmE3MGEyYjUyYjlmNWI5NWRiZjBmMDQxMzVhZWM2MGIzYzY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMTYwODQ3ZWFlNjZkZjI1MTMxNDQ5NjExOGRjOGVlZmE3YzMyYTAwMzljOGJjZDJhMGJhZjgyMjI2NDI0MGYifQ"
         }
       ]
@@ -101,7 +101,7 @@
       "statement": "Personal-data refusal logs and error messages name only the matched kinds and never the matched values or the object key.",
       "evidence": [
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3292-L3325",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3548-L3581",
           "version": "repo-lines-v1:sha256:d2ed119411f56c45cdb100a937f9890783bcce0073d294d1a09b9602d1b24484:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNDlmYTEyMDBjNGY1NzE2MTIxODQ1YWIyOTlhMDFmNjlmZmM2MmIyNGU5NTlmMTcxMmEzYTViOWY3M2ZiODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZmUzNThlMjY4ODE1NThkNWYxODdhMmJlYjg5NDc0ZDM0NGViNWQ1ZDFjMTRlODQwZWMxZjY5MDVkN2QzOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE2MmY4NjhiMWZjMmYwMTNiNjM4NWIzN2NiZmI2NGJmNDQyNDgxNDExYmNmMThkMmJmNzRhOTQ2Mjc0OWZiNzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNzk2YzU0ZTRjYjFmZTlhOTQ5OGE4OTg4ZmY5NzlkM2NiYjAyZmQxMTFkNmZhMjNmNDEyNjM5MTdmNTc0MzQifQ"
         },
         {
@@ -119,7 +119,7 @@
           "version": "repo-lines-v1:sha256:eb06c2b520e8191375cb9f5f4ed6f0678a553057880f16682b3876ec84b5d11e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExMzZkN2U0MTBkOTcxNjllYzNmMjljMDVkODE0NjYyMTlkNGUxYTQ3YTk4M2M2YmRmZTNmOWY3MjUwMzA2NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZDcyNjIzZGI0OWIxZThkMDcxMDZlZTNiNDhkOWM0OWRlNmYzNGY5ZTUyMmQ2OTIzYTM3MDc3YjdiMDg3NWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L2765-L2775",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3021-L3031",
           "version": "repo-lines-v1:sha256:77bf4a9af9112774a2488bdab8c24575d7b191105f2eb97a10c70482d03fb18f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzNzlhMWM1ZmQxMjUxZWM2Yzk4YTA2MDUwZjkyNzVlMzAyYTc5MmE3NGUxNzNhNzI5MmIwZTQwNDRlYjIxZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3YTA4MjBhNDlhMGQzNWJmYThiYTk5ODkyNDIxOTEzMmJlMGRiYzM1OWRjMGJlN2M5ZDZhYzEyNDdlYmI2YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwOWM1OGQxOGJkZjgyZDBiYTUzZTdkNGZmMzc1MTQ4MDE2MzczMTRkY2ZlYmVhZWU2NTUzMWZlODlmODUyMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhOGZhODAzZmUzOTRmYjg5YmQ4ODlhODQxZTE3MWU5YzA0NzdhZmI0NDk3NDI1NGE3MzhmMDcwMDRkNTFjMDcifQ"
         }
       ]
@@ -137,7 +137,7 @@
           "version": "repo-lines-v1:sha256:5fce3fb3a8d382ce19a0b273627d01138b13f8ab3285c60268c4efd653cbfd9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmZjVkYjhmN2MzMTFhMDJhNWQzNjBkOGI4ZmY4ZDlmM2Q5ZjdkYzZkNjc1MmYwNTk0YzgyNDBiNTExODc5ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMjQ2NDQ4NDk1NjkwYWQyMzk4NzBiNDIwNmY2YWM4MWRmODIzZjBmOGRjYjdhNjFmMzNhYTU3MTMwMDZmOGMifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3320-L3335",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3576-L3591",
           "version": "repo-lines-v1:sha256:2d1da7d772807ac089ea11016c5542b6864c0cd093e94d0a5eaf5dd3975e8407:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhMjQ0ODM3ZDY5MzQ5ZjEwZmZkNmZlOGYwMGFlOTkyNTFmZDM2YjExMmE3N2JlMTYxYjA0YjRmOWMzOGNiZGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyYjY1NGMyYTNmM2RmZTdjYjk2ZTExNDQ3ZjVjMzI5YzEzYzZmYzdjY2ViZjcwYmIxY2QxM2FmYTExMGM1YWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNDkyYzU0MTQ2N2ZjZjFiMjlhM2M2NjRmNWQ2MDRmZDU4NzQxM2IyMjg3Y2U3YWEyZmQ2YTBmZmRmNWZjOGYifQ"
         }
       ]
@@ -151,7 +151,7 @@
           "version": "repo-lines-v1:sha256:8befc307c2d34d4a62fa12e3d90252794388f74c2afbeb960e257cec39596cd2:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMTQ3ZTNkZDUyZjcxZWFiMDBiNzdmMDllZGQxZTg3OTU0NDMyNjZiOTllZWU5ZTU4NzcwNWUxOTUwMGIyNjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://lib/agent-workspace/storage-broker.ts#L3795-L3815",
+          "resource": "repo://lib/agent-workspace/storage-broker.ts#L4051-L4071",
           "version": "repo-lines-v1:sha256:7a314c7a408b4b5b2d74fbc35f900fba0fc02726e5aa241e3d8602ac1ae0fa2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMGQwNDQ5NjdkNWY2YzVjZjg0N2Y1ZGQ1OGNjZWRjMzRmMDY0YjgwYTllYWQ2M2JkNDA3NWQ2NWU0ZWE2ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzk5ZGJiYTdiYjJiMThlOGQ1M2VhMGM0ZjBkNTg3YWExMzk4ZDNhYTdiOWM2YmZmNWI2OWJjMDBjOTJkMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllODcyNWI4ZTFlNDU4OWViODBjMWFjYWRmYmE3MGEyYjUyYjlmNWI5NWRiZjBmMDQxMzVhZWM2MGIzYzY3MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMTYwODQ3ZWFlNjZkZjI1MTMxNDQ5NjExOGRjOGVlZmE3YzMyYTAwMzljOGJjZDJhMGJhZjgyMjI2NDI0MGYifQ"
         }
       ]
@@ -259,14 +259,34 @@
       "statement": "The psd-rules skill is behavior guidance written as agent operating rules; the personal-data checks themselves are implemented in code (storage broker, psd-tts, chat-chart), not in psd-rules.",
       "evidence": [
         {
-          "resource": "repo://infra/agent-image/skills/psd-rules/SKILL.md#L1-L12",
-          "version": "repo-lines-v1:sha256:eb3f832dd9dcdf5acec4236f7c328de8f63a02810cce8be1c5a5ac68f5b311ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MzA3NTc2OGYzZTZhZTliNDUxZjhmZjlmNjEzMWYwNjdhYzBiNTMwMDU5OWI1YTcxNWVjZDkwZWMxNzBhMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZjQ0NDBhNWI5YzVhN2FhMmVjZDQ4NTdjMGMzN2UyMGU1MjYyZjAzYzA3YTQzMDIwMTJhMWI3Mzc4NTMxOGIifQ"
+          "resource": "repo://infra/agent-image/skills/psd-rules/SKILL.md#L1-L13",
+          "version": "repo-lines-v1:sha256:d356b91e81ee39b51ef556d512faaebb3b5bc361a4dbfeb6986801bf908bfac3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MmQ3MTExMDNkNTBhNDM3ODMwYzZmYmNkMDRmYjRiYWI0OWEwZjgyZjZkMjZkMWM3OTFjNmU4NDg4ZGQwOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MzA3NTc2OGYzZTZhZTliNDUxZjhmZjlmNjEzMWYwNjdhYzBiNTMwMDU5OWI1YTcxNWVjZDkwZWMxNzBhMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZjQ0NDBhNWI5YzVhN2FhMmVjZDQ4NTdjMGMzN2UyMGU1MjYyZjAzYzA3YTQzMDIwMTJhMWI3Mzc4NTMxOGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7817891c177b473e8c4aa9b50ba194f8",
+      "statement": "The psd-rules skill instructs the agent that every file is private by default and that a public link requires the requester to ask for one and to confirm after being told anyone with the link can open it, with --public-confirmed also passed; this is agent guidance, and the refusal itself is enforced in code by the public-link contents check.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-rules/SKILL.md#L547-L565",
+          "version": "repo-lines-v1:sha256:bf1dbd33b113d1017fb579b8e8341f66b90d99eeff2d61cc6b8969ad4c067cba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2ZDEzNGFkZWEyZjhhNDFiNjJkMjRmMTVjZjM5NDEyNGMzMGI0Mzg0OTkwYjVjOGEzNjFiZGRjMDgwYTI4ZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY5MmY4NjM2Y2VhMjhjOTNmOWUxOTI3ZDIzZGM3NTIwMDE3MjBhNWI1NmU0MDdlOTI0NzE5YWY2ZmRjYTI5MTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MTA3Y2JiODU1ZmY2ZGY2NTNhOWYwMDA3NjBlZmM0NGE1YWE1Mzk4NjcxMTdhNWZkZDNkM2RiNTQ2Njc0MjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bfdf7c2c6a9449c9b6fe7cca4ff84f28",
+      "statement": "The psd-rules skill's Workspace rules forbid sending mail, deleting items, sharing outside the district domain, and creating Drive files as the user (--scope user), and they require an explicit yes before writing into files or records owned by another person; the psd-workspace skill is described as enforcing these at the code layer.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/skills/psd-rules/SKILL.md#L256-L264",
+          "version": "repo-lines-v1:sha256:8cab7a53faf1f4d31861c27494bbbe05e39eeb6f5682ac766150be553ec7b829:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU4YmIyMzM2NDNkNmRkYmJkMWZmYTFlODJiYTg4ODE1MDg2YjhkZjc1MjE4NjNhYjExOGQ3MDM5MjI0YWU4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDZhOTdmNTAzZTIzYWIyYzAyNzRjMTk4N2QxMWFhYzI5NTNhMTNkMWVhZTFlZDYzNGQ4MzI0NWIyZmQxMGNlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWVhYjAwYTllYzRiZDFmNTA0YmI4M2ZiOGY2OGNiZWM1NDg3ZDcwM2I5N2M1NmMzMjg3YjA0NzJjMjhmZGRiMyJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

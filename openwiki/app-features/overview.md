@@ -310,7 +310,7 @@ openwiki:
     - tests/e2e/nexus-workspace-artifact-tier-floor.spec.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-565ddd45ff45cb7f4360e2e3
     resource: repo://components/atrium/ArtifactSandbox.tsx
@@ -362,7 +362,7 @@ sources:
     resource: repo://lib/repositories/readiness-service.ts
   - id: openwiki-source-4d4e1e83afa581e25f836874
     resource: repo://lib/tools/catalog/manifest.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Core Application Features
@@ -389,15 +389,15 @@ Conversational AI interface with automatic model routing, MCP tool integration, 
 
 Nexus defaults to **Standard** mode where the server classifies each request and automatically selects the appropriate model:
 
-1. **Resolve workspace** BEFORE classification — if a workspace artifact is open beside chat, this affects routing (#1786)
 1. **Authenticate** the user before classification
-2. **Apply K-12 guardrails** (content filtering, PII tokenization)
-3. **Classify intent** using deterministic capability rules for:
+2. **Resolve workspace** BEFORE classification — if a workspace artifact is open beside chat, this affects routing (#1786)
+3. **Apply K-12 guardrails** (content filtering, PII tokenization)
+4. **Classify intent** using deterministic capability rules for:
    - Image generation requests
    - PSD-data (district data) queries
    - Common instructional patterns
-4. **Route to appropriate model** from configured tier candidates
-5. **Persist routing decision** in message metadata for evaluation
+5. **Route to appropriate model** from configured tier candidates
+6. **Persist routing decision** in message metadata for evaluation
 
 **Runtime Modes** (`NEXUS_ROUTER_MODE` setting):
 - `active` — Execute routed model with automatic connector selection
@@ -1060,7 +1060,7 @@ The Atrium "Ask the agent" card and Library "Build it for me" can auto-send a pr
 2. **Exact match required**: `consumeDraftAutoSend(nonce, draft)` honors the flag ONLY when this tab's storage holds that nonce for that EXACT draft text
 3. **External links degrade gracefully**: A link from outside the app has no entry and simply prefills (cannot trigger auto-send)
 4. **One-shot**: Entry deleted on first read (or mismatch), so reload/Back re-prefills rather than sending again
-5. **Truncation refuses auto-send**: Drafts capped at 4,000 characters (`MAX_DRAFT_CHARS`); truncated drafts are NOT auto-sent and show a warning
+5. **Truncation refuses auto-send**: the composer prefill is capped at 4,000 characters (`MAX_DRAFT_CHARS` in `app/(protected)/nexus/_components/prompt-auto-loader.tsx`); truncated drafts are NOT auto-sent and show a warning
 
 **URL Parameters**:
 - `?workspace=<id>` — The artifact to bind

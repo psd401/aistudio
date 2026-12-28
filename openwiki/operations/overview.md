@@ -5,7 +5,7 @@ description: "Operational map for deploying and running the AI Studio platform: 
 tags: [operations, deployment, runbook, cdk, migrations, secrets, oauth, agent-platform, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T08:17:48.003Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-79b37831c9c81206da1d88ec
     resource: repo://.github/dependabot.yml
@@ -41,8 +41,6 @@ sources:
     resource: repo://docs/operations/repository-reliability-recovery.md
   - id: openwiki-source-cac3c3a3892797ab0c5da02e
     resource: repo://docs/operations/shared-secret-provisioning.md
-  - id: openwiki-source-196170e31ff8ec60a116165b
-    resource: repo://docs/README.md
   - id: openwiki-source-fc9636339da0435aab3a0f31
     resource: repo://infra/agent-image/build-and-push.sh
   - id: openwiki-source-10a71d410750efa77c3defb7
@@ -71,7 +69,11 @@ sources:
     resource: repo://infra/lib/frontend-stack-ecs.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-21T08:17:48.003Z" }
+  - id: openwiki-source-e3621c9f8cdb643c6c65c2db
+    resource: repo://scripts/agent-workspace/agent-pause.sh
+  - id: openwiki-source-9b0326aa7cf8209e2e5f1b8e
+    resource: repo://scripts/agent-workspace/roll-back-workspaces.ts
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Operations: Deployment, Runbooks, and Maintenance
@@ -87,10 +89,11 @@ does not repeat runbook steps; follow the linked file for the procedure.
 | First-time environment setup, stack order, DNS, post-deploy checks | [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md) |
 | Exact single-stack deploy commands and required parameters | [infra/DEPLOYMENT_COMMANDS.md](../../infra/DEPLOYMENT_COMMANDS.md) |
 | Pre-deploy safety checks and the dev OAuth/SSM rollout | [infra/DEPLOYMENT_SAFETY_CHECKLIST.md](../../infra/DEPLOYMENT_SAFETY_CHECKLIST.md) |
-| Any production database migration | [docs/operations/production-migration-checklist.md](../../docs/operations/production-migration-checklist.md) |
-| Database migration pre-checks (HTTP endpoint, SQL review) | [infra/database/PRE-DEPLOYMENT-CHECKLIST.md](../../infra/database/PRE-DEPLOYMENT-CHECKLIST.md) |
+| Any deploy that runs database migrations (Aurora HTTP endpoint, migration SQL review) | [infra/database/PRE-DEPLOYMENT-CHECKLIST.md](../../infra/database/PRE-DEPLOYMENT-CHECKLIST.md) |
+| Production VPC consolidation cutover (dated one-off: snapshot, stack replacement, rollback) | [docs/operations/production-migration-checklist.md](../../docs/operations/production-migration-checklist.md) |
 | Agent platform (Google Chat, Pub/Sub, AWS wiring) setup | [docs/operations/agent-platform-setup.md](../../docs/operations/agent-platform-setup.md) |
 | Agent image build, boot probe, canary, and eval gate | [docs/operations/agent-image-build-gate.md](../../docs/operations/agent-image-build-gate.md) |
+| Pausing agent work for a cutover, resuming it, workspace checkpoint rollback | [scripts/agent-workspace/agent-pause.sh](../../scripts/agent-workspace/agent-pause.sh), [roll-back-workspaces.ts](../../scripts/agent-workspace/roll-back-workspaces.ts), and the cutover and rollback sections of [agent-platform-setup.md](../../docs/operations/agent-platform-setup.md) |
 | Agent schedule record and EventBridge target backfill | [docs/operations/agent-schedule-legacy-backfill.md](../../docs/operations/agent-schedule-legacy-backfill.md) |
 | Email triage runtime and operations | [docs/operations/email-triage.md](../../docs/operations/email-triage.md) |
 | OIDC RSA signing keys, cookie secret, rotation, incidents | [docs/operations/oauth-signing-keys.md](../../docs/operations/oauth-signing-keys.md) |
@@ -127,10 +130,13 @@ These rules apply to every change, regardless of which runbook is in use.
   `cdk deploy --all` for full rebuilds, because it rolls every stack. The
   command reference also calls for a full deploy on the first deployment after
   OAuth or SSM parameter changes, so that the SSM parameters exist.
-- **Apply the production migration checklist before a production database
-  migration.** The checklist in
-  [production-migration-checklist.md](../../docs/operations/production-migration-checklist.md)
-  is the gate; do not start a production migration without completing it.
+- **Complete the database pre-deployment checklist before any deploy that runs
+  migrations.** The checklist in
+  [PRE-DEPLOYMENT-CHECKLIST.md](../../infra/database/PRE-DEPLOYMENT-CHECKLIST.md)
+  requires the Aurora HTTP endpoint to be enabled and the migration SQL to be
+  reviewed. The one-off production VPC consolidation cutover has its own dated
+  checklist, [production-migration-checklist.md](../../docs/operations/production-migration-checklist.md),
+  which covers snapshot, stack replacement, and rollback for that cutover only.
 - **Stack removal is not a deploy.** Removing a stack from `infra/bin/infra.ts`
   does not delete it from AWS. Tear it down by name with
   `aws cloudformation delete-stack` (or `cdk destroy` from the pre-removal
@@ -142,7 +148,7 @@ These rules apply to every change, regardless of which runbook is in use.
 flowchart TD
   A["Change ready on dev branch"] --> B["Run cdk synth for target stacks"]
   B --> C{"Includes a database migration?"}
-  C -->|Yes| D["Complete production migration checklist"]
+  C -->|Yes| D["Complete database pre-deployment checklist"]
   C -->|No| E["Deploy single stack with --exclusively"]
   D --> E
   E --> F["Run post-deploy checks in the owning runbook"]
@@ -187,9 +193,9 @@ is applied during that stack's deploy.
 Operational consequences:
 
 - A new migration is added to `migrations.json`; it runs once and is tracked.
-- A failed migration is recorded as failed and fails the deployment; the
-  runbook for recovery is the production checklist and
-  [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md), not manual reruns in production.
+- A failed migration is recorded as failed and fails the deployment; recovery
+  follows the owning runbook in [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md),
+  not manual reruns in production.
 - A migration that renames or drops a column the app queries must land before,
   or atomically with, the code deploy. Old tasks otherwise read an un-migrated
   schema. The rule and its verification query are in
@@ -205,10 +211,16 @@ The agent platform has two operator-facing gates that are easy to bypass by
 accident.
 
 **Build gate.** `infra/agent-image/build-and-push.sh` refuses to push an agent
-image until it passes eight checks: static instruction-budget and config checks
-before the build, plugin-aware validation inside the image, a read-only
-dev-and-prod workspace inventory, a restored host-state contract, a boot probe,
-and a canary turn. The full list and the reasoning are in
+image unless it passes eight checks. Before the Docker build, it fails on any
+`BLOCKER(prod)` marker in the Dockerfile and runs three static checks: the
+instruction-budget gate, config self-consistency, and the cross-language
+workspace persistence contract. It then audits every registered dev and prod
+workspace read-only. Plugin-aware config validation runs during the image build.
+After the build and flatten, the probes run against the image before the push:
+a restored host-state contract probe, an upgrade probe on the previous release's
+workspace, a boot probe that waits for `BOOT_OK`, and a canary turn through
+`/invocations`. The script header still says seven checks, but the list has
+eight. The full list and the reasoning are in
 [agent-image-build-gate.md](../../docs/operations/agent-image-build-gate.md). The
 flags that skip parts of this gate are deliberately separate:
 
@@ -233,6 +245,49 @@ resource, so do not attempt to apply them with `terraform apply`.
 
 For the runtime architecture these gates protect, see
 [Agent Platform](../agent-platform/overview.md).
+
+## Agent workspace pause and rollback
+
+Two scripts stop and reverse persistent-workspace work during a release. The
+cutover and rollback sequences are in
+[agent-platform-setup.md](../../docs/operations/agent-platform-setup.md), under
+"Dev workspace-generation cutover" and "Rolling back an OpenClaw upgrade".
+Session replacement and checkpoint restore behavior belong to the
+[Agent Container Lifecycle](../agent-platform/agent-container-lifecycle.md) page
+and are not repeated here.
+
+A release that changes the storage broker, migration 171, or the agent image's
+`workspace_sync.py` needs a paused cutover built from the same commit. Old
+containers keep the image they were created with, so rotating the build tag
+does not stop an old writer.
+
+`agent-pause.sh pause <dev|prod> <state-folder>` runs in this order:
+
+```mermaid
+flowchart TD
+  A["Pause with environment and state folder"] --> B["Disable router and cron event source mappings"]
+  B --> C["Record enabled schedules and set them DISABLED"]
+  C --> D["Wait 16 minutes then poll job cluster until no tasks run"]
+  D --> E["Record schedules again and wait another 16 minutes"]
+  E --> F{"Any schedule still enabled"}
+  F -->|Yes| G["Exit 1 so pause can be run again"]
+  F -->|No| H["Paused with nothing running"]
+```
+
+The diagram shows the pause sequence in `agent-pause.sh`. Caption: the two drain
+windows mean a pause takes at least 32 minutes before it reports success.
+
+`resume` restores the recorded state: the cron mapping first if it was enabled,
+then each recorded schedule, and the router mapping last, so waiting chats do
+not overtake the rest. It refuses to run without a pause record in the state
+folder.
+
+`roll-back-workspaces.ts` returns each workspace in the `psd-agent-users-<env>`
+table to its last checkpoint before a UTC time. It is report-only unless
+`--apply` is passed. The time must carry a zone and must not be in the future.
+Output names owners only by hash, and the process exits 1 when any workspace
+reports a problem. Run it only after the agents are paused and the runtime is
+removed, as the setup guide's rollback sequence describes.
 
 ## Secrets and signing keys
 
@@ -364,7 +419,7 @@ The wiki pages under `openwiki/` are refreshed by the
 [OpenWiki Update workflow](../../.github/workflows/openwiki-update.yml). The
 workflow runs on a weekly schedule (Monday 08:00 UTC) and on manual dispatch.
 It also runs on pushes to the `dev` branch that do not touch `openwiki/**`.
-It calls a reusable workflow pinned to commit `bf041d7` (release v1.22.4) and
+It calls a reusable workflow pinned to commit `c911a6a7` (release v1.27.0) and
 targets `dev` as the base branch. It needs the `BEDROCK_API_KEY` and
 `PSD_AUTOMATION_APP_PRIVATE_KEY` repository secrets. [AGENTS.md](../../AGENTS.md)
 describes the result as a docs PR that the run opens and auto-merges. Do not
@@ -376,5 +431,6 @@ and let the next run regenerate them.
 - [Quickstart](../quickstart.md) for local development setup.
 - [Infrastructure](../infrastructure/overview.md) for the stacks these runbooks deploy.
 - [Agent Platform](../agent-platform/overview.md) for the runtime behind the agent gates.
+- [Agent Container Lifecycle](../agent-platform/agent-container-lifecycle.md) for session replacement, workspace restore, and checkpoint rollback.
 - [Data Models](../data-models/overview.md) for the tables touched by migrations.
 - [Testing](../testing/overview.md) for the test suites the CI gates run.

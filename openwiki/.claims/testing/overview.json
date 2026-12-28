@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0c557ba117134eb069b90689ebe568721d402a0592c06735ad14cc5ac1c151eb",
+  "pageVersion": "sha256:9f3f3ff4ef58d7c105f0358cdf051366c1e1178434bcfe344f38ab70c56c52ee",
   "claims": [
     {
       "id": "claim_63cdce48bca9497dad139fd7109554f0",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
@@ -26,7 +26,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
@@ -116,7 +116,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         },
         {
           "resource": "repo://scripts/test/e2e-local.sh#L1-L60",
@@ -143,15 +143,15 @@
       "statement": "The GitHub CI workflow runs Jest through `bun run test:ci`, the Atrium and other Bun smokes, the skill and Lambda Bun test scripts, and the infra test job, but contains no Playwright E2E step.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L140-L170",
+          "resource": "repo://.github/workflows/ci.yml#L154-L184",
           "version": "repo-lines-v1:sha256:bfc291c810a07893c0b7f81a98e8635f6460dd3a3378715b91c80c17087876a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMTE4NDIxMGY2NmJmZjI3MWViOGY0OWYwZTY5ZTlmODEzZTZkMmU0NTRlYTEzNzEwZmZhNTc4ZWYwMTYyYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NzAyZmFjNTM4OThmZDc3NmQ0Yjg3M2ZjNWM1OWI2ODAzNGI3ZjViMmYxY2UzZGY4N2UwNWY2NDAxZjZmNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzN2U5ODBkNTIxMDA1NDhmZTJlMDZhOGE3MmFlZmMzMzRlOThiMjlkYjIyZmFiZDY5NDg5NjAzNjQzNGNmMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwOThmM2IxMzI5Y2RjYmEzYzdlZDY3MDk3NDQ3NGM0OTNjYjJkNWY4NWYxYzQ0NjQ4NmZiZDNjYmYyNjY1NmUifQ"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml#L206-L226",
+          "resource": "repo://.github/workflows/ci.yml#L223-L243",
           "version": "repo-lines-v1:sha256:672d269a4aa36316fbb2b8b395a8d35d7ce0fc2582e1105281f44a43532175f7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1Y2ZhZmM2N2Y0YzFhZWQxMGY2NjQ5NWVhZTZiZmViNDQ5OGZhZGNiYmRiOWE2NDQwMzNmNWE2NTdhY2E4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MzJmNzk3MWFjMzIxNTBiMTk3ODI3YmU0ZjE1YzgyOTlmYjg0MDRlZDY3YjEyZDZiZDA2NWE4NjI1YWQyZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYzhlMmFhMWE4OWM1Mzg2NDc1Njc1MjQyMmQ3ODQxNjEzOGFlMmM1ODZmYzIwZGQzZTcwNWJlOWFmZmM4YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxN2NhNjE2ZDFkY2Q1ZjgwNjc4ODczYjU5ODM4YTk2NTZhNDE2YzMzMzlkYmRhYmU1ZTJjMzk3YTNjNDJlOTkifQ"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml#L640-L652",
+          "resource": "repo://.github/workflows/ci.yml#L674-L686",
           "version": "repo-lines-v1:sha256:c57ed66c8eab4f43c30dfc71640d1cef86caf3f6b7e7c942e9aea0fde0dc331e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNjcwNjAyN2ZjMzljMDE2M2FjNTU1OTdlMmU5OGEzYTE2NTVkYzViMmI3NTEzNmVjYzczNjg3MGU1MmUzNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwM2FmNzE2NDViMGQ0MjQ0YzJiOWQ5MDM4MmMyOGE3ZTEwNWE4YzJmNzMwZWU0OTBmM2IxNGI4Yjc2MTJkOTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMTIwNzg1ODlhZTA3NDNiYmRjNmU0YzY3NmI0MjU3NzlmNmZiN2YwMGM0MDRjM2ExNjQwNTA0Y2UwNTgwMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NGZhYjNiMmYyYWJmZWY2MDk0MDc1YWEwOGQzNGQ5MjBiMGE4MTkxNjFjYTlhMGZmMDUyYjE4NzIzOWMwMDEifQ"
         }
       ]
@@ -180,7 +180,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
@@ -190,7 +190,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
@@ -204,7 +204,7 @@
         },
         {
           "resource": "repo://infra/package.json",
-          "version": "repo-file-v1:sha256:8dee6b2c0f236b9687e51ff8d12be04f8d19d6f3fe4b4b227451657a95689da4"
+          "version": "repo-file-v1:sha256:179e2f58eebdc7a4fd69c0f25cd07a72c567759552417dbc273756d21731ba7d"
         }
       ]
     },
@@ -214,7 +214,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         },
         {
           "resource": "repo://tests/smoke/atrium-visibility-reference.smoke.ts#L1-L15",
@@ -234,11 +234,11 @@
     },
     {
       "id": "claim_63bd9faf1d39403e9757ddf03bdf69cd",
-      "statement": "CI runs a fixed list of agent-image Python unittest modules with `uv run --python 3.12 --no-project -m unittest`, and runs the direct-AWS relay tests with `python3 -m unittest`, so Python harness coverage is split between one root script and CI-only module lists.",
+      "statement": "CI runs a fixed list of agent-image Python unittest modules with `uv run --python 3.12 --no-project` (with openpyxl, boto3 and botocore pinned), runs the direct-AWS relay tests (test_mantle_proxy.py and test_tts_synthesize.py) through the same uv command, and runs one model-UID isolation test as root with `sudo` and the system python3 `-m unittest`; a Python module absent from CI's list is run by no gate.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         }
       ]
     },
@@ -248,7 +248,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         },
         {
           "resource": "repo://infra/lambdas/agent-router/package.json",
@@ -262,7 +262,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         },
         {
           "resource": "repo://jest.config.js#L25-L31",
@@ -280,7 +280,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         }
       ]
     },
@@ -290,7 +290,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         }
       ]
     },
@@ -300,17 +300,27 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
         },
         {
           "resource": "repo://infra/agent-image/skills/psd-freshservice/package.json",
           "version": "repo-file-v1:sha256:c198975e832273b57a750787e690cb07e086c89b8181aaea5a878c95aa66a6fb"
         }
       ]
+    },
+    {
+      "id": "claim_39dcb855c8ac420b82f171e01f0c2155",
+      "statement": "tests/unit/agentcore-boundary.test.ts checks, for the dev and prod permissions boundaries, that every bedrock-agentcore Invoke or Stop runtime action referenced in agent-platform-stack.ts (including StopRuntimeSession) is allowed by the boundary's Allow statements, so a session call missing from the boundary fails the Jest gate.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/agentcore-boundary.test.ts",
+          "version": "repo-file-v1:sha256:8bf1b57b913032f803b2b8adb4e1331c251c90650141c1df09153f22e87409d2"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

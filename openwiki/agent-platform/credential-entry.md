@@ -18,6 +18,8 @@ openwiki:
     - middleware.ts
     - infra/agent-image/skills/psd-credentials/request_entry.js
     - infra/database/schema/187-agent-credential-entry-consent-kind.sql
+    - infra/database/schema/198-agent-consent-request-detail.sql
+    - lib/db/schema/tables/agent-workspace-consent-nonces.ts
     - infra/lambdas/agent-workspace-nonce-cleanup/index.ts
   test_paths:
     - tests/unit/agent-credential-entry.test.ts
@@ -37,7 +39,7 @@ openwiki:
     - bun run test:skill:credentials
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T08:17:48.003Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-82011d1f415d0854aea9e374
     resource: repo://actions/agent-credential-entry.actions.ts
@@ -45,22 +47,28 @@ sources:
     resource: repo://app/agent-connect-credential/page.tsx
   - id: openwiki-source-a94ed6fe8fe4405879ddf033
     resource: repo://app/api/agent/consent-link/route.ts
+  - id: openwiki-source-51fec8b2af84613d8647a1c5
+    resource: repo://infra/agent-image/skills/psd-aistudio/common.js
   - id: openwiki-source-d7e40e1557c7995f779d76b9
     resource: repo://infra/agent-image/skills/psd-credentials/common.js
   - id: openwiki-source-4a2690e1c7b53977a2308a64
     resource: repo://infra/agent-image/skills/psd-credentials/request_entry.js
   - id: openwiki-source-e8de7f20f09752f28ae66092
     resource: repo://infra/agent-image/skills/psd-credentials/request_entry.test.js
+  - id: openwiki-source-6b9f6634877ad63aea51bdf5
+    resource: repo://infra/agent-image/skills/psd-credentials/SKILL.md
+  - id: openwiki-source-358da3554fe7e207bb24f2d4
+    resource: repo://infra/agent-image/skills/psd-freshservice/lib/api.js
+  - id: openwiki-source-fdeadc95ff3c94339fa989cc
+    resource: repo://infra/agent-image/skills/psd-github/SKILL.md
   - id: openwiki-source-63a0ae09f1c82f026f83f2b8
     resource: repo://infra/agent-image/skills/psd-prr/run.js
   - id: openwiki-source-1e596d415facff589a8e501b
     resource: repo://infra/agent-image/SOUL.md
   - id: openwiki-source-aa7dee72bbc53f24fef84cdc
     resource: repo://infra/agent-image/USER.md
-  - id: openwiki-source-045efa5a9383c958e4767407
-    resource: repo://infra/database/schema/187-agent-credential-entry-consent-kind.sql
-  - id: openwiki-source-a25a7844edb7706eacee6dfd
-    resource: repo://infra/lambdas/agent-cron/index.ts
+  - id: openwiki-source-b6956ea4b04fa5a92b5c73f3
+    resource: repo://infra/database/schema/198-agent-consent-request-detail.sql
   - id: openwiki-source-598d1fa73675201d59f0cd1a
     resource: repo://infra/lambdas/agent-workspace-nonce-cleanup/index.ts
   - id: openwiki-source-26291d88253cba1a550f0643
@@ -83,7 +91,7 @@ sources:
     resource: repo://tests/unit/agent-credential-entry.test.ts
   - id: openwiki-source-f5e6ff3d5ed05f761247613b
     resource: repo://tests/unit/lib/agent-credentials/broker-put-audit.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-21T08:17:48.003Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # One-Time Credential Entry
@@ -94,7 +102,7 @@ The change is tracked as issue #1887. The feature design note is `docs/features/
 
 ## Flow
 
-A skill that needs a user-held secret, for example `psd-freshservice` exiting with `freshservice_key_missing`, runs `psd-credentials/request_entry.js --name <slot>`. The script calls `requestConsentLink` in `psd-credentials/common.js`, which posts `kind: "credential_entry"` and the slot name to `POST /api/agent/consent-link`. The route persists an open nonce, signs a token, and returns a URL to `/agent-connect-credential`. The agent sends that URL to the user on a line by itself.
+A skill that needs a user-held secret, for example `psd-freshservice` exiting with `freshservice_key_missing`, runs `psd-credentials/request_entry.js --name <slot>`. The script calls `requestConsentLink` in `psd-credentials/common.js`, which posts `kind: "credential_entry"` and the slot name to `POST /api/agent/consent-link`. The route persists an open nonce that records the slot name in `request_detail`, signs a token that carries the same name in its `cred` claim, and returns a URL to `/agent-connect-credential`. The agent sends that URL to the user on a line by itself.
 
 ```mermaid
 sequenceDiagram
@@ -131,8 +139,8 @@ sequenceDiagram
 |---|---|---|
 | Name grammar | `CREDENTIAL_NAME_RE`, `isCredentialName` in `lib/agent-credentials/name-grammar.ts` | The one definition of a legal slot name, 1 to 128 letters, digits, dot, hyphen, or underscore. It has no AWS import, so the token layer and the mint route can share it. |
 | Token | `signConsentToken`, `verifyConsentToken`, `consentTokenExpiry` in `lib/agent-workspace/consent-token.ts` | A `credential_entry` token carries the slot name in a `cred` claim and expires in `15m`. Other kinds keep the 24-hour expiry. Signing and verifying both fail closed when `cred` is missing or invalid. |
-| Mint route | `POST` in `app/api/agent/consent-link/route.ts` (`resolveCredentialName`) | Requires `name` for `credential_entry` and rejects `name` for every other kind. The owner comes from the signed invocation context, never from the body. Mints are limited to 20 per owner per hour across all consent kinds; the 21st returns 429 with `Retry-After: 3600`. |
-| Nonce table | `psd_agent_workspace_consent_nonces`, migration `187-agent-credential-entry-consent-kind.sql` | Widens the `token_kind` check to include `credential_entry`. The nonce gives single use and a per-owner rate limit. Rows older than `RETENTION_DAYS` (default 7) are deleted daily by the `agent-workspace-nonce-cleanup` Lambda. There is no PKCE verifier because there is no OAuth round trip. |
+| Mint route | `POST` in `app/api/agent/consent-link/route.ts` (`resolveCredentialName`) | Requires `name` for `credential_entry` and rejects `name` for every other kind. The owner comes from the signed invocation context (`owner` or `scheduled` mode), never from the body; a body containing `ownerEmail`, `userEmail`, or `userId` gets a 400. Mints are limited to 20 per owner per hour across all consent kinds, counted from the nonce table; the 21st returns 429 with `Retry-After: 3600`. The count is not atomic, so concurrent requests can slip slightly past the cap. |
+| Nonce table | `psd_agent_workspace_consent_nonces`, migrations `187-agent-credential-entry-consent-kind.sql` and `198-agent-consent-request-detail.sql` | Migration 187 widens the `token_kind` check to include `credential_entry`. Migration 198 adds the nullable `request_detail` column and an owner-and-`created_at` index. The nonce gives single use and feeds the per-owner rate limit. Rows older than `RETENTION_DAYS` (default 7) are deleted daily, in batches of 1000, by the `agent-workspace-nonce-cleanup` Lambda. There is no PKCE verifier because there is no OAuth round trip. |
 | Logic | `inspectCredentialEntry`, `submitCredentialEntry` in `lib/agent-workspace/credential-entry.ts` | `inspectCredentialEntry` is read-only and drives the GET render. `submitCredentialEntry` validates, claims, and then writes. The broker is injectable for tests. |
 | Server action | `storeCredentialFromEntryLink` in `actions/agent-credential-entry.actions.ts` | Receives the token and value as arguments, reads the session, and delegates to `submitCredentialEntry`. It logs no arguments. |
 | Write | `AgentCredentialBroker.put` in `lib/agent-credentials/broker.ts` | Writes `psd-agent-creds/{env}/user/{email}/{name}` and records a write-audit row with a longer retry budget (`CREDENTIAL_AUDIT_RETRY`). |
@@ -174,6 +182,8 @@ stateDiagram-v2
 - **Audit failure is not a write failure.** Secrets Manager and the audit row cannot share a transaction. `AgentCredentialBroker.put` logs an audit-insert failure after the longer retry budget instead of throwing, so the user is not told a stored credential failed to save.
 - **Name is required only for this kind.** The mint route rejects a `name` on OAuth kinds, so a slot name cannot be smuggled into a link that ignores it. `signConsentToken` and `verifyConsentToken` both reject a `credential_entry` token without a valid `cred`.
 - **Owner selectors are rejected.** The mint route refuses any body containing `ownerEmail`, `userEmail`, or `userId` with a 400, so the owner comes only from the signed invocation context.
+- **Request detail is a label, never a secret.** For a `credential_entry` link the nonce row's `request_detail` holds the slot name; for a `user_account` link asked for with `reason: "scope-upgrade"` it holds `scope-upgrade`; otherwise it is null. The route's comment says agent-cron reads it to decide whether a paused schedule must wait for its owner. The value is typed into the form, not stored on the row, so the secret never reaches this column.
+- **Cleanup can erase a link.** The nonce cleanup deletes rows by `created_at`, not by `consumed_at` or token expiry. A link whose row has been deleted resolves to `invalid-token` at inspect or submit, even though its signature still verifies.
 - **Agent prompts never ask for paste.** `USER.md`, `SOUL.md`, and the `psd-credentials`, `psd-freshservice`, `psd-aistudio`, `psd-github`, and `psd-prr` skill docs tell the agent to mint a link and not to store a pasted value with `put.js`, because `--value` puts plaintext into the tool-call record.
 
 Middleware keeps `/agent-connect-credential` out of `PUBLIC_PATHS`, unlike `/agent-connect`. Matching is by path segment (exact path or a `/` descendant), so the public `/agent-connect` entry does not cover `/agent-connect-credential`. This rule must stay: a signed token alone proves integrity, not who opened it, so the session is the second factor. The page source states the same rule.

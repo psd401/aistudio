@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a534e58af5d35269aa556703c7c8731dca85cfb8586ca81e50d9dc5292a770ff",
+  "pageVersion": "sha256:a59f8b43f5267e79d6e267adcff0be33f9df7001018a969d906f8aa7baf3d32f",
   "claims": [
     {
       "id": "claim_77a34f5ff3964d04a68307f349d577ae",
@@ -309,10 +309,20 @@
           "version": "repo-file-v1:sha256:ddcdbd816b090f03b9e1529307eec998440c499dcd8ac7aa5ee6d3e953b4ef09"
         }
       ]
+    },
+    {
+      "id": "claim_2d974177b0274a59a58aad1746dd4b70",
+      "statement": "The first-time agent account notice in infra/lambdas/agent-router/account-setup.ts is about provisioning the agent's own Google account, not Cognito identity sync; saveAccountStatus sends the notice only when a 'requested' status is saved for the first time (previous status none), and no other repository file imports this module.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/account-setup.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:b483bd72dbd3c55fd8a0d698abe2ddc022209cb8d610e2042ed28890ed3c2fc8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

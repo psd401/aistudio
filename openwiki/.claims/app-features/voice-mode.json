@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fe9ebc793fdbfc9e6bf75db4d96321c53bcc50847cf144ac5a1dcf5482caca00",
+  "pageVersion": "sha256:0f9b7b81aca110f74fc06d1faa5069a6d0887a0552f656ce8f6ccdce05e0e2d0",
   "claims": [
     {
       "id": "claim_f7cb53caa4cf4aa68745c8c25fa5a424",
@@ -11,7 +11,7 @@
           "version": "repo-lines-v1:sha256:6ba824322f4bb17ff175cb1fcc11574e7ca7e8064e715cb7ce1833affb4d8d99:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWY3Yjg2ZjUwNGNlM2UwZDcyMWMwZWI1MmVkYmRkMDViMmMxMzViN2ZlYjY5ODA5ODE2ZDA1ZjVlMDJiYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YzcxNmQwZjIyNGJmZWI0N2MxOWVjZGJiZWY5ZWU5NjEzMjk4NTQzMTk0MDE4YzcxNjFkYzJkNzQ5YTY5MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTQ2YWFiZGNmYzY3ZDZiZjIzY2M4YmU3NWZkM2E2ZGU0YmJiNWY2NmM3MGZlNTVlNGZiM2IxZmVkMWYzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://Dockerfile.graviton#L186-L214",
+          "resource": "repo://Dockerfile.graviton#L164-L192",
           "version": "repo-lines-v1:sha256:f177a7ff502ae96cc050b5b678b414563d81d176e3e458c19c3fa4d04cf4f769:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxMWY3Yjg2ZjUwNGNlM2UwZDcyMWMwZWI1MmVkYmRkMDViMmMxMzViN2ZlYjY5ODA5ODE2ZDA1ZjVlMDJiYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YzcxNmQwZjIyNGJmZWI0N2MxOWVjZGJiZWY5ZWU5NjEzMjk4NTQzMTk0MDE4YzcxNjFkYzJkNzQ5YTY5MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2OTQ2YWFiZGNmYzY3ZDZiZjIzY2M4YmU3NWZkM2E2ZGU0YmJiNWY2NmM3MGZlNTVlNGZiM2IxZmVkMWYzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         },
         {
           "resource": "repo://server.ts",
@@ -460,17 +460,35 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "version": "repo-file-v1:sha256:0d803c8d13c417b8fb508ecc370b332b085a399004f7eab858b88464f2c04585"
         },
         {
           "resource": "repo://server.ts#L1-L20",
           "version": "repo-lines-v1:sha256:dcb882e7a48f760ddcadf08db259f49b3a60c5e33b646b3a020eb32859892fc2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxODg4M2IwZjg2YWIzYzVkYmY5ZjYyMzU5MDU0ZjU3NTMwMmRlODBjNmU0M2Q3NjRmYzE0YTU5NjAwYTVjMGMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_98a7e6a062fd4d339e445f27d2e8dded",
+      "statement": "The package.json scripts dev and start run plain next dev and next start, which do not load server.ts or voice-server.js, so neither attaches the /api/nexus/voice WebSocket upgrade handler; voice is served only through dev:voice or dev:local (server.ts) in development or through the voice-server.js container command in production.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L176-L176",
+          "version": "repo-lines-v1:sha256:18c716d0f224bfeb47c19ecdbbef9ee9613298543194018c7161dc2d749a691b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThjNzE2ZDBmMjI0YmZlYjQ3YzE5ZWNkYmJlZjllZTk2MTMyOTg1NDMxOTQwMThjNzE2MWRjMmQ3NDlhNjkxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMThjNzE2ZDBmMjI0YmZlYjQ3YzE5ZWNkYmJlZjllZTk2MTMyOTg1NDMxOTQwMThjNzE2MWRjMmQ3NDlhNjkxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjJhMWQyNjJlOWNmZGZhMTYxNDIyMzBmYWY3YzYzY2Q1ZGM5Y2Y1YzE1MjVjZmEyMWMxNjllNTJhMjU4YTcwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://package.json#L117-L118",
+          "version": "repo-lines-v1:sha256:e43e7ca17b8e07bd94160c3b24476baffb79a8c67edff59050fe0fd4c39b2727:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ3NGMxYzlkODkwNmJmODI5MjMyNzIxY2ZmY2YzNDVjN2ZiYWExZGUwY2MxYjZlZmQzMzgyZDcxY2RlNDExOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzcyNGM3ZTBlNTM1N2Y5YjlmY2RhOWY4MDA4ODNiYmRkMGZkM2VmMzA3ZWVlYjZmYzczZjdiZjhjOGU4OGM5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNkMDUxNWU4NmIxNWExODFhOGZiMjY0MmIyZjEwNWMxNjk4N2M5YjliYmM5ODA1MjliZDdjOGJmZDQ0OTNlMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWFkY2I2ZjQxNDFkZWJiZmViMjQ5NWJiM2M4NTcxODU4NTkxZmIyODE4MTI1ZTM2ODQ4NmFiYWVkNWUyMmRmYSJ9"
+        },
+        {
+          "resource": "repo://package.json#L14-L18",
+          "version": "repo-lines-v1:sha256:c15c65fde27ecd19889382eaad8c283eaa053110a5f415e8282ed0fa0923e6f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMxY2Q4NjdiYzE0NDM1MTQ3NDhhOTJmNjQ4MmM2ZDg2NjFmZmE3ZjlkZWExYzFmNmUxODMxYmViMjAxNmY5NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RjNzlhMjI2YmZjNzNjN2IxYjI4OTMyNDE4YmRlMDdkODZlMmIwMTk4Mjc1NGE4NmU2ODg5Y2Q3ZTczODc0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI4YmFmNTA0ZTBmNDBkMDNiZjU4OWYzZTBmOWQ0YTNjYTk4N2E0YjExYmM4Y2I4Y2RkOWRmNDBiMDJhMmM5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmUwN2QwYmVkM2FkYzkwOTlkOWRjMWYzODhkY2NhODU5MzQwMTdiYjY4YjI4YzdmYWRmNjc2NmU3ZDhkNjY3NCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

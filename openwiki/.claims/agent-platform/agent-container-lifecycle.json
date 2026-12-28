@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:52f67fb49de8ed0f22728a4bdcba89a29e2c1efc778907588658098f0699296e",
+  "claims": [
+    {
+      "id": "claim_c5bedf310cdd40428076c5f6123391a7",
+      "statement": "AgentCore ends each session container 8 hours after it starts, and the agent-cron scheduler replaces an aged container so that the AgentCore limit does not cut off a turn mid-run and leave the owner's workspace lock held.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6c76d14dc79481d954065d144bf8947",
+      "statement": "REPLACE_SESSION_AFTER_S is computed as the 8-hour maximum minus a 1-hour idle allowance minus a 15-minute turn allowance, giving 6.75 hours (24,300 seconds); a container whose reported age is at or above this value is a candidate for replacement.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.test.ts",
+          "version": "repo-file-v1:sha256:13c64fc1e1b008f8be2d50f5e46207da6e1c9d5585de666aff2e6af9c3d17226"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_67a114bc93e04175bf6a2b7f7c1076e5",
+      "statement": "replaceAgedSession leaves the session running unless the turn saved the workspace, the container reported its age, the age is at least REPLACE_SESSION_AFTER_S, and at least 45 seconds of Lambda time remain (settle wait plus stop timeout plus 15 seconds).",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.test.ts",
+          "version": "repo-file-v1:sha256:13c64fc1e1b008f8be2d50f5e46207da6e1c9d5585de666aff2e6af9c3d17226"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_e4ab7f3c15bc4711afa1f432dc8f2f38",
+      "statement": "The container's age is reported as container_age_s only by a turn that confirmed workspace finalization and has no pending workspace save; an image that omits it yields an undefined age, so the scheduler never replaces that session.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py",
+          "version": "repo-file-v1:sha256:3f1fc029246a83c05ba20e8e79ebaebe5afaa39ede0a4cdcf6dbfc1a31cced8b"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:fdd8c42681e89040268dab22d9a2aa0533b1acf1923cde88245a99ed4f62be16"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5f0ad43a29e493fa6ad28c85c5d3871",
+      "statement": "Replacement sends StopRuntimeSession for the owner's runtime session id with a 10-second request timeout, after the scheduled turn result has been delivered, and it is performed inside the locked scheduled execution so the owner's workspace lock is still held during the stop.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:fdd8c42681e89040268dab22d9a2aa0533b1acf1923cde88245a99ed4f62be16"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_d167bbb00b07471aa64bfb2300df080d",
+      "statement": "After a stop that returns a 2xx status, or that gets no answer, replaceAgedSession waits 20 seconds (SESSION_STOP_SETTLE_MS) before returning, because an ending container can take up to 15 seconds and calls to the same session meanwhile receive a 409; a non-2xx stop response returns false without waiting.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.test.ts",
+          "version": "repo-file-v1:sha256:13c64fc1e1b008f8be2d50f5e46207da6e1c9d5585de666aff2e6af9c3d17226"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ba9f02c46ad472a87cfe79625a1fb99",
+      "statement": "replaceAgedSession never throws, because the turn it follows has already been delivered; failures are logged and reported as a false return.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        }
+      ]
+    },
+    {
+      "id": "claim_868555024ff744c9adddcaf4c5572a5d",
+      "statement": "The next scheduled turn for the same owner reuses the same AgentCore runtime session id, which is derived from the workspace prefix and build tag, so a stopped session is replaced by a new container under the same id rather than by a new identity.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:fdd8c42681e89040268dab22d9a2aa0533b1acf1923cde88245a99ed4f62be16"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/session-age.ts",
+          "version": "repo-file-v1:sha256:809d63d3a30fb1259e69505b95100ac2a6cacb2c1183b175ccbd6dfed0d4a290"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/workspace-identity.ts",
+          "version": "repo-file-v1:sha256:1260684ad5a51c80b14bbc16a34700688458d9b2d1053a26140712ef55c1bc5f"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffb78128ee374313aeea90ecbab3997f",
+      "statement": "The owner workspace lock id is derived only from the workspace prefix and does not rotate with deployments, so an old and a new container cannot checkpoint the same workspace concurrently.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/workspace-identity.ts",
+          "version": "repo-file-v1:sha256:1260684ad5a51c80b14bbc16a34700688458d9b2d1053a26140712ef55c1bc5f"
+        }
+      ]
+    },
+    {
+      "id": "claim_715f86d377324681a02273e9458887f5",
+      "statement": "The job lock is released after a scheduled execution only when the turn confirmed workspace finalization; a thrown or unconfirmed execution keeps the lock.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-cron/index.ts",
+          "version": "repo-file-v1:sha256:fdd8c42681e89040268dab22d9a2aa0533b1acf1923cde88245a99ed4f62be16"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-cron/job-lock.ts",
+          "version": "repo-file-v1:sha256:07aecc81389f26f39e7574c2895f8b6fba70c8c3f2e337045561e6b277189ed5"
+        }
+      ]
+    },
+    {
+      "id": "claim_0a1e2e54206648dbbfd03e040a42b567",
+      "statement": "The agent-cron role is granted bedrock-agentcore:StopRuntimeSession alongside the invoke actions, and both the dev and prod permission boundaries also allow StopRuntimeSession.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lib/agent-platform-stack.ts",
+          "version": "repo-file-v1:sha256:3bc1a0ed4fc4a1e180c4a34d9768f568705091443577c2dae0c60a8c8828cc3d"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/security/permission-boundaries/dev-boundary.json",
+          "version": "repo-file-v1:sha256:a23c351657a1a84f4af8dbd32472334386938a6e9ac93a1d671f1e09ad707417"
+        },
+        {
+          "resource": "repo://infra/lib/constructs/security/permission-boundaries/prod-boundary.json",
+          "version": "repo-file-v1:sha256:17354acfc52c1bf684a3a1bbcc1d3be4168ef655db2e10d303442283b6ee5b8a"
+        }
+      ]
+    },
+    {
+      "id": "claim_a89cd6700be9436f93444b63a2dbd343",
+      "statement": "The permission boundary caps every service role, so an action granted by a role's own policy is still refused by AWS if the boundary does not allow it; a unit test checks that both boundaries allow every runtime Invoke or Stop action the stack uses, after an earlier change omitted StopRuntimeSession from the boundary.",
+      "evidence": [
+        {
+          "resource": "repo://tests/unit/agentcore-boundary.test.ts",
+          "version": "repo-file-v1:sha256:8bf1b57b913032f803b2b8adb4e1331c251c90650141c1df09153f22e87409d2"
+        }
+      ]
+    },
+    {
+      "id": "claim_08d9debf4e434bcda3be16da85a16450",
+      "statement": "pull_workspace restores the owner's workspace from the storage broker and raises WorkspaceRestoreIncomplete when any object download fails, so a partial local tree never becomes a new remote generation and the push is suppressed.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/test_workspace_sync.py",
+          "version": "repo-file-v1:sha256:c05658abbcefc8a6790042240cbbf3f0e5fe1dcdc02d2f2c24bff401c9c0d86b"
+        },
+        {
+          "resource": "repo://infra/agent-image/workspace_sync.py",
+          "version": "repo-file-v1:sha256:ebea1f06a9f5eb6ad59d0e8ff82a081760a19d0c1be11589387bec3b4c355e75"
+        }
+      ]
+    },
+    {
+      "id": "claim_127fc21f98954440b9240e158a8759d9",
+      "statement": "During an exact restore, a workspace subdirectory that is deleted while the sidecar scan runs is skipped, but a missing workspace root raises FileNotFoundError and the restore fails.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/test_workspace_sync.py",
+          "version": "repo-file-v1:sha256:c05658abbcefc8a6790042240cbbf3f0e5fe1dcdc02d2f2c24bff401c9c0d86b"
+        },
+        {
+          "resource": "repo://infra/agent-image/workspace_sync.py",
+          "version": "repo-file-v1:sha256:ebea1f06a9f5eb6ad59d0e8ff82a081760a19d0c1be11589387bec3b4c355e75"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2b423e6952a4611aefdc0d477ff902d",
+      "statement": "Before OpenClaw starts for a turn, the wrapper converts legacy chats when the agent database's user_version is above 0 and below AGENT_SCHEMA_VERSION (48); if the conversion raises a SQLite error, it logs a warning and starts OpenClaw anyway.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/agentcore_wrapper.py",
+          "version": "repo-file-v1:sha256:3f1fc029246a83c05ba20e8e79ebaebe5afaa39ede0a4cdcf6dbfc1a31cced8b"
+        },
+        {
+          "resource": "repo://infra/agent-image/harness_adapter.py",
+          "version": "repo-file-v1:sha256:f80e595cd331de5f653485e5e5b8cef71f7514c0f15160050714b3fa414ddba2"
+        }
+      ]
+    },
+    {
+      "id": "claim_e077b9aec9704cafa06218756cfbba3e",
+      "statement": "convert_chats converts all chats in one transaction, removing retired pending-delivery, fallback-notice and memory-flush fields and non-numeric bookkeeping fields, and renaming provider, lastProvider and room to channel, lastChannel and groupChannel only when the new name is not already a string; unreadable entries are left for OpenClaw and unchanged entries are not rewritten.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/legacy_chats.py",
+          "version": "repo-file-v1:sha256:25a3cda9eee2a13b77c5d1a64e1c0e35dbd390828277441563c376287aa460ec"
+        },
+        {
+          "resource": "repo://infra/agent-image/test_legacy_chats.py",
+          "version": "repo-file-v1:sha256:4b79d4dca4bd3979bcbbbe26febb773704351f86bd1f4a49fb7963263925a22b"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f63085ff2264dcfac41ef5952f9ab83",
+      "statement": "The upgrade probe installs the previous release's databases and sign-in files in the built image, requires each database's schema version to rise to the expected agent schema, checks that a saved reply survives, and repeats the gateway start on a workspace whose files were copied as a restore would.",
+      "evidence": [
+        {
+          "resource": "repo://infra/agent-image/upgrade_probe/probe.py",
+          "version": "repo-file-v1:sha256:c47403a0c8c9043502acf59a226c01db5b252ddf412151b0b49129f66bc646b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_367a2139e7be49b19e45ea6db1f91641",
+      "statement": "rollBackWorkspace takes a workspace back to the checkpoint manifest current before a given time without deleting object versions, and reports unchanged, restore, empty or blocked; it blocks when a saved file version is gone or when no earlier checkpoint exists and the time is 30 days or more in the past.",
+      "evidence": [
+        {
+          "resource": "repo://lib/agent-workspace/checkpoint-rollback.ts",
+          "version": "repo-file-v1:sha256:0d87d2133a7c185a98a66dc8cbf63d7167c20b25757900b360ea16270d98be4c"
+        }
+      ]
+    },
+    {
+      "id": "claim_5660832ef4af40449cc1565785a223a3",
+      "statement": "The roll-back-workspaces script requires an ISO time with a zone that is not in the future, reports only unless --apply is given, and should be run only while no agent is running.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/roll-back-workspaces.ts",
+          "version": "repo-file-v1:sha256:8b62359a70997c2b90de08af868ebb92a43183dfad5013fd14bc858d653cfc24"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-28T08:17:09.449Z"
+  }
+}

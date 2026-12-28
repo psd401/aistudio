@@ -1,10 +1,12 @@
 ---
 type: "Reference"
 title: "Voice Mode"
+description: "Voice conversations in Nexus: the browser voice UI, the /api/nexus/voice WebSocket handler, the Gemini Live provider, transcript persistence, and the voice-server.js and server.ts custom-server processes with the ws-handler bundle build."
+tags: [voice, websocket, gemini-live, nexus, custom-server]
 openwiki_generated: true
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -68,7 +70,7 @@ sources:
     resource: repo://tests/e2e/voice-mode.spec.ts
   - id: openwiki-source-1cde5f6819eea308b60444de
     resource: repo://voice-server.js
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 
@@ -102,7 +104,11 @@ This page covers four layers:
 
 ## Runtime topology
 
-Production runs `node voice-server.js` as the container command. In the `Dockerfile` and `Dockerfile.graviton` runner stages, `voice-server.js` is copied to `/app` and set as `CMD`, next to the Next.js standalone output and the two pre-built WebSocket bundles. The builder stage creates those bundles in one `RUN` step with `node scripts/build-voice-ws-handler.mjs` and `node scripts/build-collab-ws-handler.mjs`, then asserts that both files exist. In development, `Dockerfile.dev` runs `bun run server.ts` instead. The `dev:voice` package script (`package.json`) runs the same `server.ts` with a local `DATABASE_URL`, `DB_SSL=false`, and `IS_LOCAL_DEV=true`, so it uses the development path rather than `voice-server.js`. The repository's `docker-compose.yml` contains no voice-specific settings, so port and environment wiring for voice comes from the Dockerfiles and the deploy configuration, not from compose.
+Production runs `node voice-server.js` as the container command. In the `Dockerfile` and `Dockerfile.graviton` runner stages, `voice-server.js` is copied to `/app` and set as `CMD`, next to the Next.js standalone output and the two pre-built WebSocket bundles. The builder stage creates those bundles in one `RUN` step with `node scripts/build-voice-ws-handler.mjs` and `node scripts/build-collab-ws-handler.mjs`, then asserts that both files exist. In development, `Dockerfile.dev` runs `bun run server.ts` instead (its `CMD`). The `dev:voice` package script (`package.json`) runs the same `server.ts` with a local `DATABASE_URL`, `DB_SSL=false`, and `IS_LOCAL_DEV=true`, so it uses the development path rather than `voice-server.js`. The `dev:local` script is the same command without the voice label.
+
+The other two Next.js scripts do not serve voice. `dev` runs `next dev` and `start` runs `next start`; neither loads `server.ts` or `voice-server.js`, so neither attaches the `/api/nexus/voice` upgrade handler. Voice therefore works only when the app is started through `dev:voice` or `dev:local` (development) or through the container's `voice-server.js` command (production). The `build:voice-ws-handler` script is a thin wrapper that runs `scripts/build-voice-ws-handler.mjs` with `node`; the Dockerfiles call the script file directly.
+
+The repository's `docker-compose.yml` contains no voice-specific settings, so port and environment wiring for voice comes from the Dockerfiles and the deploy configuration, not from compose.
 
 ### voice-server.js
 

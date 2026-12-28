@@ -76,7 +76,7 @@ openwiki:
     - bun run test:streaming:contract
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-2f66f0b530b94a15918fdf81
     resource: repo://app/api/assistant-architect/execute/route.ts
@@ -90,6 +90,12 @@ sources:
     resource: repo://app/api/nexus/chat/stream-headers.ts
   - id: openwiki-source-34a446f78e4e13580c857b5c
     resource: repo://components/assistant-ui/thread.tsx
+  - id: openwiki-source-160f379d4ffe09d91a691f0b
+    resource: repo://infra/lambdas/agent-router/index.ts
+  - id: openwiki-source-a54ee1808eca60f594400a4c
+    resource: repo://infra/lambdas/agent-router/live-progress.ts
+  - id: openwiki-source-49e950ed01709af914998044
+    resource: repo://infra/lambdas/agent-router/turn-line.ts
   - id: openwiki-source-a8a90baf626ce349e826ab89
     resource: repo://infra/lib/constructs/ecs-service.ts
   - id: openwiki-source-4db02cab7619b56995bd8965
@@ -116,7 +122,7 @@ sources:
     resource: repo://lib/tools/direct-render-tools.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Streaming Architecture
@@ -806,10 +812,11 @@ New routes that stream AI responses should:
 
 **E2E note**: Uses mocked network responses (not real multi-minute delays). Tests wire format and client behavior.
 
-**Suite scripts** (`package.json`):
-- `bun run test:streaming` runs `jest lib/streaming/__tests__` with `--testPathIgnorePatterns=contracts`, so it excludes the contract suite.
+**Suite scripts** (verified against `package.json`, lines 80-92):
+- `bun run test:streaming` runs `jest lib/streaming/__tests__ --testPathIgnorePatterns=contracts`, so it excludes the contract suite.
+- `bun run test:streaming:integration` runs jest on `**/*streaming*.test.ts`, excluding `contracts` and `mock-sse-factory`.
 - `bun run test:streaming:contract` runs `jest lib/streaming/__tests__/contracts --testTimeout=60000`. The contract suite checks the AI SDK's stream behavior (`vercel-ai-sdk.contract.test.ts`).
-- `bun run preflight:ai-sdk-upgrade` chains the contract suite, the streaming suite, and `bun run typecheck`, so run it when the `ai` package version changes.
+- `bun run preflight:ai-sdk-upgrade` chains `test:streaming:contract`, `test:streaming`, and `bun run typecheck`, so run it when the `ai` package version changes.
 
 ### Silent Failure Pattern
 
@@ -832,6 +839,16 @@ controller.enqueue(new TextEncoder().encode(': keep-alive\n\n'))
   - Nexus Chat: 1800s (30min)
   - Assistant Architect: 900s (15min)
 - **WebSocket Constraints**: `lib/voice/constants.ts` — Same ALB timeout applies to WebSocket path
+
+## Google Chat Turns Are Not SSE
+
+Turns that arrive through Google Chat are handled by the agent router Lambda (`infra/lambdas/agent-router/`), not by the SSE path above. Its live progress message is a separate mechanism:
+
+- `live-progress.ts` drives a live Chat message through `spaces.streamMessages`, called over REST. It is best effort; the final reply is posted the ordinary way if the live message fails.
+- The live message is off unless `CHAT_LIVE_PROGRESS` is `true` (read in `index.ts`).
+- `turn-line.ts` records waiting turns per workspace in DynamoDB so they run in arrival order. It decides only order; the session lock still decides who may run.
+
+The SSE keep-alive wrapper and the stream-layer rules in this page do not govern this path.
 
 ## See Also
 

@@ -9,6 +9,7 @@ openwiki:
   source_paths:
     - app/api/agent/github-execute/route.ts
     - lib/agent-github/command-executor.ts
+    - infra/agent-image/bin/gh-wrapper.sh
     - infra/agent-image/skills/_shared/github-cli.js
     - infra/agent-image/skills/psd-github/SKILL.md
     - infra/agent-image/skills/_shared/agent-broker.js
@@ -26,12 +27,14 @@ openwiki:
     - bunx jest --silent tests/unit/lib/agent-github/command-executor.test.ts tests/unit/agent-email-task-route.test.ts
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T08:19:19.671Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-4cf12cf6a2c573dde17ddb98
     resource: repo://app/api/agent/github-execute/route.ts
   - id: openwiki-source-ed73496a18c78dbeb22ed7da
     resource: repo://infra/agent-image/agentcore_wrapper.py
+  - id: openwiki-source-a76b91b9a4fb4129bacb0b72
+    resource: repo://infra/agent-image/bin/gh-wrapper.sh
   - id: openwiki-source-762328e787f7a8d49eca9d5d
     resource: repo://infra/agent-image/mantle_proxy.py
   - id: openwiki-source-889251d1e864b30b02b527b3
@@ -46,12 +49,12 @@ sources:
     resource: repo://tests/unit/agent-email-task-route.test.ts
   - id: openwiki-source-e64d255d82d499bc52c8aae9
     resource: repo://tests/unit/lib/agent-github/command-executor.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-07T08:19:19.671Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # GitHub Command Broker and Scheduled Read-Only Access
 
-Agents reach GitHub through the `psd-github` skill, which runs the `gh` CLI inside the agent container. The `gh` wrapper hands the argv to the shared broker helper `_shared/github-cli.js`, which posts it to `/api/agent/github-execute` through `_shared/agent-broker.js`. The skill never holds a GitHub token. The web tier decides whether the command may run, then executes `gh` with the owner's stored token. This page covers that broker, the per-invocation-mode policy that decides what each caller may do, and the change rules for the allowlists.
+Agents reach GitHub through the `psd-github` skill, which runs the `gh` CLI inside the agent container. The `gh` wrapper (`infra/agent-image/bin/gh-wrapper.sh`) hands the argv to the shared broker helper `_shared/github-cli.js`, which posts it to `/api/agent/github-execute` through `_shared/agent-broker.js`. The skill never holds a GitHub token. The web tier decides whether the command may run, then executes `gh` with the owner's stored token. This page covers that broker, the per-invocation-mode policy that decides what each caller may do, and the change rules for the allowlists.
 
 It is one of the broker routes listed in the agent image's `ALLOWED_AGENT_BROKER_ROUTES` in `infra/agent-image/mantle_proxy.py`, next to `/api/agent/workspace-execute` and `/api/agent/schedules`. The general skill catalog and the other broker surfaces are in the [Agent Platform Overview](overview.md). The owner's token is collected through the one-time link described in [Credential Entry](credential-entry.md).
 

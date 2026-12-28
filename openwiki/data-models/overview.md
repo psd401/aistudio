@@ -5,7 +5,7 @@ description: Drizzle ORM schema organization on Aurora PostgreSQL, the key table
 tags: [database, schema, drizzle, postgresql, migrations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -47,7 +47,7 @@ sources:
     resource: repo://lib/db/schema/tables/repository-items.ts
   - id: openwiki-source-261aae8d7c019cc50d8ef107
     resource: repo://tests/unit/db-migration-manifest.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Data Models
@@ -457,7 +457,7 @@ The Drizzle schema is the source for drizzle-kit, but production and local datab
 `/infra/database/migrations.json` has two arrays:
 
 - `initialSetupFiles`: `001-enums.sql` through `005-initial-data.sql`. These are the immutable baseline.
-- `migrationFiles`: every later migration, in order, from `010-knowledge-repositories.sql` through `192-atrium-private-by-default.sql`.
+- `migrationFiles`: every later migration, in order, from `010-knowledge-repositories.sql` through `198-agent-consent-request-detail.sql`.
 
 The manifest is the only source of truth for execution. `scripts/db/run-migrations.ts` and the deploy Lambda iterate only these two arrays, with no directory scan, so a SQL file that is not listed never runs.
 
@@ -474,7 +474,7 @@ Use `bun run migration:create` for hand-written SQL and `bun run migration:list`
 ### Migration Rules
 
 - **Files 001-005 are IMMUTABLE.** Never modify `001-enums.sql` through `005-initial-data.sql` (`/AGENTS.md`). The manifest lists them under `initialSetupFiles`, and no later migration edits them.
-- **Only add migrations numbered 010 or higher.** Numbering continues from the highest existing file (currently 192). Two legacy entries, `11_textract_jobs.sql` and `12_textract_usage.sql`, predate this rule and are kept as they are.
+- **Only add migrations numbered 010 or higher.** Numbering continues from the highest existing file (currently 198, so the next new file is 199). Two legacy entries, `11_textract_jobs.sql` and `12_textract_usage.sql`, predate this rule and are kept as they are.
 - **Always register new files in `migrationFiles`.** `/AGENTS.md` requires it, and `tests/unit/db-migration-manifest.test.ts` fails when a schema file on disk is not listed, when a listed file is missing, or when a file is listed twice.
 - **Rollback scripts are not forward migrations.** Files named `*-rollback.sql` (for example `028-nexus-schema-rollback.sql`) are operator-run recovery scripts. The manifest test excludes them on purpose.
 - **Every `updated_at` table needs the trigger.** A table with an `updated_at` column needs a `CREATE TRIGGER ... BEFORE UPDATE ... EXECUTE FUNCTION update_updated_at_column()` in its migration, as in migrations 085, 096, 116, and 157. The function itself is defined in migration 017. The trigger is a single statement with no `DO $$` block, which keeps it compatible with the statement splitter.

@@ -26,7 +26,7 @@ openwiki:
     - bunx jest --silent agent-token-sync agent-connect-data-page auth-jwt-callback
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-03f9da4fd530a6b534a74727
     resource: repo://actions/db/get-current-user-action.ts
@@ -36,6 +36,8 @@ sources:
     resource: repo://auth.ts
   - id: openwiki-source-41170b30b1df71795cf1d805
     resource: repo://infra/agent-image/skills/psd-data/common.js
+  - id: openwiki-source-cc6967c25a7f474b6794428f
+    resource: repo://infra/lambdas/agent-router/account-setup.ts
   - id: openwiki-source-4d6937ea85d328f4a9972422
     resource: repo://infra/lambdas/group-sync/index.ts
   - id: openwiki-source-bc200f84daee9756cd4829df
@@ -54,7 +56,7 @@ sources:
     resource: repo://scripts/agent-workspace/purge-expired-cognito-refresh-secrets.ts
   - id: openwiki-source-bcf27f569bfc1f67e3cc47eb
     resource: repo://tests/unit/lib/auth/edge-refresh-boundary.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Cognito Token Sync
@@ -216,6 +218,7 @@ Within `persistCognitoRefreshSecret()`, `PutSecretValue` runs first. On `Resourc
 - **Adding a mirror caller**: decide whether it may create. Creation must stay on an explicit user action. Passing an option from `auth.ts` is a cost regression, and the sign-in test is the guard.
 - **Purge changes**: keep the dry-run default and the re-check before delete. Run dev first, as the script header says.
 - **Non-goals**: the mirror does not manage the workspace or Google Workspace user slots. Those use separate secrets, such as `google-workspace-user`, described in the [Infrastructure Overview](../infrastructure/overview.md#secrets-management).
+- **First-time agent account notice**: `infra/lambdas/agent-router/account-setup.ts` holds the one-time notice that tells a new person their first file must wait while the agent's own Google account is created. It concerns Google account provisioning, not Cognito. The file defines `saveAccountStatus()`, which sends the notice only when the save of a `requested` status succeeds and the previous status was `none`. No other file in the repository imports it, so this page does not treat that notice as part of the Cognito sync flow.
 
 ## Focused tests
 

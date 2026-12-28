@@ -32,7 +32,7 @@ openwiki:
     - bun run test:skill:schedules
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-4b76cce485b0f46518224aed
     resource: repo://app/api/agent/schedules/route.ts
@@ -42,6 +42,8 @@ sources:
     resource: repo://infra/agent-image/skills/psd-schedules/create.js
   - id: openwiki-source-bab7186e7af02dbb3b1b1dcc
     resource: repo://infra/agent-image/skills/psd-schedules/SKILL.md
+  - id: openwiki-source-ce72fa75d6145acb5aa97734
+    resource: repo://infra/lambdas/agent-cron/sign-in-pause.ts
   - id: openwiki-source-4529903bad6fb6a781288831
     resource: repo://lib/agent-schedules/schedule-audit.ts
   - id: openwiki-source-e253585dedfba3be3c6bd018
@@ -60,7 +62,7 @@ sources:
     resource: repo://tests/unit/agent-schedules-cron-domains.test.ts
   - id: openwiki-source-2781b16d271518ed0bec85db
     resource: repo://tests/unit/agent-schedules-service.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Agent Schedules
@@ -130,7 +132,8 @@ Tests that pin these behaviors: `tests/unit/agent-schedules-cron-domains.test.ts
 |---|---|---|
 | `schedulerExpression` | Normalized expression EventBridge holds | What the schedule means; the raw `cronExpression` is only what was typed |
 | `description` | `describeScheduleExpression` | Plain language, for example `At 6:30 AM, on Sunday through Thursday` |
-| `nextRuns` | `describeScheduleExpression`, three occurrences | ISO 8601 with the schedule timezone's offset; empty when `enabled` is false |
+| `nextRuns` | `describeScheduleExpression`, three occurrences | ISO 8601 with the schedule timezone's offset; empty when `enabled` is false or the schedule's sign-in is paused |
+| `signInNeeded` | Stored `signInNeeded` on the record | The service the schedule cannot sign in to, as `{ service, paused }`, or null. Written by the agent-cron Lambda, not by create or update |
 | `consecutiveFailures`, `consecutiveFailuresCapped`, `failing` | `consecutiveFailuresBySchedule` | Run health. Only `list` computes these. `create` and `update` return the zero defaults (`0`, `false`), so an agent must call `list` to learn whether a schedule is failing. Meaning and thresholds are in [Schedule Failure Streaks and Owner Notices](schedule-failure-notices.md). |
 
 `describeScheduleExpression` computes occurrences directly rather than through a general cron library, because the EventBridge dialect is specific. It uses `Intl` for timezone offsets, so a DST transition holds the local wall clock, and it searches at most about five years (`MAX_SEARCH_DAYS`). It never throws: an expression it cannot read returns the raw expression as `description` and no `nextRuns`.
@@ -141,6 +144,7 @@ Invariants to preserve:
 - **Rate anchoring.** EventBridge restarts a `rate(...)` interval at create and update, so fire times are computed from the record's `updatedAt`, not from now. Without a usable anchor the result has no fire times rather than wrong ones.
 - **Representable range.** `rate(...)` has no upper bound, so projected instants can leave the `Date` range. Such occurrences are dropped before `Intl` is called, because `formatToParts` throws on them and would fail the whole list.
 - **Disabled schedules.** A disabled schedule is held by EventBridge and reports no upcoming runs, while its description still reads back.
+- **Paused sign-in.** A schedule whose `signInNeeded` is `paused` also reports no upcoming runs. The pause is written and removed by agent-cron (`infra/lambdas/agent-cron/sign-in-pause.ts`): each fire checks for the sign-in and stops before any agent turn. An `update` with `enabled: true` clears `paused` and keeps the `signInNeeded` record, so the owner's explicit resume runs the job without that service.
 - **Degraded rows.** `publicDegradedSchedule` describes rows that fail normal parsing, using the stored `cronExpression` when no scheduler expression exists.
 
 ```mermaid
@@ -169,26 +173,30 @@ The skill side is documented in `infra/agent-image/skills/psd-schedules/SKILL.md
 
 Agents used to recover from a failed create by retrying under a slightly different name, which left several near-identical schedules running. Two refusals now stop that. Both return HTTP 409 with the id of the schedule the agent should change instead. They are not applied in the same way on every path: the duplicate check covers create and update, while the name refusal is a create-path behavior (see the update gap below).
 
-```mermaid
+<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: a semicolon inside a label breaks rendering; rephrase the label. -->
+```text
 flowchart TD
-    A["create, or update"] --> B["reconcileOwnerMetadata reads all owner records"]
+    A["create, or update"] --> B["reconcileOwnerMetadata reads owner records and reconciles quota and name-guard rows"]
     B --> C{"Refusal needed and confirmNew not set?"}
     C -- "create, or update that becomes a running job" --> D{"Another enabled schedule with same cadence, timezone, and prompt prefix?"}
     D -- yes --> E["409 possible_duplicate with existing id"]
     D -- no --> F["create: TransactWrite quota item and name-guard item"]
     C -- no --> F
-    F -- cancelled --> G{"CancellationReasons: which item failed?"}
-    G -- "name guard" --> H["409 name_conflict with existing id"]
-    G -- "quota" --> I["429 quota exceeded"]
-    G -- "probe unreadable" --> J["Sync error, never reported as quota"]
+    F -- cancelled --> G{"CancellationReasons present?"}
+    G -- "name-guard item failed" --> H["409 name_conflict; id from guard read, null if that read fails"]
+    G -- "quota item failed" --> I["429 quota exceeded"]
+    G -- "no reasons: probe guard row" --> P{"Probe result"}
+    P -- taken --> H
+    P -- free --> I
+    P -- unreadable --> J["Sync error, never reported as quota"]
     F -- ok --> K["Schedule written"]
     A -- "update that renames" --> U["update TransactWrite: name-guard Delete and Put, record Put"]
     U -- cancelled --> V["Not mapped to name_conflict: route returns 502 Schedule operation failed"]
 ```
 
-*Caption: the duplicate check runs before any schedule write, so a refusal leaves nothing to roll back. The name-conflict classification is read from the create transaction's own cancellation reasons; the update rename transaction has no equivalent mapping.*
+*Caption: the duplicate check runs before any schedule write, so a refusal leaves no schedule to roll back. The owner-metadata reconciliation that runs first may write quota and name-guard reconciliation rows. The name-conflict classification is read from the create transaction's cancellation reasons; the update rename transaction has no equivalent mapping.*
 
-- **Name conflict (`name_conflict`, create only).** The name guard row is keyed by a hash of the trimmed, lower-cased name. `createCancellationError` reads the per-item `CancellationReasons` from the failed create `TransactWrite`. A failed name-guard item is a name conflict, and its existing id comes from a consistent read of the guard row. Without the reasons, the code falls back to probing the guard row. A failed read is reported as a sync error, never as quota, because quota is what drove agents to rename.
+- **Name conflict (`name_conflict`, create only).** The name guard row is keyed by a hash of the trimmed, lower-cased name. `createCancellationError` reads the per-item `CancellationReasons` from the failed create `TransactWrite`. A failed name-guard item is a name conflict, and its existing id comes from a consistent read of the guard row (null if that read fails). A failed quota item is reported as quota exceeded. When DynamoDB returns no reasons, the code probes the guard row instead: a taken row is a name conflict, a free row is quota, and a failed read is reported as a sync error, never as quota, because quota is what drove agents to rename.
 - **Update rename gap.** `update` writes the name guard and the record in a separate `TransactWrite` (`updateWhileLocked`) with no cancellation mapping. If the new name is taken, the `TransactionCanceledException` is not converted to `AgentScheduleNameConflictError`; the route's `scheduleErrorResponse` falls through to its generic branch and returns HTTP 502 `Schedule operation failed`. An agent renaming a schedule into a taken name therefore gets no `name_conflict` code and no existing id. Until this is fixed, the skill's guidance to `update` the schedule a 409 names only covers refusals that do arrive as 409.
 - **Possible duplicate (`possible_duplicate`).** `findLikelyDuplicate` matches an **enabled** record that has a different name, the same `schedulerExpression`, the same timezone, and the same first 200 normalized prompt characters (`DUPLICATE_PROMPT_PREFIX_LENGTH`). The timezone is compared separately because the same cron in two zones fires hours apart. A same-name record is excluded so that it reports as `name_conflict` on create, which `confirmNew` cannot clear.
 - **Update gate.** `becomesRunningJob` gates the update check. It applies only when the update enables a schedule or changes the cadence, timezone, or prompt of an enabled one. A rename alone is never refused, so a legacy pair that already double-fires can still be renamed.
@@ -223,7 +231,7 @@ The script's output includes `nextRuns` for each finding, computed from the stor
 ## Change Guidance
 
 - **Changing cron rules.** Edit `validation.ts` first, then port the same check to `common.js`. Update both test suites. Run `bunx jest --silent agent-schedules` and `bun run test:skill:schedules`, and confirm the seconds-first and numeric day-of-week cases still fail on both paths.
-- **Changing read-back wording or fire times.** Edit `schedule-description.ts`. Check that `service.ts` still suppresses `nextRuns` for disabled rows and that the degraded path still anchors `rate(...)` on `updatedAt`.
+- **Changing read-back wording or fire times.** Edit `schedule-description.ts`. Check that `service.ts` still suppresses `nextRuns` for disabled rows and for paused sign-in, and that the degraded path still anchors `rate(...)` on `updatedAt`.
 - **Changing audit heuristics.** Edit `schedule-audit.ts`. Keep the cadence-word precedence and the full-domain rule, which were both added after false positives in correct schedules.
 - **Changing the skill's read-back instructions.** Edit `psd-schedules/SKILL.md`. The read-back table there names the fields the broker returns, so keep it in step with `publicSchedule`.
 - **Changing duplicate rules.** Edit `findLikelyDuplicate` or `becomesRunningJob` in `service.ts`, and keep create and update on the same duplicate check. The 409 `details` shape is a closed union (`AgentScheduleConflictDetails`), so a new refusal code needs a type change, a route test, and a row in the skill's `SKILL.md` table of codes.

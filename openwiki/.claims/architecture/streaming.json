@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:83237060c4fc1c63ea24da12fc6b83b302070d4b1aa4c9e2dc92514196a344b6",
+  "pageVersion": "sha256:12eab624ca738beb865557afa2d4a80c9e4f5e32f5f0f088d6eb11739907da09",
   "claims": [
     {
       "id": "claim_942a8b5714db4832a3dc249d69793fa0",
@@ -242,21 +242,39 @@
     },
     {
       "id": "claim_187308966092497bbe497d24d83a47a2",
-      "statement": "The streaming test scripts are split by suite: `test:streaming` runs jest over lib/streaming/__tests__ excluding the contracts directory, and `test:streaming:contract` runs only lib/streaming/__tests__/contracts with a 60s test timeout; `preflight:ai-sdk-upgrade` chains the contract suite, the streaming suite, and typecheck.",
+      "statement": "The streaming test scripts in package.json are: `test:streaming` runs `jest lib/streaming/__tests__ --testPathIgnorePatterns=contracts`; `test:streaming:integration` runs jest on `**/*streaming*.test.ts` excluding `contracts` and `mock-sse-factory`; `test:streaming:contract` runs `jest lib/streaming/__tests__/contracts --testTimeout=60000`, which covers the AI SDK contract suite; and `preflight:ai-sdk-upgrade` chains `test:streaming:contract`, `test:streaming`, and `typecheck`.",
       "evidence": [
         {
           "resource": "repo://lib/streaming/__tests__/contracts/vercel-ai-sdk.contract.test.ts",
           "version": "repo-file-v1:sha256:3630dbe2de95c190058b36c09f883f06d0960c3b2de659353b85b68f5d37f112"
         },
         {
-          "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:7ddd7390f242d36aeff487e52f8fbd2d0134666b51c6ca163ed99efa8d87c261"
+          "resource": "repo://package.json#L80-L92",
+          "version": "repo-lines-v1:sha256:5bf2a34059d1f240fe2a8655e7afdfeb4a96a05a2485f07b31902f452aeb16cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkYTFkN2NkODE5M2Q4ZjM3MGYxNGFiNGI0MTY3OGU2ZjM4NWIxMzNhNDhjZTNlMDNiZjQ3MTE0OGUxM2FiNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZWE3NTZhNjU0ZTQwMGY1Nzk4YjU0ZGI4NGI2ODA1MTllNjdlNzQzZjIzZjZlOGIyMjgyYjA3NGUyMDJkY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMmFiN2VmNmJiMDJlMGI2Zjg0ZGFkZGI4ZjM0MGZlNTlhNGM4ZmQ3NjJmNjFkMzk4ZjY1NzE0NzVkYTQyMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4Yjk2N2FhZDlhZmVmODM4NTIxNjhlMDgyY2U1MWE5OTVhM2Y3MWZlNzdhMzBjN2NkMjgxNGIwOWRmMWQwYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_872c4ead6a8c42ec8e1537f3484f6f14",
+      "statement": "Google Chat turns handled by the agent-router Lambda do not use the SSE stream path. Their live progress message is written through Chat's spaces.streamMessages REST API, is best effort, is enabled only when CHAT_LIVE_PROGRESS is 'true', and turn-line records waiting turns per workspace only to order them.",
+      "evidence": [
+        {
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L2885-L2890",
+          "version": "repo-lines-v1:sha256:b1d6cc0ea95234109ed70e8355faf1b06bca4a7f2cd69876fc8bbe59fff7a2ef:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhlNWU0MGM4YmYzYTk2NjY1MWNkNzczOGFmNjkzNjg2OTE0MjRlNjFlZTdlYTdiNjY2Y2UwYWRmZGJlNzhiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzMzAxOWZhNWEyOWY0NzJhNTY0NTJlMWY2N2MyMmY3YWQyY2UwMmFiMzJjZDk4NmQ3N2JlZTk4ZDhhM2UwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWIwYjA0ZjczYTA5ZTA4OGJiYWFhMDM5NTA3OTY1ZGVlZDA2YTIwY2RlOGUzZWQ3ZjQzMjBiNjBhMGQzMmJhZCJ9"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/live-progress.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:673ed61aec3605abc71008a3cba45f972a05c067d18b8baeb4684b3b4c4c527b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwY2YxMjMyMWQyMjI3Njg3OTNhZjg1ZmIwZmI1M2ZkOGMzNzgyMTU3NTJlMmVmNTZiZWE3ZjYxMThiMmM3Y2UifQ"
+        },
+        {
+          "resource": "repo://infra/lambdas/agent-router/turn-line.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:c0b961dbc75fb89f5a727f729490bf255a7119d11b9a08f9dce840a2113877f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxY2MzZWUxNzIxZDliNWU3ZmM5NWM1MzljNWUxMTBmYTZlMmM3YmRkNDEyMDVkNjE2Yjc5OGM4NjRhNzQ5ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjYWMxZTQ2MmMxZWEzZmE2Y2YzYTZlYjMzNzE4ZmQ5OWNhMzE1OTkxNGRkOGYxNzQ4OTRkNmNkN2ZhMGJkZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YTdlMWMxYzdlNzdkMTdkYTA0NzMwYTVhNWFkZTViOTUwZDhjNzAxZDJiZTI0ZTJiNWEzZWUzNGFkM2E1YTIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

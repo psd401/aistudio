@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6f36fd9af65ae482100b8685bb418a2a7704d5269217e58b99bd5ec64d56b103",
+  "pageVersion": "sha256:6ee051df827024cda5b2f2dd733cd97295f697ac9d948e4fddde42dbcfce2224",
   "claims": [
     {
       "id": "claim_8218e234bc7944eaadc3eb2c6a1bb3a7",
@@ -33,7 +33,7 @@
           "version": "repo-lines-v1:sha256:2bdbb314e6796f06d26bd041c395d466e8188d855d4236a2a0c501c8f00680ef:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODA3YjM2YzMwYWUxMGIwNDk1ZGEzOTkxNTk4NjViOTY2NGI3OTBmMzY2MWJlNWJiODEwODU0MTFiNzQzNTU5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjBhODYxMTcyZTY0ZGVmN2E1NTAxN2ZlZDc5YzgyMTY4YzA2ZTc5ZGM2ZWE0YjQ4NWIwZmQ3ZjU3MDFjZDE1MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg5MzE2ZGFiMThlODQwZDE4NDRhMmYyMzNhNzliMDQ3Njk0MWE3OWVhOGU2ZWYzNjA1MDJjOTNkYmEwODVkOCJ9"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml#L637-L655",
+          "resource": "repo://.github/workflows/ci.yml#L671-L689",
           "version": "repo-lines-v1:sha256:683e32c339bdb252b16555008ac5dad1b2ebdb3564f5770dbda62c458be45337:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTUwZTUzMGYwNjk4M2U1NTNjNzg0MDg0NzNiY2Y2OTEzOGM1ZGQ3ZjZkNjRmYjg0YjBjZmI3MWViMTY1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmZDliYzQxYmYyNmZjZmY2MTAxZTI2MjBkMzIzY2IzYjYzZjI0ODRiYWE5MWQ1MDc4ZDg4NTNiMzEzMzk2ZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMWU1ZWRjMDMxZGYyMmY3OWQ0Yjc0NzlhMzhjNjNjYzNhZmJjMTgxZDU3MTU0NDk5YTU0OTNmYjUzNDI2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1MGJlZmIwMDQwMGUxMmY0NTc1ODBiZTYyMzUxNGNmYjI2NjNkOGEyY2NiZTNjMzUwOTI4NDZkNzYwMDkzNTYifQ"
         }
       ]
@@ -50,12 +50,8 @@
     },
     {
       "id": "claim_221c067612cc49b7a38b8ed865c225bf",
-      "statement": "Production database migrations require completing docs/operations/production-migration-checklist.md first, and the pre-deployment database checklist requires the Aurora HTTP endpoint enabled and review of migration SQL before deploying.",
+      "statement": "The database pre-deployment checklist, not the production migration checklist, is the gate for any deploy that runs database migrations: it requires the Aurora HTTP endpoint to be enabled and the migration SQL to be reviewed before deploying. The production migration checklist is a dated one-off procedure for the production VPC consolidation cutover (snapshot, stack destroy and redeploy, rollback).",
       "evidence": [
-        {
-          "resource": "repo://docs/README.md",
-          "version": "repo-file-v1:sha256:2245dc06edc69a9f1cd756ddbf18edb346dba46ff2c8527421c410bf7a0d43ea"
-        },
         {
           "resource": "repo://docs/operations/production-migration-checklist.md",
           "version": "repo-file-v1:sha256:fc6cd68f6d003efd8ae8354d09a5fe46636e1642f44227d85ae5960948d3f533"
@@ -76,7 +72,7 @@
         },
         {
           "resource": "repo://infra/database/migrations.json",
-          "version": "repo-file-v1:sha256:0b11ecaa1121537d770c3004f5452d8c81d47b33b5707de232450f16c523f342"
+          "version": "repo-file-v1:sha256:92954925d9dec967510da8b1f1b978343b4d90fae4f49876364f8d40798bdf14"
         }
       ]
     },
@@ -148,7 +144,7 @@
     },
     {
       "id": "claim_ffcdee8354ab4df5b1ca851f6639db6d",
-      "statement": "The agent image build gate in infra/agent-image/build-and-push.sh refuses to push an image unless it passes eight checks: static checks before the build, plugin-aware validation inside the image, a read-only dev and prod workspace inventory, restored host-state contract, boot probe, and canary turn.",
+      "statement": "The agent image build script refuses to push unless eight checks pass: a BLOCKER(prod) marker scan plus three static checks (instruction budget, config self-consistency, cross-language workspace persistence contract) run before the Docker build; a read-only dev and prod workspace inventory runs before the build; plugin-aware config validation runs during the image build; and the restored host-state, upgrade, boot, and canary probes run against the built image before docker push. The script header still says seven checks.",
       "evidence": [
         {
           "resource": "repo://docs/operations/agent-image-build-gate.md",
@@ -156,7 +152,7 @@
         },
         {
           "resource": "repo://infra/agent-image/build-and-push.sh",
-          "version": "repo-file-v1:sha256:359595a93fb91c1d380cf1eeaffe6b4caa24c18fd1f4311cc64ccd9dd24a8d9b"
+          "version": "repo-file-v1:sha256:8c021b4c9c5486e6afadd36df68a46cd49106ea0fb291343d0bddc0b7dc06751"
         }
       ]
     },
@@ -169,7 +165,7 @@
           "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
         },
         {
-          "resource": "repo://infra/agent-image/build-and-push.sh#L469-L483",
+          "resource": "repo://infra/agent-image/build-and-push.sh#L487-L501",
           "version": "repo-lines-v1:sha256:5acca6923a908210d7fb9be33d84b8a4bb8cea22a3fc6a6abcd493fe2b6fd0b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlN2MyY2E2OTdlNzU2MzAzN2U4Y2Y4MGQ2ODJlODA5ZGFhMzU4OGRkYTBjNWNlM2VkOTczMzJmMWE3YTA5M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzZjUxNmYxODNlNGZiMjRhYWJmNWM0OWI2OTVmYmU2ZDY1ODQ1MzY3OTY0M2NhNGI3MzEyOTEyNTdhNWVhNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjMjAzN2I1M2JiMTk1MDJhZGE1OWIwMDZlMTZiNjJlMDE3NzMwYTQ3NWVkY2E3MWFlYjFmZDExNGM5YmMwZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhM2JjOGE0NGZiZDVmODFhNDQ1ZTI3MzdmNDIxOGE0MmMxY2M0NDNiYWI5ZGUzNzQwMzM3Y2JkMzVlYjZhNTIifQ"
         }
       ]
@@ -183,7 +179,7 @@
           "version": "repo-file-v1:sha256:982a65fc710088a3a54be5c5bd23e26c951ea1e5c7a518989d2d96793f845de3"
         },
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L1673-L1673",
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L1734-L1734",
           "version": "repo-lines-v1:sha256:550ef26e8baf141b7ca3b0b5d81ba215f80579a27e90d2c5ff6462863ede500b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTUwZWYyNmU4YmFmMTQxYjdjYTNiMGI1ZDgxYmEyMTVmODA1NzlhMjdlOTBkMmM1ZmY2NDYyODYzZWRlNTAwYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2QzMzYxYjQ1NTdmNzNjZjU3NTM5YWVmYjFmMTRkMGRlNzZkYTQyYjZiMzFjYWNiMTEyYjVkY2U3ZTQxZDIyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGMyM2E3OWUwNjZkZTRjMThlYjExMjBmNTJiYWE5NjVjOTBmZGE0OGNjNmMxOWQwNTMxMDVmNzU2NzEyZmIyMSJ9"
         }
       ]
@@ -215,7 +211,7 @@
           "version": "repo-file-v1:sha256:504f9b3261fb94d19a2958fa7e7f0ba9e7357cf0e7cb800f90e6650a0d3374ba"
         },
         {
-          "resource": "repo://package.json#L97-L97",
+          "resource": "repo://package.json#L100-L100",
           "version": "repo-lines-v1:sha256:a8aa066178db00045086c0f9da28f6b62e76a8f3c1ef1fb8658f7315cb05ee91:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYThhYTA2NjE3OGRiMDAwNDUwODZjMGY5ZGEyOGY2YjYyZTc2YThmM2MxZWYxZmI4NjU4ZjczMTVjYjA1ZWU5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThhYTA2NjE3OGRiMDAwNDUwODZjMGY5ZGEyOGY2YjYyZTc2YThmM2MxZWYxZmI4NjU4ZjczMTVjYjA1ZWU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWQxMWM4NjI2OTM3ZDA0OGM0NTM0OTQxZDFjZjFjNmE1MGY2YmM4OGRkNTIwZjVlNTQyYzRhOWJiZGE1NDNiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2Q0OGRhNmVmZTU1ZjdmMjJjODI2MDVkZTlmM2M0MGVmYjc3MGJkY2M3MzRiYmI0NGUxOWFmM2Q1MmJjMWIwNSJ9"
         }
       ]
@@ -276,11 +272,11 @@
     },
     {
       "id": "claim_301099ad83fd4a4f8b2eb0788453fc41",
-      "statement": "The OpenWiki Update workflow runs weekly on Mondays at 08:00 UTC, on manual dispatch, and on pushes to the dev branch that do not touch openwiki/**, calling a pinned reusable workflow with dev as the base branch and requiring the BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY secrets.",
+      "statement": "The OpenWiki Update workflow runs on a Monday 08:00 UTC schedule, on manual dispatch, and on pushes to dev that do not touch openwiki/**; it calls the PSD401 reusable OpenWiki workflow pinned to commit c911a6a7 (v1.27.0) with dev as the base branch, grants its job contents and pull-requests write scope, and passes the BEDROCK_API_KEY and PSD_AUTOMATION_APP_PRIVATE_KEY secrets.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/openwiki-update.yml",
-          "version": "repo-file-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f"
+          "version": "repo-file-v1:sha256:93602435aa696eb38659a682cf143321cc2db34cb5a8be8ee2d5547db5e79ab2"
         }
       ]
     },
@@ -300,7 +296,7 @@
       "evidence": [
         {
           "resource": "repo://docs/operations/agent-platform-setup.md",
-          "version": "repo-file-v1:sha256:ba0b302bf7b1484889e8c54ae0502b3829d0583a3421abb5ab559ea1af2b056d"
+          "version": "repo-file-v1:sha256:3cbb7c1e4f187acec9ac654e17609160b19300a1fcfc8032544b74dd140e0449"
         }
       ]
     },
@@ -328,7 +324,7 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/skills/psd-atrium/SKILL.md",
-          "version": "repo-file-v1:sha256:529f263a8ec4be9713e557c65617d5f59e46b1657f945b9b79885e6dd767fd7a"
+          "version": "repo-file-v1:sha256:3cdb61d1303a0180e3d16b7bc9f0fbec581e17daf040de1b6bc6e596b6934908"
         },
         {
           "resource": "repo://infra/cdk.json#L95-L96",
@@ -347,20 +343,6 @@
         {
           "resource": "repo://infra/lib/database-stack.ts",
           "version": "repo-file-v1:sha256:c6dc5f1b8e8cdbe8a27f21ee6e2ee892718ccc6a81fb6a38b504e14e30ce86ca"
-        }
-      ]
-    },
-    {
-      "id": "claim_1126644ebde44af8943d67a79f3c1176",
-      "statement": "The OpenWiki Update workflow runs on a Monday 08:00 UTC schedule, on manual dispatch, and on pushes to dev that do not touch openwiki/**; it calls a reusable workflow pinned to v1.22.4 with dev as the base branch. AGENTS.md describes its result as a docs PR that is opened and auto-merged, and says openwiki/ must not be hand-edited.",
-      "evidence": [
-        {
-          "resource": "repo://.github/workflows/openwiki-update.yml",
-          "version": "repo-file-v1:sha256:9e533bf0a52210c178a813f72bbc8851783d4dacc6f727750d2976f6254cde7f"
-        },
-        {
-          "resource": "repo://AGENTS.md",
-          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
         }
       ]
     },
@@ -410,13 +392,77 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:f985958a3b3cd57a9909d811b1eff60592b5a7bdb5934133744e5767bdc0391b"
+          "version": "repo-file-v1:sha256:865e6d35536fd9f0e48d8028d8b6b843ad71ac2488212c385048cabe8582bd85"
+        }
+      ]
+    },
+    {
+      "id": "claim_e31d2f83e8354601a3ef397b0ce75462",
+      "statement": "AGENTS.md describes the OpenWiki refresh as a docs PR that the run opens and auto-merges, and instructs that openwiki/ is regenerated and must not be hand-edited; source code or docs are changed instead and the next run regenerates the pages.",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:d982be39424920206cae10b2731b395562fefe281e7a9525aa162908af6bb8bf"
+        }
+      ]
+    },
+    {
+      "id": "claim_3061e35462944635b53e403ab787a009",
+      "statement": "agent-pause.sh pause disables the router and cron event source mappings so new chats queue, records every enabled schedule in the state folder before disabling it, and waits two drain windows of 960 seconds each while polling the psd-agent-jobs cluster for running tasks, so a pause takes at least 32 minutes; it re-checks schedules after the first drain because a chat still running could have created one, and exits 1 if any schedule is enabled after the second drain.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/agent-pause.sh",
+          "version": "repo-file-v1:sha256:a31491e4c1aff392d2f7b9b2750b403990ad6d4e72ac14f1ce5b7edaccc8cea7"
+        }
+      ]
+    },
+    {
+      "id": "claim_feed72b1b4b44d93ab0208f10e647177",
+      "statement": "agent-pause.sh resume refuses to run unless the state folder holds a pause record for both the router and cron mappings; it re-enables the cron mapping only if it was recorded as Enabled, re-enables each recorded schedule, and re-enables the router mapping last so that waiting chats do not overtake the rest; a schedule whose owner deleted it during the pause is reported and does not block chat resume.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/agent-pause.sh",
+          "version": "repo-file-v1:sha256:a31491e4c1aff392d2f7b9b2750b403990ad6d4e72ac14f1ce5b7edaccc8cea7"
+        }
+      ]
+    },
+    {
+      "id": "claim_5374cfdb58774e66ae589c877c54bad0",
+      "statement": "roll-back-workspaces.ts restores every workspace listed in the psd-agent-users-<env> table to its last checkpoint before a UTC-zoned time that is not in the future; it is report-only unless --apply is passed, processes workspaces with eight concurrent workers, prints owner identities only as truncated SHA-256 hashes, and exits 1 when any workspace reports a problem or fails.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/agent-workspace/roll-back-workspaces.ts",
+          "version": "repo-file-v1:sha256:8b62359a70997c2b90de08af868ebb92a43183dfad5013fd14bc858d653cfc24"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3e61dbcff31420db442785e84efc88b",
+      "statement": "Releases that change the storage broker, migration 171, or the agent image's workspace_sync.py require a paused cutover from the same commit; the image or broker must not be deployed into a live mixed-version fleet, because AgentCore keeps existing sessions on the image version their microVM was created with, so rotating the build tag does not terminate the old writer.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-platform-setup.md#L358-L372",
+          "version": "repo-lines-v1:sha256:e406c73c03cab6e2f50fc1274a0a2cece67113b039f99ca95482b32eb3adb230:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxZDhkZDU3YWEzOGJkNTkyNWRhOTVkYTQ4MDY5ZDBkZDA2MzgwZGQyZWZlNzkxZDAxMWZlNDdlOGNlMWQ1ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1ZmI4YThmNDgzMTVjMWZkN2E0NWE5ZDZhMTcxMjg4YTcwOTNkMTNlNzBjODkwYTkxZDA1NDkzMWQ0NzM5MDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4YThlM2FhNjczMTA4ZGMzYWUyYThlOTFmYmZiOTczNGIxMzFhZDc3MjI4ZTU0ZjJkZjY0Y2RlNGMwZmM4MzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0YjMyNzZhMjM4YTc5MzFmYzY3MjJkNTgwNjUwYWMzM2E0MjlmMTU5OGMxNzE5OTMzZTZmMTczOWI2NTYwODcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_175ebc63fbdb4a1eba3ed544b2b88c75",
+      "statement": "Rolling back an OpenClaw workspace upgrade requires pausing agents, removing the AgentCore runtime so the new format is not saved again, running roll-back-workspaces.ts first without --apply and then with --apply until only unchanged results remain, deploying the agent platform stack from the commit that built the older image, and then resuming and sending a test message.",
+      "evidence": [
+        {
+          "resource": "repo://docs/operations/agent-platform-setup.md#L1056-L1081",
+          "version": "repo-lines-v1:sha256:5b9f77c5eeb0d67dd7c38cadfda06f4ea0943c9decfb4d79212fbf7b388b2a64:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDljNzAzYTJjYTBjMGEwNjA4Njg0YWM5MTkzODM5ZGRmYWQ5OWZiMmUwYTUyNTNlOTZkNTAxN2U0NzMxMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4YWM3NmNiODA0NzFiNzE4ZDhiYjk1YTQ1YTBkYjg3ZWE0YjU4NTY5MTg5YTZiYzhhYmMzNmYxNWNjNTA1YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0NTAwYmVhZDNiNTU2ZDYxMjE3ZTAzMjRmODI5NDAyZDIzNzRmZTJhOTg1NWIzMWNhYWU2ZWZlZDRiMmMyNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmOTQzYTg2ZmM0MzM0YzgxZTJiYTJjODk2Y2VlMWIzZTExMDYzYWY1MTQ3ODI0ZDc3OGI1YWFiNTRmMTQ3YTgifQ"
+        },
+        {
+          "resource": "repo://scripts/agent-workspace/roll-back-workspaces.ts",
+          "version": "repo-file-v1:sha256:8b62359a70997c2b90de08af868ebb92a43183dfad5013fd14bc858d653cfc24"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T08:17:48.003Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }
