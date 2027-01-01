@@ -1811,13 +1811,16 @@ describe("a container that cannot start the agent", () => {
             order.push(`run ${message}`)
             return order.length > 1
               ? AGENT_RESULT
-              : {
-                  ...AGENT_RESULT,
-                  failed: true,
-                  errorClass: "OpenClawStartupFailed",
-                  workspaceFinalizationConfirmed: true,
-                  containerAgeSeconds: 60,
-                }
+              : // The shape test_agentcore_wrapper.py pins for a failed start.
+                parseAgentCoreResult({
+                  result: "couldn't start",
+                  metadata: {
+                    failed: true,
+                    error_class: "OpenClawStartupFailed",
+                    workspace_finalization_confirmed: true,
+                    container_age_s: 60,
+                  },
+                })
           },
           stopAgentCoreSession: async sessionId => {
             order.push(`stop ${sessionId}`)

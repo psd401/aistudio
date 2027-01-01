@@ -527,6 +527,36 @@ class TestSerializedInvocationSignature(unittest.TestCase):
             },
         }])
 
+    def test_a_failed_start_still_reports_what_the_caller_replaces_by(self):
+        """Without both keys, session-age.ts leaves the broken container."""
+        async def entrypoint(payload, context):
+            yield {
+                "result": "couldn't start",
+                "metadata": {
+                    "failed": True,
+                    "error_class": "OpenClawStartupFailed",
+                },
+            }
+
+        wrapped = agentcore_wrapper._serialize_invocations(entrypoint)
+
+        async def drive():
+            return [e async for e in wrapped({}, "ctx")]
+
+        with mock.patch.object(
+            agentcore_wrapper,
+            "_finalize_invocation_authority",
+            new=mock.AsyncMock(return_value=True),
+        ):
+            (event,) = asyncio.run(drive())
+        self.assertEqual(event["metadata"], {
+            "failed": True,
+            "error_class": "OpenClawStartupFailed",
+            "workspace_finalization_confirmed": True,
+            "container_age_s": mock.ANY,
+        })
+        self.assertIsInstance(event["metadata"]["container_age_s"], int)
+
 
 class TestPastChatsAreOnlyOpenDuringPrivateTurns(unittest.IsolatedAsyncioTestCase):
     async def drive(self, payload):
