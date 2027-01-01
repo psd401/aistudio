@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4023a44b79b474b624f91c882922fd8bb19456d40e92c850bae8483722aa3bb0",
+  "pageVersion": "sha256:1636bdd505bf049414981b88075c2720d812968b6392ee8ea56564496ee7797c",
   "claims": [
     {
       "id": "claim_60607a0da1964fbc8e4ecb707ae28d1d",
@@ -57,7 +57,7 @@
       "statement": "agent-platform-stack.ts builds the Chat WIF audience for the chat-app provider in the aws-agent-broker pool and reads each environment's Chat app service account from googleCloud.chatServiceAccounts; googleChatAuthEnvironment() throws during synthesis when no service account is defined for the environment, so staging synth fails closed because no staging Chat app exists.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L126-L162",
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L128-L164",
           "version": "repo-lines-v1:sha256:6d2cd6733116df46f5196bea628259b3f661b0e2fa01deab4bbbb56cdfb677e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYTY1MzRlZmIyMTQ3NWZhNjZiYzBkMjdiYjI1YjY4MDc5NTNiYjAxYzdjYjEzNzJjYmE3MDQzNDRmODIzYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NjRjN2JhOTk4Nzc1OGEzYTNjNmRhMjYzOGUzNTYzMzU5MGM3NTEzNDk4ZTE5OGYxYWFlZTdiZWM2Y2U1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhOTg5MDczNDU1ZmI5Y2IyNzljYTE1ZGNlYzlmMTNjYjJjMTFkODgzMjk3NWI0ZmIzZTk3OTkxMDk4ZTI3YmUifQ"
         }
       ]
@@ -67,7 +67,7 @@
       "statement": "The Google chat-app provider trusts the Chat-calling AWS roles by exact name (router, cron, triage worker, triage digest Lambda execution roles and the job-runner task role); renaming one of those roles in CDK, or adding a Chat caller, must first be matched in the psd401/psd-gcp-infra Terraform or Chat posts fail closed.",
       "evidence": [
         {
-          "resource": "repo://infra/lib/agent-platform-stack.ts#L126-L140",
+          "resource": "repo://infra/lib/agent-platform-stack.ts#L128-L142",
           "version": "repo-lines-v1:sha256:7ae6612f0602a1bef9ae9b609dcd8b0512523e2239c7ae34adf75920096bfcd0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllYTY1MzRlZmIyMTQ3NWZhNjZiYzBkMjdiYjI1YjY4MDc5NTNiYjAxYzdjYjEzNzJjYmE3MDQzNDRmODIzYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NzEzOWQxNWE1ZjhlNjczYTU1ZDk4OTdmYzg3ZGVhZmFmOWQ4YWY2MjMwYjg2MGY0N2RmOGQyNDljYmFkODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NjRjN2JhOTk4Nzc1OGEzYTNjNmRhMjYzOGUzNTYzMzU5MGM3NTEzNDk4ZTE5OGYxYWFlZTdiZWM2Y2U1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1ZjU0MGMyMmMzMmNhODZiN2Y5OWRkNWVlZmUwZDVhZTVkNzNkZDUwMTVmZjE1ODVjZjNjZmMwNjYyZTJlNjAifQ"
         }
       ]
@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://infra/lambdas/agent-cron/index.ts#L59-L59",
-          "version": "repo-lines-v1:sha256:a69a80c615c87959ae83544f54567c70515c4f8a741581f14811255e46d7c0e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI1ZDIzZDgzZmZhZjQwMjdhZDJmM2RjOWE5MmQ1NDU2NzU2MmM5YWU3YjM4NTMzMWI4Nzk2ZDU3ZTQ4MDZjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RjNGRlYTYwYzcxOWM5NDMyZWNjYmZlN2FmNmNlYzQwMGYwZGJlODQyMTY0ZmI3YzI5NzVmNTVlOWYzZjI5NCJ9"
+          "version": "repo-lines-v1:sha256:e8200964a978635522b2ab090c65065d8ef8e85c4730bb2eb0460d34c677ddbb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgyMDA5NjRhOTc4NjM1NTIyYjJhYjA5MGM2NTA2NWQ4ZWY4ZTg1YzQ3MzBiYjJlYjA0NjBkMzRjNjc3ZGRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgyMDA5NjRhOTc4NjM1NTIyYjJhYjA5MGM2NTA2NWQ4ZWY4ZTg1YzQ3MzBiYjJlYjA0NjBkMzRjNjc3ZGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGI1ZDIzZDgzZmZhZjQwMjdhZDJmM2RjOWE5MmQ1NDU2NzU2MmM5YWU3YjM4NTMzMWI4Nzk2ZDU3ZTQ4MDZjNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzM1NTUzNjM0YjQ2NDdhMTEwYWM4NTc2MmU1YjQ0OWNjMDI5ODk5YjU4M2U4YjE4NDNiZjg5MWY0ZWNlYjAxZiJ9"
         },
         {
-          "resource": "repo://infra/lambdas/agent-router/index.ts#L71-L71",
-          "version": "repo-lines-v1:sha256:a69a80c615c87959ae83544f54567c70515c4f8a741581f14811255e46d7c0e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY5YTgwYzYxNWM4Nzk1OWFlODM1NDRmNTQ1NjdjNzA1MTVjNGY4YTc0MTU4MWYxNDgxMTI1NWU0NmQ3YzBlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjZmYThmMTc0ZjdlZmNkZmY0YzZkMjI1ZjNiNmMxMjQ1YmU1MTc5NGI3NjU0YjEwNjg4NzUxN2I4ZDFhYzJjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIyMDk4ZDdiNDdlY2M3YjY5Y2ZlYzc3MTBmMTRhOGNhZGNiMTdlYjllNmUwMTQyNWVhZGUzN2QwMzJhZDA0MiJ9"
+          "resource": "repo://infra/lambdas/agent-router/index.ts#L2863-L2863",
+          "version": "repo-lines-v1:sha256:f8d50fe21e859620a42a7fcf413b3a1b29fdd8708a30219d7283a597e7ce0616:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhkNTBmZTIxZTg1OTYyMGE0MmE3ZmNmNDEzYjNhMWIyOWZkZDg3MDhhMzAyMTlkNzI4M2E1OTdlN2NlMDYxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhkNTBmZTIxZTg1OTYyMGE0MmE3ZmNmNDEzYjNhMWIyOWZkZDg3MDhhMzAyMTlkNzI4M2E1OTdlN2NlMDYxNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTc5ZmU4NjIxZjAyNjVhY2ZmN2VjNWQxODRjOGNlN2I4YjE4OTgxOTBlY2Y5NDczMzc2MzQxMGM3NDZhYWQ0NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE2MWFhYjk1MzllNzg1ZDg5NGQ1NWQ1ZTVkNmIwZTc5YjAyZDM3NmE0NTg1ZmEwODZkYzUyNTY1NTdiODVmNCJ9"
         },
         {
           "resource": "repo://infra/lambdas/agent-triage-digest/index.ts#L27-L27",
@@ -215,6 +215,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T08:21:03.451Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

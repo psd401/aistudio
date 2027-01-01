@@ -7,7 +7,7 @@ openwiki:
   roles: [domain, integration, testing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-9eb2118e289a5f196075f52c
     resource: repo://app/api/agent/credentials/route.ts
@@ -39,7 +39,7 @@ sources:
     resource: repo://lib/safety/personal-data-scan.ts
   - id: openwiki-source-1eaf0d1a73dda3bad5cec8fa
     resource: repo://tests/unit/agent-image-personal-data-ship.test.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # Personal Data Gate
@@ -79,7 +79,7 @@ flowchart TD
     H -- accepted --> I["Bearer id token to PSD_DATA_MCP_URL"]
     I --> J{"Upstream status"}
     J -- 401 --> N1
-    J -- 403 --> K["forbidden, detail capped at 1024 bytes"]
+    J -- 403 --> K["forbidden, detail capped at 1024 characters"]
     J -- 429 --> R["rate-limited"]
     J -- other non-OK --> X["Error, mapped to 502"]
     J -- 2xx --> O["ok with MCP result"]
@@ -156,6 +156,18 @@ If the pattern check itself throws, `main()` exits with `gate_unavailable` and d
 ## QuickChart gate (`chat-chart`)
 
 The `chat-chart` skill defaults to the `local` engine, which keeps the data in PSD AWS. The `quickchart` engine sends the chart specification to a third-party service, so `chooseEngine` refuses it when `--sensitive` is set or when `firstPersonalDataKind` finds a pattern match in the data. The refusal reason tells the caller to drop `--engine quickchart` and render on the host. Requesting `quickchart` by name does not bypass the check.
+
+## Agent behavior rules (`psd-rules`)
+
+`psd-rules` is the agent image's operating-rules document. It is guidance the model reads, not code: it contains no pattern checks, thresholds, or refusal logic. The personal-data refusals on this page are all implemented in the storage broker, `psd-tts`, `chat-chart`, and the credential route, so a change to `psd-rules` alters what the agent is told to do but does not change what the platform allows.
+
+Its personal-data-relevant instructions are:
+
+- Every file is private by default. The agent must not switch to `--to public` on its own. A public link requires the requester to ask for one and to say yes after being told that anyone with the link can open it, and the agent then passes `--public-confirmed` as well.
+- `create-document` takes `--visibility private`, and `publish` does not set an audience. The rule is to report the returned `visibilityLevel`, not the one requested.
+- For Workspace operations, the agent must not create Drive files as the user, must not share outside the district domain, and must not write into another person's files without that person's yes.
+
+Because these are instructions, a model that ignores them is stopped only by the code gates above. That is why the gates are described as the enforcement points on this page, and `psd-rules` as the explanation of how the agent is expected to use them.
 
 ## Tests that cover the gate
 

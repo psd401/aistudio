@@ -17,7 +17,7 @@ jobs:
     # pushed to pass unreviewed. Anything else fails in the reusable rather
     # than skipping.
     if: ${{ !(github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository) }}
-    uses: PSD401/.github/.github/workflows/reusable-claude-review.yml@c911a6a7e23f5a9fa4673576f164b7b6f2149ffd # v1.27.0
+    uses: PSD401/.github/.github/workflows/reusable-claude-review.yml@a594985ffcf81b44a05981798ae692aef4a1de0a # v1.29.2
     secrets:
       BEDROCK_API_KEY: ${{ secrets.BEDROCK_API_KEY }}
   # Dependabot PRs aren't reviewed, but production repos require a

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b9ec2f338d0103dbd61b9df96d342cf19f9d2194d1efb0277812516cf7e02fc6",
+  "pageVersion": "sha256:6d815e4fa8092cb4d0aa235c55053c9061d440691eb621daddeaf4eaa76d677f",
   "claims": [
     {
       "id": "claim_ec229aaefded4d06a302816d86598d92",
-      "statement": "Every Nexus system prompt begins with the district data-handling block: NEXUS_BASE_SYSTEM_PROMPT embeds NEXUS_DATA_HANDLING_PROMPT, and buildNexusSystemPrompt only appends optional fragments after it in separate sections, with the preview-failure block always last.",
+      "statement": "Every Nexus system prompt contains the district data-handling block: NEXUS_BASE_SYSTEM_PROMPT embeds NEXUS_DATA_HANDLING_PROMPT after the role and hardware paragraphs, and buildNexusSystemPrompt only appends optional fragments after the base text in separate sections, with the preview-failure block always last.",
       "evidence": [
         {
           "resource": "repo://app/api/nexus/chat/route.ts",
@@ -210,7 +210,7 @@
     },
     {
       "id": "claim_642b8b1131cc42ba9dfb60ee264fed95",
-      "statement": "sanitizeForLogging is a structural sanitizer: it strips control characters, truncates strings to 1,000 characters, limits depth, redacts values under keys containing password, token, secret, apikey, or api_key, redacts credential-shaped strings, and masks email addresses; it does not detect or remove names or other personal content.",
+      "statement": "sanitizeForLogging is a structural sanitizer: it removes every character outside printable ASCII from strings and truncates them to 1,000 characters, limits depth, redacts values under keys containing password, token, secret, apikey, or api_key, redacts credential-shaped strings, and masks email addresses; it does not detect or remove names or other personal content in ordinary text.",
       "evidence": [
         {
           "resource": "repo://lib/logger.ts",
@@ -276,17 +276,21 @@
     },
     {
       "id": "claim_44cb12b657fc46e1b884070a0de15eb4",
-      "statement": "The attachment search tool is built only from owner-validated positive repository IDs, and each retrieved chunk passes through the guardrails processInput before reaching the model; a blocked chunk or a failed safety check fails the tool result closed without returning repository bytes.",
+      "statement": "The attachment search tool is built only from owner-validated positive repository IDs, and each retrieved chunk passes through the guardrails processInput before reaching the model; a blocked chunk, or a rejected safety call, fails the tool result closed without returning repository bytes, while a guardrail evaluation error inside the shared service is allowed through with unchanged content.",
       "evidence": [
         {
           "resource": "repo://lib/nexus/attachment-repository-tool.ts",
           "version": "repo-file-v1:sha256:afdd33d52bb3acc3462d4477552f46c919186f6d5a230d76df3cb824e35ce376"
+        },
+        {
+          "resource": "repo://lib/safety/content-safety-service.ts",
+          "version": "repo-file-v1:sha256:231cfd1c7e604c9bd3b10f1d3f30fffe814f71792a8e16227a19dcbcc16fdb11"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

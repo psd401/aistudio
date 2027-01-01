@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:44130c70fe27bc40359a9debb89318a013cbb7e65805de5c8cf71c5f9fa27fcc",
+  "pageVersion": "sha256:d551e9798f59852784360d92ca0afb42ec9f20372a98aa244abf1caa3ba6bc2b",
   "claims": [
     {
       "id": "claim_42df8e61dcbf4ef58322d84e4dc32a06",
@@ -122,11 +122,15 @@
     },
     {
       "id": "claim_3668710aa3b548e8840ee45529bf5b0e",
-      "statement": "The psd-github skill never holds a GitHub token: the gh wrapper calls the shared github-cli.js helper, which posts only the argv to /api/agent/github-execute via agent-broker.js, and the helper exits with status 2 on a 400 response.",
+      "statement": "The psd-github skill never holds a GitHub token: the gh-wrapper.sh entrypoint execs the shared github-cli.js helper, which posts only the argv to /api/agent/github-execute via agent-broker.js, and the helper exits with status 2 on a 400 response.",
       "evidence": [
         {
+          "resource": "repo://infra/agent-image/bin/gh-wrapper.sh",
+          "version": "repo-file-v1:sha256:8e2df11efcf7878545288ca6d9b3f66db05cb28440f83a7a8256faee9c3fd804"
+        },
+        {
           "resource": "repo://infra/agent-image/skills/_shared/agent-broker.js",
-          "version": "repo-file-v1:sha256:9e6365d1b768ba2b8bc5ab57919d700a3b2cdb2b27a824f3013c28a13cae87ad"
+          "version": "repo-file-v1:sha256:37adaaee5db92700a6841b1975c5a8ff3c04f686e37201c78e0ca501aa3d2312"
         },
         {
           "resource": "repo://infra/agent-image/skills/_shared/github-cli.js",
@@ -140,11 +144,11 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/mantle_proxy.py",
-          "version": "repo-file-v1:sha256:235744d4071fe1e33975f1ed30a8f01bf22832bfb2cd3d0cd92949ae7623d84f"
+          "version": "repo-file-v1:sha256:75867f66444ab13394fb29bdcedb1672664c8d2c067370ed24ecd2f0aae14a8f"
         },
         {
           "resource": "repo://infra/agent-image/skills/_shared/agent-broker.js",
-          "version": "repo-file-v1:sha256:9e6365d1b768ba2b8bc5ab57919d700a3b2cdb2b27a824f3013c28a13cae87ad"
+          "version": "repo-file-v1:sha256:37adaaee5db92700a6841b1975c5a8ff3c04f686e37201c78e0ca501aa3d2312"
         }
       ]
     },
@@ -154,7 +158,7 @@
       "evidence": [
         {
           "resource": "repo://infra/agent-image/agentcore_wrapper.py",
-          "version": "repo-file-v1:sha256:622902faff0eadb238052c5924fd1fed767e66119edc58d7b4e19c6dfa904bfd"
+          "version": "repo-file-v1:sha256:3f1fc029246a83c05ba20e8e79ebaebe5afaa39ede0a4cdcf6dbfc1a31cced8b"
         },
         {
           "resource": "repo://infra/agent-image/skills/psd-github/SKILL.md",
@@ -179,6 +183,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T08:19:19.671Z"
+    "at": "2026-12-28T08:17:09.449Z"
   }
 }

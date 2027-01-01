@@ -5,7 +5,7 @@ description: Layered architecture of the Next.js 16 App Router application (pres
 tags: [architecture, patterns, design, nextjs, edge-runtime, server-actions, drizzle, ai-providers]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T08:21:03.451Z
+    at: 2026-12-28T08:17:09.449Z
 sources:
   - id: openwiki-source-82011d1f415d0854aea9e374
     resource: repo://actions/agent-credential-entry.actions.ts
@@ -37,6 +37,8 @@ sources:
     resource: repo://lib/db/drizzle/settings.ts
   - id: openwiki-source-7577d9b47339cfb7adad31af
     resource: repo://lib/db/drizzle/user-roles.ts
+  - id: openwiki-source-62985db8ce54dcef8787e00e
+    resource: repo://lib/db/pool-guard.ts
   - id: openwiki-source-b8ede4d5392657fa082ef6c5
     resource: repo://lib/error-utils.ts
   - id: openwiki-source-67fe8c9957b40a6568bbb452
@@ -59,7 +61,7 @@ sources:
     resource: repo://types/actions-types.ts
   - id: openwiki-source-332d01f75f1145e9c6107e5e
     resource: repo://utils/roles.ts
-generated: { by: "openwiki/0.9.0", at: "2026-12-14T08:21:03.451Z" }
+generated: { by: "openwiki/0.9.0", at: "2026-12-28T08:17:09.449Z" }
 ---
 
 # System Architecture
@@ -229,7 +231,9 @@ All application database work goes through the helpers in `lib/db/drizzle-client
 
 - `executeQuery(queryFn, context)` runs a single query or a set of independent statements with retry and a per-attempt deadline (`DB_QUERY_DEADLINE_MS`, default 90 seconds).
 - `executeTransaction(transactionFn, context, options)` runs a transaction with optional isolation level, access mode, and deferrable settings. Its deadline defaults to `DB_TX_DEADLINE_MS` (300 seconds).
-- `withUnretriedDatabaseSession` reserves one connection for session-scoped primitives such as advisory locks. Its callbacks are never retried.
+- `withUnretriedDatabaseSession` reserves one postgres.js connection for session-scoped primitives such as advisory locks. Its callbacks and its transactions (explicit `BEGIN`, `COMMIT`, and `ROLLBACK` on that same backend) are never retried. It draws from a separate advisory pool sized by `DB_ADVISORY_SESSION_MAX_CONNECTIONS` (1 to 8, default 4).
+
+The deadline is applied to each retry attempt, not to the whole retry sequence. Expiry rejects with `DbPoolDeadlineError`, which is non-retryable, so a starved pool is not re-queued into. The pool guard also detects a wedged pool: three consecutive deadline failures with no success in between trigger `rebuildWedgedPool`, which replaces the client. Rebuilds are rate-limited to one per 60 seconds, and the old pool is closed with a 5-second timeout. `closeDatabase()` ends both the query pool and the advisory pool during shutdown.
 
 **Critical:**
 
