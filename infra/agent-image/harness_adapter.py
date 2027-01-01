@@ -2687,6 +2687,9 @@ class OpenClawAdapter(HarnessAdapter):
                 # lifecycle error so an overflow is not mislabeled as a turn
                 # deadline (issue #1461).
                 last_lifecycle_error: Optional[str] = None
+                # OpenClaw ends its run with an error and starts another one,
+                # for example to compact a long chat in the middle of a turn.
+                resumed_after_error = False
                 chat_aborted = False
                 abort_stop_reason: Optional[str] = None
                 # Accumulator for streaming assistant deltas that arrive via
@@ -2978,6 +2981,10 @@ class OpenClawAdapter(HarnessAdapter):
                             and (agent_assistant_accum or response_text)
                         ):
                             assistant_boundary_pending = True
+                        if stream not in (
+                            "lifecycle", "run_status"
+                        ) and not agent_payload.get("isHeartbeat"):
+                            resumed_after_error = True
                         if stream == "lifecycle" and isinstance(data, dict):
                             phase = data.get("phase")
                             lifecycle_error = data.get("error")
@@ -2987,6 +2994,7 @@ class OpenClawAdapter(HarnessAdapter):
                                 and lifecycle_error.strip()
                             ):
                                 last_lifecycle_error = lifecycle_error.strip()
+                                resumed_after_error = False
                         if stream == "assistant" and isinstance(data, dict):
                             # OpenClaw protocol v4 streams assistant text as
                             # `deltaText` (the incremental piece) alongside
@@ -3722,8 +3730,12 @@ class OpenClawAdapter(HarnessAdapter):
         # A lifecycle error is terminal unless OpenClaw subsequently emits a
         # successful final event. Usually chat follows it with `aborted`, but
         # preserve the real cause even if that channel event never arrives and
-        # the receive loop instead runs to its deadline.
-        if chat_aborted or (not got_final and last_lifecycle_error):
+        # the receive loop instead runs to its deadline. Work after the error
+        # means OpenClaw carried on, so such a turn only ran out of time, and the
+        # caller can finish it as a background job.
+        if chat_aborted or (
+            not got_final and last_lifecycle_error and not resumed_after_error
+        ):
             if (
                 not response_text
                 and agent_assistant_accum
