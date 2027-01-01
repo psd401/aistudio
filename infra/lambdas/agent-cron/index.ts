@@ -101,7 +101,11 @@ import {
   ownerWorkspaceLockId,
   scheduledConversationSessionId,
 } from './workspace-identity';
-import { readContainerAge, replaceAgedSession } from './session-age';
+import {
+  readContainerAge,
+  replaceSessionIfNeeded,
+  runWithStartRetry,
+} from './session-age';
 import {
   lookupScheduleChatSession,
   saveScheduleChatSession,
@@ -2722,7 +2726,13 @@ async function executeLockedScheduledTurn(
   if (context.weeklyTry) {
     await scheduleSignIns.markTried(schedule, context.weeklyTry, turnStartedAt, log);
   }
-  const result = await invokeAgentCore({
+  const replacement = {
+    stopSession: (signal: AbortSignal) =>
+      stopAgentCoreSession(runtimeSessionId, signal, log),
+    remainingMs: () => lambdaContext.getRemainingTimeInMillis(),
+    log,
+  };
+  const result = await runWithStartRetry(() => invokeAgentCore({
     prompt: schedule.prompt,
     userEmail: schedule.ownerEmail,
     sessionId: runtimeSessionId,
@@ -2733,7 +2743,7 @@ async function executeLockedScheduledTurn(
       conversationSessionId: sessionId,
     },
     remainingMs: () => lambdaContext.getRemainingTimeInMillis(),
-  });
+  }), replacement);
   const scheduledResult = {
     schedule,
     scheduleName,
@@ -2747,6 +2757,10 @@ async function executeLockedScheduledTurn(
     log,
     chatSession: await findScheduleChatSession(schedule, log),
   };
+  // The background job can run for two hours, so it must not start in an old
+  // container. Any other turn is delivered first.
+  const promotable = promotionReason(result.errorClass) !== null;
+  if (promotable) await replaceSessionIfNeeded(result, replacement);
   if (await tryPromoteScheduledResult(scheduledResult, lockToken)) {
     return {
       value: { status: 'success', scheduleId: schedule.scheduleId },
@@ -2754,18 +2768,7 @@ async function executeLockedScheduledTurn(
     };
   }
   const value = await deliverScheduledResult(scheduledResult);
-  await replaceAgedSession(
-    {
-      containerAgeSeconds: result.containerAgeSeconds,
-      workspaceSaved: result.workspaceFinalizationConfirmed,
-      remainingMs: () => lambdaContext.getRemainingTimeInMillis(),
-    },
-    {
-      stopSession: signal =>
-        stopAgentCoreSession(runtimeSessionId, signal, log),
-      log,
-    },
-  );
+  if (!promotable) await replaceSessionIfNeeded(result, replacement);
   return { value, retainLock: shouldRetainScheduledTurnLock(result) };
 }
 

@@ -169,6 +169,36 @@ export async function joinWorkspace(
   }
 }
 
+/**
+ * True when this chat is the only one in the workspace, and then nobody can
+ * join it any more: its container is about to be stopped.
+ */
+export async function keepWorkspaceToSelf(
+  lockId: string,
+  lockToken: string,
+  { tableName, client, log }: SharedWorkspaceOptions
+): Promise<boolean> {
+  try {
+    return await conditionally(() =>
+      client.send(
+        new UpdateCommand({
+          TableName: tableName,
+          Key: { sessionId: lockId },
+          UpdateExpression: 'SET joinsClosed = :yes',
+          ConditionExpression: 'members.#member = :token AND memberCount = :one',
+          ExpressionAttributeNames: { '#member': memberOf(lockToken) },
+          ExpressionAttributeValues: { ':yes': true, ':token': lockToken, ':one': 1 },
+        })
+      )
+    );
+  } catch (error) {
+    log.warn('Could not tell whether other chats use the workspace', {
+      error: detail(error),
+    });
+    return false;
+  }
+}
+
 /** Extend the lease. Same contract as `renewSessionLock`. */
 export async function renewWorkspace(
   lockId: string,

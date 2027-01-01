@@ -41,10 +41,11 @@ describe("job runner restart handling", () => {
 
     // The invoke must use the derived id.
     const invokeCall = source.slice(
-      source.indexOf("await invokeAgentCore("),
-      source.indexOf("await invokeAgentCore(") + 200,
+      source.indexOf("await invokeInHealthyContainer("),
+      source.indexOf("await invokeInHealthyContainer(") + 400,
     )
-    expect(invokeCall).toContain("invokeSessionId")
+    expect(invokeCall).toContain("sessionId: invokeSessionId")
+    expect(invokeCall).toContain("invokeAgentCore(prompt, job.userEmail, invokeSessionId,")
     expect(invokeCall).not.toContain("job.sessionId")
   })
 
@@ -68,7 +69,7 @@ describe("job runner restart handling", () => {
       "const ownsLock = await renewSessionLock(",
     )
     const interval = source.indexOf("renewTimer = setInterval(")
-    const invocation = source.indexOf("const agentResult = await invokeAgentCore(")
+    const invocation = source.indexOf("const agentResult = await invokeInHealthyContainer(")
     expect(immediateRenewal).toBeGreaterThan(-1)
     expect(interval).toBeGreaterThan(immediateRenewal)
     expect(invocation).toBeGreaterThan(interval)

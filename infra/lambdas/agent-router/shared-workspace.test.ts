@@ -12,6 +12,7 @@ import {
   isSharedLockToken,
   JOIN_WINDOW_SECONDS,
   joinWorkspace,
+  keepWorkspaceToSelf,
   leaveWorkspace,
   MAX_CHATS_SIDE_BY_SIDE,
   renewWorkspace,
@@ -183,6 +184,16 @@ describe("chats side by side", () => {
     expect(await runningConversations(LOCK_ID, table.options())).toEqual(
       new Set([conversationKey("b")])
     )
+  })
+
+  test("only a chat that is alone can keep the workspace to itself", async () => {
+    const [first, second] = [await join("a"), await join("b")]
+    expect(await keepWorkspaceToSelf(LOCK_ID, first!, table.options())).toBe(false)
+    await leave(second)
+    expect(await keepWorkspaceToSelf(LOCK_ID, first!, table.options())).toBe(true)
+    expect(await join("b")).toBeNull()
+    await leave(first)
+    expect(await join("b")).not.toBeNull()
   })
 
   test("everything else that takes the lock waits for all of them", async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
 import { agentRouterTestHelpers, createLogger } from "./index"
 import type { LiveProgress } from "./live-progress"
 import {
@@ -1786,6 +1786,58 @@ describe("Google Chat invocation identity wiring", () => {
     expect(turn?.sessionId).toBe(expectedRuntimeId)
     expect(turn?.workspaceLockId).toBe(expectedWorkspaceLockId)
     expect(turn?.conversationSessionId).toBe(expectedConversationId)
+  })
+})
+
+describe("a container that cannot start the agent", () => {
+  test("is stopped, and the same message runs in a new one", async () => {
+    // The wait for the old container to end.
+    const timer = spyOn(globalThis, "setTimeout").mockImplementation(((
+      done: () => void
+    ) => {
+      done()
+      return 0
+    }) as unknown as typeof setTimeout)
+    try {
+      const human = ownerHuman()
+      const order: string[] = []
+      const turn = await invokeOwnerAgentWithDependencies(
+        human,
+        OWNER_USER,
+        human.messageText,
+        TEST_LOG,
+        ownerDependencies({
+          invokeAgentCore: async message => {
+            order.push(`run ${message}`)
+            return order.length > 1
+              ? AGENT_RESULT
+              : {
+                  ...AGENT_RESULT,
+                  failed: true,
+                  errorClass: "OpenClawStartupFailed",
+                  workspaceFinalizationConfirmed: true,
+                  containerAgeSeconds: 60,
+                }
+          },
+          stopAgentCoreSession: async sessionId => {
+            order.push(`stop ${sessionId}`)
+            return 200
+          },
+          releaseSessionLock: async () => {
+            order.push("release")
+          },
+        })
+      )
+
+      expect(order.slice(0, 3)).toEqual([
+        `run ${human.messageText}`,
+        `stop ${ownerSessionId(human, OWNER_USER)}`,
+        `run ${human.messageText}`,
+      ])
+      expect(turn?.result).toBe(AGENT_RESULT)
+    } finally {
+      timer.mockRestore()
+    }
   })
 })
 

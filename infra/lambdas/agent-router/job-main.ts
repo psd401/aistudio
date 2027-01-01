@@ -33,6 +33,7 @@ import {
 import {
   createLogger,
   invokeAgentCore,
+  invokeInHealthyContainer,
   logTelemetry,
   recordFailure,
   releaseSessionLock,
@@ -368,19 +369,23 @@ async function main(): Promise<number> {
       }
     }, RENEW_INTERVAL_MS);
 
-    const agentResult = await invokeAgentCore(
-      prompt,
-      job.userEmail,
-      invokeSessionId,
-      log,
+    const agentResult = await invokeInHealthyContainer(
       {
-        displayName: job.displayName,
-        workspacePrefix: job.workspacePrefix,
-        ...(conversationSessionId ? { conversationSessionId } : {}),
-        ...jobAgentAudienceContext(job),
-        deadlineS: JOB_DEADLINE_S,
+        sessionId: invokeSessionId,
+        workspaceLockId: lockPlan.inheritedLockId,
+        lockToken: job.lockToken,
         runtimeIdOverride: job.runtimeId,
-      }
+      },
+      log,
+      () =>
+        invokeAgentCore(prompt, job.userEmail, invokeSessionId, log, {
+          displayName: job.displayName,
+          workspacePrefix: job.workspacePrefix,
+          ...(conversationSessionId ? { conversationSessionId } : {}),
+          ...jobAgentAudienceContext(job),
+          deadlineS: JOB_DEADLINE_S,
+          runtimeIdOverride: job.runtimeId,
+        })
     );
     workspaceFinalizationConfirmed =
       agentResult.workspaceFinalizationConfirmed === true;
