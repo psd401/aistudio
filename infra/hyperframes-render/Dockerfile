@@ -13,17 +13,31 @@
 # Chromium/FFmpeg live HERE, never in the agent image: the AgentCore Firecracker
 # overlay-mount snapshotter cannot carry that native stack (see
 # infra/agent-image/Dockerfile). Lambda's 10 GB image limit is ample.
-FROM node:22-bookworm-slim
+
+# Pinned by digest. CDK only rebuilds this image when a build input changes, so
+# bump the digest to pick up Debian and Node security updates.
+#
+# deps stage: compiles aws-lambda-ric's native addon. The compiler packages pull
+# in linux-libc-dev, which security scans report as the whole Linux kernel, and
+# nothing needs them at runtime. They stay in this stage.
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl unzip xz-utils \
+    g++ make cmake libcurl4-openssl-dev python3 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /var/task
+COPY hyperframes-render/package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 # Pin the upstream renderer. Bump deliberately; keep in sync with the version
 # the psd-hyperframes SKILL.md documents.
 ARG HYPERFRAMES_VERSION=0.7.59
 
 # Runtime deps (ffmpeg + chromium + its shared libs + fonts, from upstream
-# Dockerfile.render) AND build deps for aws-lambda-ric's native addon
-# (g++/make/cmake/libcurl/python3). unzip is required by @puppeteer/browsers;
-# xz-utils by aws-lambda-ric's preinstall, which extracts a .tar.xz (curl) and
-# fails on the slim base with "tar (child): xz: Cannot exec" without it.
+# Dockerfile.render). unzip is required by @puppeteer/browsers. The deps stage
+# needs xz-utils for aws-lambda-ric's preinstall, which extracts a .tar.xz.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl unzip xz-utils ffmpeg chromium \
     libgbm1 libnss3 libatk-bridge2.0-0 libdrm2 libxcomposite1 \
@@ -32,7 +46,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-liberation fonts-noto-color-emoji fonts-noto-cjk fonts-noto-core \
     fonts-noto-extra fonts-noto-ui-core fonts-freefont-ttf fonts-dejavu-core \
     fontconfig \
-    g++ make cmake libcurl4-openssl-dev python3 \
     && rm -rf /var/lib/apt/lists/* && apt-get clean && fc-cache -fv
 
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
@@ -107,7 +120,7 @@ ENV HYPERFRAMES_FFPROBE_PATH=/opt/ffmpeg/ffprobe
 # Lambda handler + its runtime deps (aws-lambda-ric + @aws-sdk/client-s3).
 WORKDIR /var/task
 COPY hyperframes-render/package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+COPY --from=deps /var/task/node_modules ./node_modules
 COPY hyperframes-render/handler.js ./
 # handler.js resolves ../validated-fs.cjs to /var/validated-fs.cjs at runtime.
 # Build from the infra/ context so this is the canonical shared implementation,
