@@ -19,13 +19,28 @@
 # writes the owner's PRIVATE workspace prefix, because a scanned IEP or a staff
 # recording must never land in a public-by-link bucket. Merging them would widen
 # a production role to avoid a second image — the wrong trade.
-FROM node:22-bookworm-slim
+
+# Pinned by digest. CDK only rebuilds this image when a build input changes, so
+# bump the digest to pick up Debian and Node security updates.
+#
+# deps stage: compiles aws-lambda-ric's native addon. The compiler packages pull
+# in linux-libc-dev, which security scans report as the whole Linux kernel, and
+# nothing needs them at runtime. They stay in this stage.
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl unzip xz-utils \
+    g++ make cmake libcurl4-openssl-dev python3 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /var/task
+COPY agent-media/package.json ./
+RUN npm install --omit=dev --no-audit --no-fund
+
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 # Runtime deps: chromium + the shared libs it needs, fonts so a rendered page
-# looks like the page its author saw, and the build deps for aws-lambda-ric's
-# native addon. No @puppeteer/browsers here — unlike hyperframes, print-to-PDF
-# needs no BeginFrame-deterministic capture, so Debian's chromium is enough and
-# the image stays smaller.
+# looks like the page its author saw. No @puppeteer/browsers here — unlike
+# hyperframes, print-to-PDF needs no BeginFrame-deterministic capture, so
+# Debian's chromium is enough and the image stays smaller.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl unzip xz-utils chromium \
     libgbm1 libnss3 libatk-bridge2.0-0 libdrm2 libxcomposite1 \
@@ -34,7 +49,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-liberation fonts-noto-color-emoji fonts-noto-cjk fonts-noto-core \
     fonts-noto-extra fonts-noto-ui-core fonts-freefont-ttf fonts-dejavu-core \
     fontconfig \
-    g++ make cmake libcurl4-openssl-dev python3 \
     && rm -rf /var/lib/apt/lists/* && apt-get clean && fc-cache -fv
 
 ENV CHROMIUM_PATH=/usr/bin/chromium
@@ -72,7 +86,7 @@ RUN printf '<!doctype html><title>probe</title><p>probe</p>' > /tmp/probe.html \
 
 WORKDIR /var/task
 COPY agent-media/package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+COPY --from=deps /var/task/node_modules ./node_modules
 COPY agent-media/handler.js agent-media/page-check.js ./
 # What page-check.js reads before it starts Chromium in a new container: the program,
 # the libraries it links to, and the NSS modules it opens by name.
