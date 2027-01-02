@@ -47,6 +47,13 @@ what that mode may reach. A route that does not list the mode refuses it.
 | Record progress on its own goal | Creating, changing or deleting any schedule or goal |
 | Reply to the owner | |
 
+"The agent's own private workspace" is the folder of working files and memory that the
+container opens before every turn and saves after it. A check can therefore add, change
+or delete those files, as any turn can. It can't change the owner's Google Drive. Only
+the container's sync process holds the token for these storage operations; the local
+proxy (`infra/agent-image/mantle_proxy.py`) refuses them from the agent. Saving needs
+`delete` too, or a file removed during a check would come back.
+
 The goal's id is part of the signed token, so a check cannot write to another goal.
 A check that runs out of time is not handed to the background job runner, because
 that runner signs a full owner turn.
