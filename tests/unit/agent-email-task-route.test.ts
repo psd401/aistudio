@@ -306,7 +306,7 @@ describe("scheduled GitHub access", () => {
       request({ argv: ["issue", "list", "--repo", "owner/tasks"] }) as never,
     )
     expect(verifyContextMock).toHaveBeenCalledWith(expect.anything(), {
-      allowedModes: ["owner", "scheduled", "email-task"],
+      allowedModes: ["owner", "scheduled", "email-task", "goal"],
     })
   })
 

@@ -14,6 +14,7 @@ import {
   createAgentRequestProof,
   deriveInvocationRequestProofKey,
 } from "@/infra/lambdas/agent-router/invocation-context"
+import { createScheduledInvocationContextToken } from "@/infra/lambdas/agent-cron/invocation-context"
 
 const SECRET = "0123456789abcdef0123456789abcdef"
 const ROUTE = "/api/agent/credentials"
@@ -23,7 +24,8 @@ function token(
   overrides: Partial<{
     actorEmail: string
     ownerEmail: string
-    mode: "owner" | "consultation" | "scheduled" | "email-task"
+    mode: "owner" | "consultation" | "scheduled" | "email-task" | "goal"
+    goalId: string
     issuedAt: number
     expiresAt: number
     nonce: string
@@ -326,5 +328,50 @@ describe("verifyAgentInvocationContext mode mismatch reporting", () => {
 
     expect(result).toBeNull()
     expect(consumed).not.toHaveBeenCalled()
+  })
+})
+
+describe("goal check authority", () => {
+  const goalId = "36bb0456-1c51-4fb8-97d1-4e87d02765ce"
+  const verify = (context: string, allowedModes?: readonly ("owner" | "goal")[]) =>
+    verifyAgentInvocationContext(request({ context }), {
+      nowSeconds: 120,
+      allowedModes,
+      consumeNonce: async () => true,
+    })
+
+  beforeEach(() => {
+    process.env.AGENT_INVOCATION_SIGNING_SECRET = SECRET
+  })
+
+  it("accepts a goal check that names its goal, only where goals are allowed", async () => {
+    const context = token({ mode: "goal", goalId })
+    await expect(verify(context, ["owner", "goal"])).resolves.toMatchObject({
+      mode: "goal",
+      goalId,
+    })
+    await expect(verify(context, ["owner"])).resolves.toBeNull()
+  })
+
+  it("refuses a goal check with no goal, and a goal id in any other mode", async () => {
+    await expect(verify(token({ mode: "goal" }))).resolves.toBeNull()
+    await expect(
+      verify(token({ mode: "goal", goalId: "__quota__" }))
+    ).resolves.toBeNull()
+    await expect(verify(token({ goalId }))).resolves.toBeNull()
+  })
+
+  it("accepts the token that agent-cron signs for a goal", async () => {
+    const context = createScheduledInvocationContextToken(
+      SECRET,
+      {
+        ownerEmail: "owner@psd401.net",
+        sessionId: "session-1",
+        workspacePrefix: "owner",
+        goalId,
+      },
+      { nowSeconds: 110 }
+    )
+    await expect(verify(context)).resolves.toMatchObject({ mode: "goal", goalId })
   })
 })

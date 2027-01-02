@@ -1,0 +1,7 @@
+{
+  "name": "psd-goals",
+  "version": "1.0.0",
+  "description": "OpenClaw skill: take on a goal and check on it until it is done",
+  "private": true,
+  "dependencies": {}
+}

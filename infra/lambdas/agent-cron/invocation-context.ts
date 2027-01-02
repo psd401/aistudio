@@ -10,6 +10,8 @@ export function createScheduledInvocationContextToken(
     ownerEmail: string;
     sessionId: string;
     workspacePrefix: string;
+    /** Makes this a check on one goal, which may only read. */
+    goalId?: string;
   },
   options: { nowSeconds?: number; ttlSeconds?: number; nonce?: string } = {},
 ): string {
@@ -35,7 +37,8 @@ export function createScheduledInvocationContextToken(
     audience: INVOCATION_CONTEXT_AUDIENCE,
     actorEmail: ownerEmail,
     ownerEmail,
-    mode: 'scheduled',
+    mode: input.goalId === undefined ? 'scheduled' : 'goal',
+    ...(input.goalId === undefined ? {} : { goalId: input.goalId }),
     sessionId: input.sessionId,
     workspacePrefix: input.workspacePrefix,
     issuedAt: nowSeconds,

@@ -74,6 +74,21 @@ const STORAGE_OPERATIONS = new Set([
   "finalize-checkpoint",
   "delete",
 ])
+/**
+ * What a goal check needs to open the owner's private workspace and save it
+ * again. Not publishing, Drive delivery, or the media transport.
+ */
+const GOAL_STORAGE_OPERATIONS: ReadonlySet<string> = new Set([
+  "list",
+  "download",
+  "upload",
+  "complete-upload",
+  "release-upload",
+  "ensure-checkpoint",
+  "commit-checkpoint",
+  "finalize-checkpoint",
+  "delete",
+])
 // An abort carries only the ids it is abandoning. Keeping the field set as
 // tight as finalize-checkpoint's means a release can never smuggle a path, a
 // generation, or a proof past the parser.
@@ -600,7 +615,7 @@ function loggableError(input: StorageRequest, error: unknown): string {
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
   const context = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled"],
+    allowedModes: ["owner", "scheduled", "goal"],
   })
   if (!context) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -615,6 +630,12 @@ export async function POST(request: NextRequest) {
   const input = parseRequest(body)
   if (!input) {
     return NextResponse.json({ error: "Invalid storage request" }, { status: 400 })
+  }
+  if (context.mode === "goal" && !GOAL_STORAGE_OPERATIONS.has(input.operation)) {
+    return NextResponse.json(
+      { error: "Goal checks may not publish or deliver files" },
+      { status: 403 }
+    )
   }
 
   try {

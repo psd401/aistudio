@@ -30,6 +30,8 @@ export type AgentInvocationMode =
   | "consultation"
   | "scheduled"
   | "email-task"
+  /** An unattended check on one goal: reads, and replies to the owner. */
+  | "goal"
 
 export interface AgentInvocationContext {
   version: 1
@@ -42,6 +44,8 @@ export interface AgentInvocationContext {
   issuedAt: number
   expiresAt: number
   nonce: string
+  /** The one goal this check may write to. Present exactly in `goal` mode. */
+  goalId?: string
 }
 
 export interface AgentInvocationModeMismatch {
@@ -96,7 +100,8 @@ function isInvocationMode(value: unknown): value is AgentInvocationMode {
     value === "owner" ||
     value === "consultation" ||
     value === "scheduled" ||
-    value === "email-task"
+    value === "email-task" ||
+    value === "goal"
   )
 }
 
@@ -132,6 +137,9 @@ function isValidClaims(value: unknown): value is AgentInvocationContext {
     && Number.isInteger(claims.issuedAt)
     && Number.isInteger(claims.expiresAt)
     && isBoundedString(claims.nonce, 128)
+    && (claims.mode === "goal"
+      ? typeof claims.goalId === "string" && UUID_RE.test(claims.goalId)
+      : claims.goalId === undefined)
   )
 }
 

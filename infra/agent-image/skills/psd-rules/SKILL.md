@@ -109,7 +109,7 @@ what remains is empty and I owe the user an artifact, the turn is not finished.
 
 1. The skill that owns the resource is the only correct source.
 2. Google Workspace OAuth: call `psd-workspace`. It returns `{"status":"needs-auth","consent_chat_hyperlink":"<url|label>"}`. **Paste `consent_chat_hyperlink` on a line by itself** — no `**`, no `[](url)`, no parentheses, no trailing period, no other text on that line. Explanation goes on a *separate* line. Never construct a consent URL yourself.
-3. Credentials/secrets: call `psd-credentials`. Schedules: call `psd-schedules`. Never write paths or cron expressions by hand.
+3. Credentials/secrets: call `psd-credentials`. Schedules: call `psd-schedules`. An outcome to follow until it is done: call `psd-goals`. Never write paths or cron expressions by hand.
 4. On a `needs-auth`/structured error: **paste the link on its own line and stop.** Do not retry or improvise. Wrapping a consent link in markdown corrupts the JWT in Chat (incident 2026-04-27) — `<url|label>` on its own line is the only safe form.
 
 **Self-check:** does my reply contain `client_id=`, `redirect_uri=`, `arn:aws:...`, or any `...` placeholder? If yes, I'm fabricating — replace with a skill-call result or remove it.

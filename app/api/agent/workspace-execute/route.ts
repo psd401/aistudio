@@ -12,6 +12,7 @@ import {
   outboundMessageAudit,
   requiredWorkspaceScopeGap,
   validateEmailTaskWorkspaceCommand,
+  validateGoalWorkspaceCommand,
   validateScheduledWorkspaceCommand,
   validateWorkspaceCommand,
   workspaceOperation,
@@ -80,6 +81,8 @@ function validateCommandForMode(
   try {
     if (mode === "email-task") {
       validateEmailTaskWorkspaceCommand(command, ownerEmail)
+    } else if (mode === "goal") {
+      validateGoalWorkspaceCommand(command, ownerEmail)
     } else if (mode === "scheduled") {
       validateScheduledWorkspaceCommand(command, ownerEmail)
     } else {
@@ -200,7 +203,7 @@ function workspaceExecutionErrorResponse(
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
   const context = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled", "email-task"],
+    allowedModes: ["owner", "scheduled", "email-task", "goal"],
   })
   if (!context) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })

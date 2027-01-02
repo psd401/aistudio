@@ -253,7 +253,7 @@ export function notifyAgentAlarm(
   }
 }
 
-/** Cron may set or clear the one attribute that pauses a job, nothing else. */
+/** Cron may set or clear the two attributes that pause a job, nothing else. */
 function scheduleSignInPausePolicy(schedulesTableArn: string): iam.PolicyDocument {
   return new iam.PolicyDocument({
     statements: [new iam.PolicyStatement({
@@ -263,7 +263,12 @@ function scheduleSignInPausePolicy(schedulesTableArn: string): iam.PolicyDocumen
       resources: [schedulesTableArn],
       conditions: {
         'ForAllValues:StringEquals': {
-          'dynamodb:Attributes': ['userId', 'scheduleId', 'signInNeeded'],
+          'dynamodb:Attributes': [
+            'userId',
+            'scheduleId',
+            'signInNeeded',
+            'goalStopped',
+          ],
         },
         StringEqualsIfExists: { 'dynamodb:ReturnValues': 'NONE' },
       },

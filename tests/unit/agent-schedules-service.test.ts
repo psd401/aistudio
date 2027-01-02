@@ -1542,3 +1542,157 @@ describe("schedules echo back what was actually saved", () => {
     expect(schedule.nextRuns).toEqual([])
   })
 })
+
+describe("goals", () => {
+  const input = {
+    name: "Budget replies",
+    cron: "0 8-16 * * MON-FRI",
+    goal: { outcome: "All five have replied", doneWhen: "Five replies" },
+  }
+  const activeGoal = {
+    outcome: "All five have replied",
+    doneWhen: "Five replies",
+    status: "active" as const,
+    endsAt: new Date(Date.now() + 10 * 86_400_000).toISOString(),
+  }
+  const profile = {
+    Items: [{ email: OWNER, dmSpaceName: "spaces/trusted-owner-dm" }],
+  }
+  const savedItem = (mock: jest.Mock) =>
+    mock.mock.calls
+      .map(([command]) => command)
+      .find(
+        (command) =>
+          command instanceof PutCommand &&
+          command.input.Item?.scheduleId === SCHEDULE_ID
+      )?.input.Item
+
+  it("creates a goal with an end date that EventBridge also enforces", async () => {
+    const { service, dynamoSend, schedulerSend } = harness()
+    dynamoSend
+      .mockResolvedValueOnce({ Items: [] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(profile)
+      .mockResolvedValueOnce({})
+    schedulerSend.mockResolvedValueOnce({})
+
+    const created = await service.create(OWNER, input)
+
+    expect(created.goal).toMatchObject({ status: "active", stopped: null })
+    expect(created.prompt).toBe(
+      "Goal: All five have replied\nDone when: Five replies"
+    )
+    const endDate = schedulerSend.mock.calls[0][0].input.EndDate as Date
+    expect(endDate.getTime()).toBeGreaterThan(Date.parse(created.goal!.endsAt))
+  })
+
+  it("refuses a sixth active goal, and counts only active goals", async () => {
+    const goals = Array.from({ length: 5 }, (_, index) =>
+      scheduleRecord({
+        scheduleId: `36bb0456-1c51-4fb8-97d1-4e87d02765c${index}`,
+        name: `Goal ${index}`,
+        goal: activeGoal,
+      })
+    )
+    const full = harness()
+    full.dynamoSend.mockResolvedValueOnce({ Items: goals }).mockResolvedValue({})
+    await expect(full.service.create(OWNER, input)).rejects.toThrow(
+      AgentScheduleQuotaError
+    )
+    expect(full.schedulerSend).not.toHaveBeenCalled()
+
+    const roomy = harness()
+    roomy.dynamoSend
+      .mockResolvedValueOnce({
+        Items: [{ ...goals[0], enabled: false }, ...goals.slice(1)],
+      })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce(profile)
+      .mockResolvedValue({})
+    await expect(roomy.service.create(OWNER, input)).resolves.toBeDefined()
+  })
+
+  it("records a check without touching the timer", async () => {
+    const { service, dynamoSend, schedulerSend } = harness()
+    dynamoSend
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ Item: scheduleRecord({ goal: activeGoal }) })
+      .mockResolvedValue({})
+    const nextCheckAt = new Date(Date.now() + 86_400_000).toISOString()
+
+    await service.recordGoalCheck(OWNER, SCHEDULE_ID, {
+      progress: "3 of 5",
+      nextStep: "Look for the last two",
+      nextCheckAt,
+    })
+
+    expect(savedItem(dynamoSend)).toMatchObject({
+      version: 1,
+      enabled: true,
+      goal: { progress: "3 of 5", nextCheckAt },
+    })
+    expect(schedulerSend).not.toHaveBeenCalled()
+  })
+
+  it("turns the timer off when the goal is done", async () => {
+    const { service, dynamoSend, schedulerSend } = harness()
+    dynamoSend
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ Item: scheduleRecord({ goal: activeGoal }) })
+      .mockResolvedValue({})
+    schedulerSend.mockResolvedValueOnce({})
+
+    await service.recordGoalCheck(OWNER, SCHEDULE_ID, {
+      progress: "All replied",
+      done: true,
+    })
+
+    expect(savedItem(dynamoSend)).toMatchObject({
+      version: 2,
+      enabled: false,
+      goal: { status: "completed" },
+    })
+    expect(schedulerSend.mock.calls[0][0].input.State).toBe("DISABLED")
+  })
+
+  it.each([
+    ["a schedule that is not a goal", {}],
+    ["a goal its owner paused", { goal: activeGoal, enabled: false }],
+  ])("refuses a check on %s", async (_name, overrides) => {
+    const { service, dynamoSend } = harness()
+    dynamoSend
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ Item: scheduleRecord(overrides) })
+      .mockResolvedValue({})
+    await expect(
+      service.recordGoalCheck(OWNER, SCHEDULE_ID, { progress: "x", done: true })
+    ).rejects.toThrow(AgentScheduleConflictError)
+    expect(savedItem(dynamoSend)).toBeUndefined()
+  })
+
+  it("renews an ended goal when its owner resumes it", async () => {
+    const { service, dynamoSend, schedulerSend } = harness()
+    const ended = scheduleRecord({
+      goal: { ...activeGoal, endsAt: "2026-08-01T00:00:00.000Z" },
+      goalStopped: { reason: "expired", at: "2026-08-01T00:00:00.000Z" },
+    })
+    dynamoSend
+      .mockResolvedValueOnce({ Items: [ended] })
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ Item: ended })
+      .mockResolvedValueOnce(profile)
+      .mockResolvedValue({})
+    schedulerSend.mockResolvedValueOnce({})
+
+    const resumed = await service.update(OWNER, {
+      scheduleId: SCHEDULE_ID,
+      enabled: true,
+    })
+
+    expect(resumed).toMatchObject({ goal: { status: "active", stopped: null } })
+    const saved = savedItem(dynamoSend)
+    expect(saved).not.toHaveProperty("goalStopped")
+    expect(Date.parse(saved?.goal.endsAt)).toBeGreaterThan(Date.now())
+  })
+})

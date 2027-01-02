@@ -20,7 +20,9 @@ import {
   AgentScheduleUserNotReadyError,
   createAgentScheduleService,
 } from "@/lib/agent-schedules/service"
+import { AGENT_GOALS_SETTING } from "@/lib/agent-schedules/goals"
 import { AgentScheduleInputError } from "@/lib/agent-schedules/validation"
+import { getSetting } from "@/lib/settings-manager"
 
 const log = createLogger({ module: "agent-schedule-broker" })
 const AUTHORITY_FIELDS = [
@@ -33,7 +35,8 @@ const AUTHORITY_FIELDS = [
 ] as const
 
 /**
- * The only operations a `scheduled`-mode turn may reach.
+ * The only operations a `scheduled`- or `goal`-mode turn may reach, apart from
+ * `goal-check`, which only a goal check may use, and only on its own goal.
  *
  * An allowlist, not a mutation denylist: a future write operation added to
  * `executeScheduleOperation` is owner-only by default rather than silently
@@ -79,6 +82,15 @@ async function executeScheduleOperation(
         schedules: await service.list(ownerEmail),
       })
     case "create":
+      if (
+        body.goal !== undefined &&
+        (await getSetting(AGENT_GOALS_SETTING)) !== "true"
+      ) {
+        return NextResponse.json(
+          { error: "Goals are turned off", code: "goals_off" },
+          { status: 403 }
+        )
+      }
       return NextResponse.json(
         {
           created: await service.create(ownerEmail, {
@@ -88,6 +100,7 @@ async function executeScheduleOperation(
             timezone: body.timezone,
             disabled: body.disabled,
             confirmNew: body.confirmNew,
+            goal: body.goal,
           }),
         },
         { status: 201 }
@@ -102,6 +115,7 @@ async function executeScheduleOperation(
           timezone: body.timezone,
           enabled: body.enabled,
           confirmNew: body.confirmNew,
+          goal: body.goal,
         }),
       })
     case "runs":
@@ -184,7 +198,7 @@ export async function POST(request: NextRequest) {
     // token, request-proof and nonce verification. `reportModeMismatch: true`
     // is what makes that ordering safe — it defers the mode decision until
     // after the cryptographic checks (see invocation-context.ts).
-    allowedModes: ["owner", "scheduled"],
+    allowedModes: ["owner", "scheduled", "goal"],
     reportModeMismatch: true,
   })
   if (!invocation) {
@@ -231,6 +245,21 @@ export async function POST(request: NextRequest) {
       { error: "Identity and destination fields are not accepted" },
       { status: 400 }
     )
+  }
+
+  if (invocation.mode === "goal" && rawBody.operation === "goal-check") {
+    try {
+      return NextResponse.json({
+        // The goal comes from the signed context, never from the body.
+        recorded: await createAgentScheduleService().recordGoalCheck(
+          invocation.ownerEmail,
+          invocation.goalId,
+          rawBody
+        ),
+      })
+    } catch (error) {
+      return scheduleErrorResponse(error, requestId)
+    }
   }
 
   if (

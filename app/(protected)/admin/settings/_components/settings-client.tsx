@@ -26,6 +26,7 @@ const CATEGORY_INFO: Record<string, { title: string; description: string }> = {
   ai: { title: "AI Configuration", description: "AI prompts, embeddings, and model configuration" },
   ai_providers: { title: "AI Providers", description: "API keys and configuration for AI model providers" },
   branding: { title: "Branding", description: "Organization name, logo, and brand colors" },
+  agent: { title: "Chat Agent", description: "Features of the Google Chat agent" },
   storage: { title: "Storage", description: "Configuration for file storage services" },
   "Content Platform": {
     title: "Content Platform",

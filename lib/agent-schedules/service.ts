@@ -40,6 +40,18 @@ import {
   type AgentScheduleRunReader,
 } from "@/lib/agent-schedules/run-reader";
 import {
+  MAX_ACTIVE_GOALS_PER_OWNER,
+  assertGoalCadence,
+  createGoal,
+  goalPrompt,
+  goalSchedulerEndDate,
+  isStoredGoal,
+  recordGoalCheck,
+  updateGoal,
+  type AgentGoal,
+  type AgentGoalStopped,
+} from "./goals";
+import {
   SCHEDULE_MUTATION_LOCK_LEASE_SECONDS,
   scheduleMutationLockKey,
 } from "./mutation-lock";
@@ -78,6 +90,10 @@ export interface AgentScheduleRecord {
    * could not sign in to. While `paused`, each fire waits for that sign-in.
    */
   signInNeeded?: AgentScheduleSignIn;
+  /** Present when this schedule is the cadence of a goal. See `goals.ts`. */
+  goal?: AgentGoal;
+  /** Written only by agent-cron (`goal-check.ts`); cleared when resumed. */
+  goalStopped?: AgentGoalStopped;
 }
 
 export interface AgentScheduleSignIn {
@@ -144,6 +160,11 @@ export type PublicAgentSchedule = Pick<
    * not run; it resumes by itself once the owner signs in.
    */
   signInNeeded: { service: string; paused: boolean } | null;
+  /**
+   * The goal this schedule checks on, or null. `nextRuns` are then the times a
+   * check MAY run: none starts before `nextCheckAt`, or while `stopped`.
+   */
+  goal: (AgentGoal & { stopped: AgentGoalStopped["reason"] | null }) | null;
   /** `consecutiveFailures` has reached the attention threshold. */
   failing: boolean;
   degraded: boolean;
@@ -152,12 +173,15 @@ export type PublicAgentSchedule = Pick<
 
 export interface CreateAgentScheduleInput {
   name: unknown;
-  prompt: unknown;
+  /** Required unless `goal` is given. */
+  prompt?: unknown;
   cron: unknown;
   timezone?: unknown;
   disabled?: unknown;
   /** Opt out of the likely-duplicate refusal when a second copy is intended. */
   confirmNew?: unknown;
+  /** `{ outcome, doneWhen, days? }` makes this a goal; `prompt` is then unused. */
+  goal?: unknown;
 }
 
 export interface UpdateAgentScheduleInput {
@@ -168,6 +192,7 @@ export interface UpdateAgentScheduleInput {
   timezone?: unknown;
   enabled?: unknown;
   confirmNew?: unknown;
+  goal?: unknown;
 }
 
 function hasScheduleUpdates(input: UpdateAgentScheduleInput): boolean {
@@ -177,6 +202,7 @@ function hasScheduleUpdates(input: UpdateAgentScheduleInput): boolean {
     input.cron,
     input.timezone,
     input.enabled,
+    input.goal,
   ].some((value) => value !== undefined);
 }
 
@@ -390,6 +416,16 @@ export class AgentScheduleQuotaError extends Error {
   }
 }
 
+export class AgentGoalQuotaError extends AgentScheduleQuotaError {
+  constructor() {
+    super(MAX_ACTIVE_GOALS_PER_OWNER);
+    this.message =
+      `You already have ${MAX_ACTIVE_GOALS_PER_OWNER} active goals. Pause or ` +
+      "stop one first.";
+    this.name = "AgentGoalQuotaError";
+  }
+}
+
 export class AgentScheduleUserNotReadyError extends Error {
   constructor() {
     super("Owner must first open a direct message with the agent");
@@ -497,6 +533,89 @@ function signInAfterUpdate(
     : {};
 }
 
+/** The validated fields of a new schedule, or of a new goal. */
+function newScheduleContent(
+  input: CreateAgentScheduleInput,
+  nowMs: number,
+): Pick<
+  AgentScheduleRecord,
+  | "name"
+  | "prompt"
+  | "cronExpression"
+  | "schedulerExpression"
+  | "timezone"
+  | "enabled"
+  | "goal"
+> {
+  const cronExpression =
+    typeof input.cron === "string" ? input.cron.trim() : input.cron;
+  const content = {
+    name: validateScheduleName(input.name),
+    cronExpression: String(cronExpression),
+    schedulerExpression: toSchedulerExpression(cronExpression),
+    timezone: validateScheduleTimezone(
+      input.timezone ?? DEFAULT_SCHEDULE_TIMEZONE,
+    ),
+    enabled: !parseOptionalFlag(input.disabled, "disabled"),
+  };
+  if (input.goal === undefined) {
+    return { ...content, prompt: validateSchedulePrompt(input.prompt) };
+  }
+  assertGoalCadence(content.schedulerExpression);
+  const goal = createGoal(input.goal, nowMs);
+  return { ...content, prompt: goalPrompt(goal), goal };
+}
+
+/** The goal fields an update changes. Empty for an ordinary schedule. */
+function goalAfterUpdate(
+  current: AgentScheduleRecord,
+  input: UpdateAgentScheduleInput,
+  fields: Pick<AgentScheduleRecord, "schedulerExpression">,
+  nowMs: number,
+): Partial<Pick<AgentScheduleRecord, "goal" | "prompt">> {
+  if (!current.goal) {
+    if (input.goal !== undefined) {
+      throw new AgentScheduleInputError("This schedule is not a goal");
+    }
+    return {};
+  }
+  if (input.prompt !== undefined) {
+    throw new AgentScheduleInputError(
+      "A goal has no prompt. Change its outcome or doneWhen instead",
+    );
+  }
+  assertGoalCadence(fields.schedulerExpression);
+  const goal = updateGoal(
+    current.goal,
+    input.goal,
+    input.enabled === true,
+    nowMs,
+  );
+  return { goal, prompt: goalPrompt(goal) };
+}
+
+/** Best effort, like the duplicate check: it reads before it writes. */
+function refuseIfTooManyGoals(
+  records: AgentScheduleRecord[],
+  scheduleId?: string,
+): void {
+  const active = records.filter(
+    (record) =>
+      record.goal && record.enabled && record.scheduleId !== scheduleId,
+  );
+  if (active.length >= MAX_ACTIVE_GOALS_PER_OWNER) {
+    throw new AgentGoalQuotaError();
+  }
+}
+
+function publicGoal(
+  record: Pick<AgentScheduleRecord, "goal" | "goalStopped">,
+): PublicAgentSchedule["goal"] {
+  return record.goal
+    ? { ...record.goal, stopped: record.goalStopped?.reason ?? null }
+    : null;
+}
+
 function publicSchedule(
   record: AgentScheduleRecord,
   lastRun?: AgentScheduleLastRun,
@@ -522,8 +641,11 @@ function publicSchedule(
     // SKILL.md tells the agent to confirm the schedule from. The description
     // still reads back what the expression means.
     nextRuns:
-      record.enabled && !record.signInNeeded?.paused ? summary.nextRuns : [],
+      record.enabled && !record.signInNeeded?.paused && !record.goalStopped
+        ? summary.nextRuns
+        : [],
     signInNeeded: publicSignInNeeded(record.signInNeeded),
+    goal: publicGoal(record),
     timezone: record.timezone,
     enabled: record.enabled,
     createdAt: record.createdAt,
@@ -585,6 +707,7 @@ function publicDegradedSchedule(
     // fire. A degraded row defaults to disabled, so this is usually empty.
     nextRuns: enabled ? summary.nextRuns : [],
     signInNeeded: publicSignInNeeded(value.signInNeeded),
+    goal: null,
     timezone,
     enabled,
     createdAt: degradedString(value.createdAt, 64, ""),
@@ -654,7 +777,8 @@ function hasValidScheduleDefinition(value: Record<string, unknown>): boolean {
     typeof value.cronExpression === "string" &&
     typeof value.schedulerExpression === "string" &&
     typeof value.timezone === "string" &&
-    typeof value.enabled === "boolean"
+    typeof value.enabled === "boolean" &&
+    (value.goal === undefined || isStoredGoal(value.goal))
   );
 }
 
@@ -1317,40 +1441,25 @@ export class AgentScheduleService {
     input: CreateAgentScheduleInput,
   ): Promise<PublicAgentSchedule> {
     const ownerEmail = normalizeOwnerEmail(owner);
-    const name = validateScheduleName(input.name);
-    const prompt = validateSchedulePrompt(input.prompt);
-    const cronExpression =
-      typeof input.cron === "string" ? input.cron.trim() : input.cron;
-    const schedulerExpression = toSchedulerExpression(cronExpression);
-    const timezone = validateScheduleTimezone(
-      input.timezone ?? DEFAULT_SCHEDULE_TIMEZONE,
-    );
-    const enabled = !parseOptionalFlag(input.disabled, "disabled");
+    const nowMs = Date.now();
+    const content = newScheduleContent(input, nowMs);
+    const { name, schedulerExpression, timezone, enabled, goal } = content;
     const confirmNew = parseOptionalFlag(input.confirmNew, "confirmNew");
     const existingRecords = await this.reconcileOwnerMetadata(ownerEmail);
+    if (goal && enabled) refuseIfTooManyGoals(existingRecords);
     if (!confirmNew) {
-      refuseIfLikelyDuplicate(existingRecords, {
-        name,
-        schedulerExpression,
-        timezone,
-        prompt,
-      });
+      refuseIfLikelyDuplicate(existingRecords, content);
     }
     const profile = await this.trustedOwnerProfile(ownerEmail);
     const scheduleId = randomUUID();
     const version = 1;
-    const now = new Date().toISOString();
+    const now = new Date(nowMs).toISOString();
     const record: AgentScheduleRecord = {
       userId: ownerEmail,
       ownerEmail,
       scheduleId,
       version,
-      name,
-      prompt,
-      cronExpression: String(cronExpression),
-      schedulerExpression,
-      timezone,
-      enabled,
+      ...content,
       ...profile,
       createdAt: now,
       updatedAt: now,
@@ -1362,6 +1471,7 @@ export class AgentScheduleService {
         GroupName: this.config.scheduleGroup,
         ScheduleExpression: schedulerExpression,
         ScheduleExpressionTimezone: timezone,
+        ...goalSchedulerEndDate(goal, nowMs),
         FlexibleTimeWindow: { Mode: "OFF" },
         State: enabled ? "ENABLED" : "DISABLED",
         ActionAfterCompletion: schedulerExpression.startsWith("at(")
@@ -1582,7 +1692,15 @@ export class AgentScheduleService {
     },
   ): Promise<PublicAgentSchedule> {
     const current = await this.getRecord(ownerEmail, scheduleId);
-    const fields = resolvedScheduleFields(current, input);
+    const nowMs = Date.now();
+    const resolved = resolvedScheduleFields(current, input);
+    const fields = {
+      ...resolved,
+      ...goalAfterUpdate(current, input, resolved, nowMs),
+    };
+    if (current.goal && fields.enabled && !current.enabled) {
+      refuseIfTooManyGoals(duplicateCheck.existingRecords, scheduleId);
+    }
     if (!duplicateCheck.confirmNew && becomesRunningJob(current, fields)) {
       refuseIfLikelyDuplicate(duplicateCheck.existingRecords, {
         ...fields,
@@ -1596,19 +1714,71 @@ export class AgentScheduleService {
       ...fields,
       ...signInAfterUpdate(current, input),
       version: current.version + 1,
-      updatedAt: new Date().toISOString(),
+      updatedAt: new Date(nowMs).toISOString(),
     };
+    if (input.enabled === true) delete updated.goalStopped;
+    return this.saveUpdateWhileLocked(ownerEmail, current, updated);
+  }
+
+  /**
+   * Record what a goal check found. `scheduleId` comes from the signed
+   * invocation, so a check can write only to its own goal.
+   */
+  async recordGoalCheck(
+    owner: string,
+    rawScheduleId: unknown,
+    input: Record<string, unknown>,
+  ): Promise<PublicAgentSchedule> {
+    const ownerEmail = normalizeOwnerEmail(owner);
+    const scheduleId = validateScheduleId(rawScheduleId);
+    return this.withScheduleMutationLock(ownerEmail, scheduleId, async () => {
+      const current = await this.getRecord(ownerEmail, scheduleId);
+      if (!current.goal || !current.enabled || current.goal.status !== "active") {
+        throw new AgentScheduleConflictError("This goal is no longer active");
+      }
+      const nowMs = Date.now();
+      const goal = recordGoalCheck(current.goal, input, nowMs);
+      if (goal.status === "completed") {
+        return this.saveUpdateWhileLocked(ownerEmail, current, {
+          ...current,
+          goal,
+          enabled: false,
+          version: current.version + 1,
+          updatedAt: new Date(nowMs).toISOString(),
+        });
+      }
+      // The timer has not changed, so neither does the version it carries.
+      const checked = { ...current, goal };
+      await this.putRecord(checked, current.version);
+      return publicSchedule(checked);
+    });
+  }
+
+  private async putRecord(
+    record: AgentScheduleRecord,
+    expectedVersion: number,
+  ): Promise<void> {
+    await this.dynamo.send(
+      new PutCommand({
+        TableName: this.config.schedulesTable,
+        Item: record,
+        ConditionExpression:
+          "attribute_exists(userId) AND attribute_exists(scheduleId) AND #version = :version",
+        ExpressionAttributeNames: { "#version": "version" },
+        ExpressionAttributeValues: { ":version": expectedVersion },
+      }),
+    );
+  }
+
+  /** Save the record, then bring its EventBridge schedule in line with it. */
+  private async saveUpdateWhileLocked(
+    ownerEmail: string,
+    current: AgentScheduleRecord,
+    updated: AgentScheduleRecord,
+  ): Promise<PublicAgentSchedule> {
+    const { scheduleId } = current;
     if (updated.name === current.name) {
-      await this.dynamo.send(
-        new PutCommand({
-          TableName: this.config.schedulesTable,
-          Item: updated,
-          ConditionExpression:
-            "attribute_exists(userId) AND attribute_exists(scheduleId) AND #version = :version",
-          ExpressionAttributeNames: { "#version": "version" },
-          ExpressionAttributeValues: { ":version": current.version },
-        }),
-      );
+      await this.putRecord(updated, current.version);
     } else {
       await this.dynamo.send(
         new TransactWriteCommand({
@@ -1658,6 +1828,7 @@ export class AgentScheduleService {
           GroupName: this.config.scheduleGroup,
           ScheduleExpression: updated.schedulerExpression,
           ScheduleExpressionTimezone: updated.timezone,
+          ...goalSchedulerEndDate(updated.goal, Date.now()),
           FlexibleTimeWindow: { Mode: "OFF" },
           State: updated.enabled ? "ENABLED" : "DISABLED",
           ActionAfterCompletion: updated.schedulerExpression.startsWith("at(")

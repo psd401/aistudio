@@ -116,7 +116,7 @@ function parseFailureReport(
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
   const invocation = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled"],
+    allowedModes: ["owner", "scheduled", "goal"],
   })
   if (!invocation) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
