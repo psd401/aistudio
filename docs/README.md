@@ -200,6 +200,9 @@ AI integration patterns using Vercel AI SDK v6, provider factory implementation,
 
 ### Feature Documentation
 
+#### [features/agent-goals.md](./features/agent-goals.md)
+**Goals for the Google Chat agent** - How staff hand the agent an outcome to check on, what an automatic check may do, the limits, and the admin setting that turns goals on or off.
+
 #### [features/nexus-conversation-architecture.md](./features/nexus-conversation-architecture.md) ⭐ **CRITICAL**
 **Complete Nexus conversation system architecture** - Component hierarchy, state management (conversationId vs stableConversationId vs ref), message flows, runtime memoization, format conversions, common pitfalls, and troubleshooting. **Read this before modifying conversation code.**
 

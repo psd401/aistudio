@@ -214,4 +214,11 @@ function saveCard(payload, directory = '/tmp') {
   return `<<<CHAT_CARD>>> ${id}`;
 }
 
-module.exports = { MAX_SCHEDULES, renderScheduleCard, saveCard };
+module.exports = {
+  MAX_SCHEDULES,
+  escapeHtml,
+  formatTime,
+  renderScheduleCard,
+  saveCard,
+  shorten,
+};

@@ -122,6 +122,14 @@ import {
   type RunTelemetry,
   type ScheduledRunRecord,
 } from './run-telemetry';
+import {
+  GOAL_FAILURE_LIMIT,
+  GOAL_PAUSED_TEXT,
+  buildGoalCheckPrompt,
+  createGoalStore,
+  goalAllowsRun,
+  type GoalStore,
+} from './goal-check';
 import { runSchedulePreflight } from './schedule-preflight';
 import {
   buildSignInNoticeText,
@@ -733,6 +741,7 @@ async function createAgentCoreRequest(options: {
     displayName?: string;
     workspacePrefix?: string;
     conversationSessionId?: string;
+    goalId?: string;
   };
   remainingMs: () => number;
 }): Promise<HttpRequest> {
@@ -752,6 +761,7 @@ async function createAgentCoreRequest(options: {
       ownerEmail: userEmail,
       sessionId,
       workspacePrefix: userContext.workspacePrefix ?? '',
+      goalId: userContext.goalId,
     },
   );
   // Read the clock after fetching the signing secret: the deadline must reflect
@@ -895,6 +905,8 @@ interface AgentCoreInvocation {
     displayName?: string;
     workspacePrefix?: string;
     conversationSessionId?: string;
+    /** Set when this turn is a check on a goal. */
+    goalId?: string;
   };
   remainingMs: () => number;
 }
@@ -1957,6 +1969,18 @@ async function enqueuePromotionReconciliation(
   }
 }
 
+/**
+ * Why this turn should continue in the job runner, or `null`. Never for a goal:
+ * the runner signs a full owner turn, and a goal check may only read. A check
+ * that ran out of time counts as failed, and the next one starts fresh.
+ */
+function schedulePromotionReason(
+  schedule: AuthorizedSchedule,
+  result: InvokeResult,
+): ReturnType<typeof promotionReason> {
+  return schedule.goal ? null : promotionReason(result.errorClass);
+}
+
 async function tryPromoteScheduledResult(
   context: ScheduledResultContext,
   lockToken: string,
@@ -1970,7 +1994,7 @@ async function tryPromoteScheduledResult(
     result,
     log,
   } = context;
-  const reason = promotionReason(result.errorClass);
+  const reason = schedulePromotionReason(schedule, result);
   if (reason === null) return false;
   const runtimeId = await getRuntimeId(log);
   if (!runtimeId) {
@@ -2108,9 +2132,21 @@ interface ScheduledDeliveryDependencies {
   findScheduleChatSession: typeof findScheduleChatSession;
   keepScheduleChatSession: typeof keepScheduleChatSession;
   signIns: ScheduleSignIns;
+  goals: GoalStore;
 }
 
 const scheduleSignIns = createScheduleSignIns({
+  database: {
+    databaseResourceArn: DATABASE_RESOURCE_ARN,
+    databaseSecretArn: DATABASE_SECRET_ARN,
+    databaseName: DATABASE_NAME,
+  },
+  rds: runTelemetryRdsClient,
+  dynamo: jobLockDynamoClient,
+  schedulesTable: SCHEDULES_TABLE,
+});
+
+const goalStore = createGoalStore({
   database: {
     databaseResourceArn: DATABASE_RESOURCE_ARN,
     databaseSecretArn: DATABASE_SECRET_ARN,
@@ -2134,6 +2170,7 @@ const scheduledDeliveryDependencies: ScheduledDeliveryDependencies = {
   findScheduleChatSession,
   keepScheduleChatSession,
   signIns: scheduleSignIns,
+  goals: goalStore,
 };
 
 function deliverScheduledResult(
@@ -2420,6 +2457,7 @@ interface ScheduleNoticeTarget {
   fireKey?: string;
   /** When the agent turn began. Absent when the agent never ran. */
   turnStartedAt?: number;
+  isGoal?: boolean;
 }
 
 /**
@@ -2443,6 +2481,7 @@ function noticeTargetFromContext(
     sessionId: context.sessionId,
     ...(context.fireIdentity?.key ? { fireKey: context.fireIdentity.key } : {}),
     ...(context.turnStartedAt ? { turnStartedAt: context.turnStartedAt } : {}),
+    ...(context.schedule.goal ? { isGoal: true } : {}),
   };
 }
 
@@ -2577,8 +2616,13 @@ async function notifyOwnerIfScheduleFailing(
       streak,
       currentErrorMessage: recorded.fullErrorMessage,
     });
-    if (!decision.notify) return;
-    const need = signInNeedFor(decision.reason);
+    const pausesGoal =
+      target.isGoal === true && streak.consecutiveFailures >= GOAL_FAILURE_LIMIT;
+    // A goal that failed again after it was resumed stops again, and its owner
+    // is told again, although this streak already carried a message.
+    if (!decision.notify && !pausesGoal) return;
+    const reason = decision.notify ? decision.reason : 'streak';
+    const need = signInNeedFor(reason);
     const consentUrl = need
       ? await dependencies.mintOwnerConsentLink(
         target,
@@ -2587,22 +2631,31 @@ async function notifyOwnerIfScheduleFailing(
         consentLinkRequestFor(need),
       )
       : null;
-    await dependencies.sendChatMessage(
-      target.dmSpaceName,
-      buildScheduleFailureNoticeText({
-        scheduleName,
-        reason: decision.reason,
-        consecutiveFailures: decision.consecutiveFailures,
-        // A caller with no text of its own (the supervisor, when the job
-        // runner already stored the real error) defers to the stored newest
-        // error, which is what the streak was classified on anyway.
-        errorMessage: recorded.errorMessage ?? streak.newestErrorMessage,
-        consentUrl,
-      }),
-      log,
-      undefined,
-      (await dependencies.findScheduleChatSession(target, log))?.threadName,
-    );
+    const notice = buildScheduleFailureNoticeText({
+      scheduleName,
+      reason,
+      consecutiveFailures: streak.consecutiveFailures,
+      // A caller with no text of its own (the supervisor, when the job
+      // runner already stored the real error) defers to the stored newest
+      // error, which is what the streak was classified on anyway.
+      errorMessage: recorded.errorMessage ?? streak.newestErrorMessage,
+      consentUrl,
+    });
+    const threadName = (
+      await dependencies.findScheduleChatSession(target, log)
+    )?.threadName;
+    const tellOwner = (text: string) =>
+      dependencies.sendChatMessage(
+        target.dmSpaceName,
+        text,
+        log,
+        undefined,
+        threadName,
+      );
+    await (pausesGoal
+      ? dependencies.goals.stop(target, 'failing', () =>
+        tellOwner(`${notice}\n\n${GOAL_PAUSED_TEXT}`))
+      : tellOwner(notice));
     // Stamp only now that Chat has accepted the message. Stamping first would
     // silence the schedule on a send that never landed — the same silence
     // #1890 exists to end, just harder to notice. Stamping after risks one
@@ -2618,8 +2671,8 @@ async function notifyOwnerIfScheduleFailing(
     log.warn('Told the owner their schedule is failing', {
       scheduleId,
       scheduleName,
-      reason: decision.reason,
-      consecutiveFailures: decision.consecutiveFailures,
+      reason,
+      consecutiveFailures: streak.consecutiveFailures,
       hasConsentUrl: Boolean(consentUrl),
     });
   } catch (error) {
@@ -2733,7 +2786,9 @@ async function executeLockedScheduledTurn(
     log,
   };
   const result = await runWithStartRetry(() => invokeAgentCore({
-    prompt: schedule.prompt,
+    prompt: schedule.goal
+      ? buildGoalCheckPrompt(scheduleName, schedule.goal)
+      : schedule.prompt,
     userEmail: schedule.ownerEmail,
     sessionId: runtimeSessionId,
     log,
@@ -2741,6 +2796,7 @@ async function executeLockedScheduledTurn(
       displayName: schedule.displayName,
       workspacePrefix: schedule.workspacePrefix,
       conversationSessionId: sessionId,
+      ...(schedule.goal ? { goalId: schedule.scheduleId } : {}),
     },
     remainingMs: () => lambdaContext.getRemainingTimeInMillis(),
   }), replacement);
@@ -2759,7 +2815,7 @@ async function executeLockedScheduledTurn(
   };
   // The background job can run for two hours, so it must not start in an old
   // container. Any other turn is delivered first.
-  const promotable = promotionReason(result.errorClass) !== null;
+  const promotable = schedulePromotionReason(schedule, result) !== null;
   if (promotable) await replaceSessionIfNeeded(result, replacement);
   if (await tryPromoteScheduledResult(scheduledResult, lockToken)) {
     return {
@@ -3440,7 +3496,54 @@ export const agentCronTestHelpers = {
   guardFailureMissedTheOwner: missedTheOwner,
   recordFireCompletionGap,
   notifyOwnerIfScheduleFailing,
+  tryPromoteScheduledResult,
 };
+
+/** Whether this fire may start the agent. Always, for an ordinary schedule. */
+async function goalMayRun(
+  schedule: AuthorizedSchedule,
+  fire: {
+    requestId: string;
+    handlerStartedAt: number;
+    fireIdentity: ScheduleFireIdentity | null;
+    log: Logger;
+  },
+): Promise<boolean> {
+  const { log } = fire;
+  const decision = await goalAllowsRun(
+    schedule,
+    goalStore,
+    async (text) =>
+      sendChatMessage(
+        schedule.dmSpaceName,
+        text,
+        log,
+        undefined,
+        (await findScheduleChatSession(schedule, log))?.threadName,
+      ),
+    log,
+  );
+  // Only the admin switch is worth a history row. A goal that is not due yet
+  // would add one every hour.
+  if (!decision.run && decision.off) {
+    await runTelemetry.recordPreflightRun(
+      {
+        fireKey: fire.fireIdentity?.key,
+        userEmail: schedule.ownerEmail,
+        scheduleId: schedule.scheduleId,
+        scheduleName: schedule.name,
+        sessionId: `${fire.requestId}-goals-off`,
+        inputTokens: 0,
+        outputTokens: 0,
+        latencyMs: Date.now() - fire.handlerStartedAt,
+        status: 'skipped',
+        errorMessage: 'Goals are turned off',
+      },
+      log,
+    );
+  }
+  return decision.run;
+}
 
 export async function handler(
   event: ScheduleReferenceEvent | JobRunnerStoppedEvent | SQSEvent,
@@ -3481,6 +3584,10 @@ export async function handler(
   const schedule = loaded.schedule;
   const scheduleName = schedule.name;
   const startTime = Date.now();
+
+  if (!(await goalMayRun(schedule, { requestId, handlerStartedAt, fireIdentity, log }))) {
+    return { status: 'skipped', scheduleId: schedule.scheduleId };
+  }
 
   const signIn = await signInAllowsRun(
     schedule,

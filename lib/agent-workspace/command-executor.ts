@@ -1645,6 +1645,24 @@ export function validateScheduledWorkspaceCommand(
   validateWorkspaceCommand(command, ownerEmail)
 }
 
+/** A goal check runs unattended, so it may only read. */
+export function validateGoalWorkspaceCommand(
+  command: WorkspaceCommand,
+  ownerEmail?: string,
+): void {
+  validateWorkspaceCommand(command, ownerEmail)
+  const { operation, action } = normalizedOperation(command.argv)
+  if (!isReadOperation(operation, action)) {
+    const refused = workspaceOperation(command.argv)
+    throw new WorkspaceCommandValidationError(
+      `Goal checks may only read from Workspace; ${refused} is a write. ` +
+        "Tell the owner what you would do and let them ask for it.",
+      "operation_not_allowed",
+      refused
+    )
+  }
+}
+
 /**
  * Refuse `drive permissions create` on a file the agent slot does not OWN.
  *

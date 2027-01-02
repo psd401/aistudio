@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   // brief's Life OS tasks and ready PRs, which failed here with a bare 403),
   // but only read: validateScheduledGitHubCommand below refuses writes.
   const context = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled", "email-task"],
+    allowedModes: ["owner", "scheduled", "email-task", "goal"],
   });
   if (!context)
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   try {
     if (context.mode === "email-task") {
       validateEmailTaskGitHubCommand(argv);
-    } else if (context.mode === "scheduled") {
+    } else if (context.mode === "scheduled" || context.mode === "goal") {
       validateScheduledGitHubCommand(argv);
     } else {
       validateGitHubCommand(argv);

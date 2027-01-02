@@ -163,7 +163,7 @@ function defineAgentModelCredentialBrokerSuite1Part1() {
     expect(response.status).toBe(200)
     expect(verifyContextMock).toHaveBeenCalledWith(
       consultationRequest,
-      { allowedModes: ["owner", "consultation", "scheduled", "email-task"] },
+      { allowedModes: ["owner", "consultation", "scheduled", "email-task", "goal"] },
     )
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

@@ -270,6 +270,11 @@ jobs:
       env:
         CI: true
 
+    - name: Run psd-goals skill tests (Bun)
+      run: bun run test:skill:goals
+      env:
+        CI: true
+
     - name: Run psd-wishes skill tests (Bun)
       run: bun run test:skill:wishes
       env:

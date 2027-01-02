@@ -375,7 +375,7 @@ export async function POST(
 ) {
   const requestId = generateRequestId()
   const context = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "consultation", "scheduled", "email-task"],
+    allowedModes: ["owner", "consultation", "scheduled", "email-task", "goal"],
   })
   if (!context) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })

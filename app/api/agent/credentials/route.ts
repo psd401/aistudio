@@ -16,6 +16,7 @@ import {
   executePsdDataOperation,
   executeFreshserviceOperation,
 } from "@/lib/agent-credentials/owner-operation-broker"
+import { isGoalCredentialRead } from "@/lib/agent-credentials/goal-policy"
 
 const log = createLogger({ module: "agent-credential-broker" })
 const AUTHORITY_FIELDS = [
@@ -190,10 +191,38 @@ async function executeCredentialOperation(
   }
 }
 
+/** Refuse what this caller may never ask for, before anything runs. */
+function refuseRequest(
+  body: Record<string, unknown>,
+  invocation: AgentInvocation
+): NextResponse | null {
+  if (
+    AUTHORITY_FIELDS.some((field) =>
+      Object.prototype.hasOwnProperty.call(body, field)
+    )
+  ) {
+    return NextResponse.json(
+      { error: "Owner selectors are not accepted" },
+      { status: 400 }
+    )
+  }
+  if (invocation.mode === "goal" && !isGoalCredentialRead(body)) {
+    return NextResponse.json(
+      {
+        error:
+          "Goal checks may only read. Tell the owner what you would do and " +
+          "let them ask for it.",
+      },
+      { status: 403 }
+    )
+  }
+  return null
+}
+
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
   const invocation = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled"],
+    allowedModes: ["owner", "scheduled", "goal"],
   })
   if (!invocation) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
@@ -207,16 +236,8 @@ export async function POST(request: NextRequest) {
   if (!isObject(body)) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
   }
-  if (
-    AUTHORITY_FIELDS.some((field) =>
-      Object.prototype.hasOwnProperty.call(body, field)
-    )
-  ) {
-    return NextResponse.json(
-      { error: "Owner selectors are not accepted" },
-      { status: 400 }
-    )
-  }
+  const refusal = refuseRequest(body, invocation)
+  if (refusal) return refusal
 
   try {
     return await executeCredentialOperation(body, invocation)

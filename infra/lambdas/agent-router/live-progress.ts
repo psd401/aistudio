@@ -80,6 +80,7 @@ const SKILL_STEPS: Readonly<Record<string, string>> = {
   'psd-email-triage': 'Going through email',
   'psd-freshservice': 'Checking Freshservice',
   'psd-github': 'Working in GitHub',
+  'psd-goals': 'Checking goals',
   'psd-html-artifact': 'Building a page',
   'psd-image-gen': 'Making an image',
   'psd-iready-report': 'Building an i-Ready report',

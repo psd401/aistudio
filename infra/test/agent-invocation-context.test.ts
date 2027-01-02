@@ -299,6 +299,7 @@ describe('Agent schedule sign-in pause', () => {
             'userId',
             'scheduleId',
             'signInNeeded',
+            'goalStopped',
           ],
         },
       },

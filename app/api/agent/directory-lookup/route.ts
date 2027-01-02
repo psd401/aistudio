@@ -66,7 +66,7 @@ function isDirectoryRequest(value: unknown): value is DirectoryRequest {
 export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
   const context = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled", "email-task"],
+    allowedModes: ["owner", "scheduled", "email-task", "goal"],
   })
   if (!context) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })

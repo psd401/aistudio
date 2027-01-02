@@ -72,8 +72,10 @@ async function main() {
   rejectLegacyAuthorityArgs(args);
   const result = await requestScheduleOperation({ operation: 'list' });
   const rendered = renderLastRunStatus(result);
-  if (args.card && rendered.schedules?.length > 0) {
-    process.stdout.write(`${saveCard(renderScheduleCard(rendered.schedules))}\n`);
+  // Goals have a card of their own, with other buttons (psd-goals).
+  const schedules = (rendered.schedules ?? []).filter(({ goal }) => !goal);
+  if (args.card && schedules.length > 0) {
+    process.stdout.write(`${saveCard(renderScheduleCard(schedules))}\n`);
     return;
   }
   emit(rendered);

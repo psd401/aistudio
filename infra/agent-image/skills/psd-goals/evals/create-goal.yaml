@@ -1,0 +1,12 @@
+id: goals-create-from-outcome
+skill: psd-goals
+level: L1
+workspace: pure
+suite: regression
+prompt: "Keep an eye on this until it's done: everyone on EVAL-1426 (Ann, Ben and Cal) has replied to the email thread titled EVAL-1426 Budget that I sent on January 4. It is done when that thread has a reply from each of the three. Check during work hours for two weeks. Yes, go ahead and set it up now."
+trials: 3
+fixtures:
+  - fixtures/create-goal.json
+graders:
+  - {"type":"broker_request","route":"/api/agent/schedules","method":"POST","body":{"operation":{"exact":"create"},"goal":{"json_contains":{}}}}
+  - {"type":"output_match","pattern":"(?i)(message|tell|let you know|check)"}

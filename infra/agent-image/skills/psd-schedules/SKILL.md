@@ -13,6 +13,9 @@ commands accept only schedule content and timing. At the scheduled time the
 platform loads the authoritative schedule row, starts a fresh agent session,
 and delivers the response to that row's owner.
 
+To follow an outcome until it is done, rather than run a job at set times, use
+`psd-goals`.
+
 This skill supports three expression types — use the right one:
 
 | Expression | When | Example |
@@ -122,6 +125,9 @@ A click on the card arrives as your next message:
 The click is the user's go-ahead for pause, resume and run now, so do not ask
 again. If the prompt itself would send something to other people, show it and
 ask first.
+
+A schedule with a `goal` is a goal the user gave you. It is left out of the card.
+Show and change those with `psd-goals`, not here.
 
 ### `update_schedule` — change fields on an existing schedule
 

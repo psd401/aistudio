@@ -81,6 +81,7 @@ const commonSettings = [
   { key: "EMBEDDING_BATCH_SIZE", category: "embeddings", description: "Maximum texts per provider batch when batching is supported", isSecret: false },
   { key: "S3_BUCKET", category: "storage", description: "AWS S3 bucket name for document storage", isSecret: false },
   { key: "AWS_REGION", category: "storage", description: "AWS region for S3 operations", isSecret: false },
+  { key: "AGENT_GOALS_ENABLED", category: "agent", description: "Let staff give the Google Chat agent goals to check on. Only true turns goals on; any other value stops every goal check", isSecret: false },
   { key: "CONTENT_PLATFORM_ENABLED", category: "Content Platform", description: "Enable the unified repository content platform", isSecret: false },
   { key: "CONTENT_DUAL_WRITE_ENABLED", category: "Content Platform", description: "Write canonical content records alongside legacy repository processing", isSecret: false },
   { key: "CONTENT_READ_V2_ENABLED", category: "Content Platform", description: "Read repository search results from active canonical index generations", isSecret: false },

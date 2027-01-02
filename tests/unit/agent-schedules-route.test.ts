@@ -2,7 +2,8 @@ let context:
   | {
       actorEmail: string
       ownerEmail: string
-      mode: "owner" | "scheduled" | "consultation" | "email-task"
+      mode: "owner" | "scheduled" | "consultation" | "email-task" | "goal"
+      goalId?: string
     }
   | null = {
   actorEmail: "owner@psd401.net",
@@ -15,12 +16,19 @@ const createMock = jest.fn()
 const updateMock = jest.fn()
 const deleteMock = jest.fn()
 const runsMock = jest.fn()
+const recordGoalCheckMock = jest.fn()
+const getSettingMock = jest.fn()
 const serviceFactoryMock = jest.fn(() => ({
   list: listMock,
   create: createMock,
   update: updateMock,
   delete: deleteMock,
   runs: runsMock,
+  recordGoalCheck: recordGoalCheckMock,
+}))
+
+jest.mock("@/lib/settings-manager", () => ({
+  getSetting: (key: string) => getSettingMock(key),
 }))
 
 jest.mock("@/lib/agent-workspace/invocation-context", () => ({
@@ -96,6 +104,8 @@ beforeEach(() => {
   updateMock.mockReset().mockResolvedValue({ scheduleId: "schedule-1" })
   deleteMock.mockReset().mockResolvedValue("schedule-1")
   runsMock.mockReset().mockResolvedValue([])
+  recordGoalCheckMock.mockReset().mockResolvedValue({ scheduleId: "goal-1" })
+  getSettingMock.mockReset().mockResolvedValue("true")
 })
 
 describe("POST /api/agent/schedules", () => {
@@ -309,4 +319,54 @@ describe("POST /api/agent/schedules duplicate refusals", () => {
       error: "Legacy schedules contain duplicate names",
     })
   })
+})
+
+describe("goals on POST /api/agent/schedules", () => {
+  const goal = { outcome: "Everyone replied", doneWhen: "Five replies" }
+
+  it("creates a goal only while an administrator has goals turned on", async () => {
+    const create = { operation: "create", name: "Replies", cron: "0 9 * * *", goal }
+    expect((await POST(request(create))).status).toBe(201)
+    expect(getSettingMock).toHaveBeenCalledWith("AGENT_GOALS_ENABLED")
+    expect(createMock).toHaveBeenCalledWith(
+      "owner@psd401.net",
+      expect.objectContaining({ goal })
+    )
+
+    createMock.mockClear()
+    getSettingMock.mockResolvedValue(null)
+    const off = await POST(request(create))
+    expect(off.status).toBe(403)
+    await expect(off.json()).resolves.toMatchObject({ code: "goals_off" })
+    expect(createMock).not.toHaveBeenCalled()
+  })
+
+  it("lets a goal check record on its own signed goal and nothing else", async () => {
+    context = { ...context!, mode: "goal", goalId: "goal-1" }
+    const response = await POST(
+      request({ operation: "goal-check", scheduleId: "goal-2", progress: "3 of 5" })
+    )
+    expect(response.status).toBe(200)
+    expect(recordGoalCheckMock).toHaveBeenCalledWith(
+      "owner@psd401.net",
+      "goal-1",
+      expect.objectContaining({ progress: "3 of 5" })
+    )
+    for (const operation of ["create", "update", "delete"]) {
+      expect((await POST(request({ operation }))).status).toBe(403)
+    }
+  })
+
+  it.each([
+    ["owner", 400],
+    ["scheduled", 403],
+  ] as const)(
+    "refuses goal-check in %s mode",
+    async (mode, status) => {
+      context = { ...context!, mode }
+      const response = await POST(request({ operation: "goal-check" }))
+      expect(response.status).toBe(status)
+      expect(recordGoalCheckMock).not.toHaveBeenCalled()
+    }
+  )
 })

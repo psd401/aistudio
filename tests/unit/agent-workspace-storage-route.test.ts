@@ -1046,3 +1046,27 @@ describe("POST /api/agent/workspace-storage — public link refused (#1886)", ()
     expect(logged).not.toContain("2215242")
   })
 })
+
+describe("POST /api/agent/workspace-storage on a goal check", () => {
+  it("syncs the private workspace but never publishes or delivers", async () => {
+    verifyContextMock.mockResolvedValue({
+      ownerEmail: "owner@example.com",
+      actorEmail: "owner@example.com",
+      mode: "goal",
+      sessionId: "session-1",
+      workspacePrefix: "owner",
+      nonce: "nonce-1",
+    })
+    listWorkspaceObjectsMock.mockResolvedValue({ objects: [] })
+    expect((await POST(request({ operation: "list" }))).status).toBe(200)
+    for (const operation of [
+      "publish",
+      "download-public",
+      "drive-upload",
+      "deliver-to-drive",
+      "scratch-upload",
+    ]) {
+      expect((await POST(request({ operation }))).status).toBe(403)
+    }
+  })
+})

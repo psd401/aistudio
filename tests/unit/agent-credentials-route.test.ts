@@ -2,7 +2,7 @@ let context:
   | {
       actorEmail: string
       ownerEmail: string
-      mode: "owner" | "scheduled"
+      mode: "owner" | "scheduled" | "goal"
       sessionId?: string
     }
   | null = {
@@ -508,5 +508,31 @@ describe("POST /api/agent/credentials prr-mcp", () => {
     )
     expect(response.status).toBe(400)
     expect(await response.json()).toEqual({ error: "Unsupported PRR tool" })
+  })
+})
+
+describe("credential operations on a goal check", () => {
+  beforeEach(() => {
+    context = {
+      actorEmail: "owner@psd401.net",
+      ownerEmail: "owner@psd401.net",
+      mode: "goal",
+      sessionId: "session-1",
+    }
+  })
+
+  it("refuses a write before it reaches the upstream service", async () => {
+    executeFreshserviceOperationMock.mockClear()
+    executeOpenAiImageOperationMock.mockClear()
+    const ticket = { operation: "freshservice", path: "/api/v2/tickets" }
+    expect(
+      (await POST(request({ ...ticket, method: "POST", body: {} }))).status
+    ).toBe(403)
+    expect(
+      (await POST(request({ operation: "openai-image", prompt: "x" }))).status
+    ).toBe(403)
+    expect(executeFreshserviceOperationMock).not.toHaveBeenCalled()
+    expect(executeOpenAiImageOperationMock).not.toHaveBeenCalled()
+    expect((await POST(request({ ...ticket, method: "GET" }))).status).toBe(200)
   })
 })

@@ -252,7 +252,7 @@ export async function POST(request: NextRequest) {
   const requestId = generateRequestId()
 
   const invocationContext = await verifyAgentInvocationContext(request, {
-    allowedModes: ["owner", "scheduled"],
+    allowedModes: ["owner", "scheduled", "goal"],
   })
   if (!invocationContext) {
     log.warn("Consent-link request has no authorized owner context", { requestId })

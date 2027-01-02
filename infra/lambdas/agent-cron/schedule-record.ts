@@ -1,4 +1,5 @@
 import type { GetCommandInput } from '@aws-sdk/lib-dynamodb';
+import { isStoredGoal, type StoredGoal } from './goal-check';
 
 const SAFE_EMAIL_RE = /^[\w%+.-]+@[\d.A-Za-z-]+\.[A-Za-z]{2,}$/;
 const SCHEDULE_ID_RE =
@@ -33,6 +34,10 @@ export interface AuthorizedSchedule {
   workspacePrefix: string;
   /** Untrusted shape; read it with `parseSignInState`. */
   signInNeeded?: unknown;
+  /** Present when each fire is a check on a goal. */
+  goal?: StoredGoal;
+  /** Set when cron stopped checking on the goal. */
+  goalStopped?: unknown;
 }
 
 export type ScheduleLoadResult =
@@ -126,6 +131,9 @@ function hasValidScheduleContent(
     && DM_SPACE_RE.test(item.dmSpaceName)
     && isBoundedString(item.workspacePrefix, 128)
     && hasValidOptionalIdentityFields(item)
+    // A goal that cannot be read must not run as an ordinary schedule, which
+    // may write.
+    && (item.goal === undefined || isStoredGoal(item.goal))
   );
 }
 
