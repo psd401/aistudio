@@ -4,7 +4,7 @@
 
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const { validatedFs } = require('../../../validated-fs.cjs');
 const { requestAgentBroker } = require('../_shared/agent-broker');
 const {
@@ -595,7 +595,67 @@ function lastJson(stdout) {
   return null;
 }
 
-function defaultRunExternal(spec) {
+/**
+ * Run a child process without blocking the event loop.
+ *
+ * Sections are gathered concurrently, and the broker and weather requests carry
+ * 15-second AbortSignal deadlines. A synchronous child (the news scan alone may
+ * take 90 seconds per topic) froze the loop past those deadlines, so calendar,
+ * inbox, Atrium and weather were all dropped together as "aborted due to
+ * timeout" although nothing was wrong with them.
+ *
+ * Always resolves; a spawn failure, timeout or oversized output is code 1 with
+ * the reason in stderr when the child wrote none.
+ */
+function runProcess(command, args, options = {}) {
+  const timeoutMs = options.timeoutMs || 120_000;
+  return new Promise((resolve) => {
+    const stdout = [];
+    const stderr = [];
+    let bytes = 0;
+    let settled = false;
+    let timer;
+    const child = spawn(command, args, { stdio: 'pipe' });
+    const settle = (code, failure) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (failure) {
+        child.kill('SIGKILL');
+        // A grandchild can keep the pipes open after the child is killed.
+        child.stdout.destroy();
+        child.stderr.destroy();
+      }
+      resolve({
+        code: code == null ? 1 : code,
+        stdout: Buffer.concat(stdout).toString('utf8'),
+        stderr: Buffer.concat(stderr).toString('utf8') || failure || '',
+      });
+    };
+    const collect = (chunks) => (chunk) => {
+      bytes += chunk.length;
+      if (bytes > MAX_EXTERNAL_BUFFER) {
+        settle(1, `${command} output exceeded ${MAX_EXTERNAL_BUFFER} bytes`);
+        return;
+      }
+      chunks.push(chunk);
+    };
+    timer = setTimeout(
+      () => settle(1, `${command} timed out after ${timeoutMs} ms`),
+      timeoutMs,
+    );
+    child.stdout.on('data', collect(stdout));
+    child.stderr.on('data', collect(stderr));
+    child.on('error', (error) => settle(1, error.message));
+    child.on('close', (code) => settle(code));
+    // A child that exits without reading its input raises EPIPE here; its exit
+    // code is the real result.
+    child.stdin.on('error', () => {});
+    child.stdin.end(options.input);
+  });
+}
+
+async function defaultRunExternal(spec) {
   const entries = {
     'freshservice-tickets': {
       command: 'node',
@@ -652,21 +712,14 @@ function defaultRunExternal(spec) {
       'external',
     );
   }
-  const result = spawnSync(entry.command, [...entry.base, ...spec.args], {
+  return runProcess(entry.command, [...entry.base, ...spec.args], {
     input: spec.input,
-    encoding: 'utf8',
-    maxBuffer: MAX_EXTERNAL_BUFFER,
-    timeout: spec.timeoutMs || 120_000,
+    timeoutMs: spec.timeoutMs,
   });
-  return {
-    code: result.status == null ? 1 : result.status,
-    stdout: result.stdout || '',
-    stderr: result.stderr || (result.error ? result.error.message : ''),
-  };
 }
 
-function externalJson(runExternal, spec, source) {
-  const result = runExternal(spec);
+async function externalJson(runExternal, spec, source) {
+  const result = await runExternal(spec);
   const parsed = lastJson(result.stdout);
   if (result.code !== 0) {
     const detail =
@@ -948,7 +1001,7 @@ function freshserviceAdapter() {
         per_page: context.config.freshservice.maxTickets,
         order_type: 'desc',
       };
-      const tickets = externalJson(
+      const tickets = await externalJson(
         context.runExternal,
         {
           skill: 'freshservice-tickets',
@@ -961,7 +1014,7 @@ function freshserviceAdapter() {
         },
         'psd-freshservice tickets',
       );
-      const approvals = externalJson(
+      const approvals = await externalJson(
         context.runExternal,
         {
           skill: 'freshservice-approvals',
@@ -1078,7 +1131,7 @@ function staffLeaveAdapter() {
       return true;
     },
     async fetch(context) {
-      const catalog = externalJson(
+      const catalog = await externalJson(
         context.runExternal,
         {
           skill: 'psd-data',
@@ -1098,7 +1151,7 @@ function staffLeaveAdapter() {
             'No accessible warehouse table describing absences or vacancies was discovered.',
         };
       }
-      const schema = externalJson(
+      const schema = await externalJson(
         context.runExternal,
         {
           skill: 'psd-data',
@@ -1125,7 +1178,7 @@ function staffLeaveAdapter() {
         `SELECT * FROM ${tableSql} ` +
         `WHERE CAST(${dateSql} AS DATE) = '${context.localDate}' ` +
         `ORDER BY ${dateSql} LIMIT 100`;
-      const queried = externalJson(
+      const queried = await externalJson(
         context.runExternal,
         {
           skill: 'psd-data',
@@ -1298,7 +1351,7 @@ function newsAdapter() {
       const topics = [];
       for (const topic of context.config.news.topics) {
         try {
-          const result = externalJson(
+          const result = await externalJson(
             context.runExternal,
             {
               skill: 'news',
@@ -1927,13 +1980,13 @@ function validateSynthesis(raw, snapshot, config) {
  * handle here any more — every psd-tts failure is a real failure and stays
  * loud.
  */
-function synthesizePodcast(synthesis, user, config, runExternal, snapshot) {
+async function synthesizePodcast(synthesis, user, config, runExternal, snapshot) {
   if (!config.podcast.enabled) {
     return { enabled: false, url: null };
   }
   const localDate =
     snapshot && typeof snapshot.localDate === 'string' ? snapshot.localDate : '';
-  const result = externalJson(
+  const result = await externalJson(
     runExternal,
     {
       skill: 'tts',
@@ -2114,7 +2167,7 @@ async function composeBrief(options, deps = {}) {
   const synthesis = validateSynthesis(options.synthesis, snapshot, config);
   const runExternal = deps.runExternal || defaultRunExternal;
   const broker = deps.broker || requestAgentBroker;
-  const podcast = synthesizePodcast(
+  const podcast = await synthesizePodcast(
     synthesis,
     options.user,
     config,
@@ -2405,6 +2458,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  runProcess,
   BRIEF_TAG,
   BriefError,
   CORE_SECTION_IDS,

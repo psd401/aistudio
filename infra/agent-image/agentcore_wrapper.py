@@ -243,8 +243,8 @@ LONG_JOB_DEADLINE_THRESHOLD_SECONDS = 600
 INTERACTIVE_DEADLINE_SECONDS = 550
 PROXY_FINALIZATION_TRANSPORT_MARGIN_SECONDS = 5
 SHUTDOWN_PROXY_DRAIN_SECONDS = 5
-# AgentCore ends the container 8 hours after it starts. The scheduler replaces it
-# before that, between two turns (lambdas/agent-cron/session-age.ts).
+# A container that gets old can break, and AgentCore ends it after 8 hours. The
+# caller replaces it before that, between two turns (agent-cron/session-age.ts).
 _CONTAINER_STARTED = time.monotonic()
 _shutdown_started = False
 

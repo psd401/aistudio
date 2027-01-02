@@ -635,7 +635,7 @@ class TestChatDeadlineRegression(unittest.TestCase):
     def _message(**fields):
         return json.dumps(fields)
 
-    def _run_context_overflow(self, *, include_abort):
+    def _run_context_overflow(self, *, include_abort, resumes=False):
         chat_id = None
         clock = [0.0]
 
@@ -671,7 +671,7 @@ class TestChatDeadlineRegression(unittest.TestCase):
             )
 
         def lifecycle_error_event():
-            if not include_abort:
+            if not include_abort and not resumes:
                 # Simulate the chat channel never following the terminal
                 # lifecycle error with its normal `state=aborted` event.
                 clock[0] = 601.0
@@ -723,6 +723,15 @@ class TestChatDeadlineRegression(unittest.TestCase):
             ),
             lifecycle_error_event,
         ]
+        def resumed_event():
+            clock[0] = 601.0
+            return current_run_event(
+                "agent",
+                {"stream": "assistant", "data": {"delta": " Still working."}},
+            )
+
+        if resumes:
+            messages.append(resumed_event)
         if include_abort:
             messages.append(
                 lambda: current_run_event(
@@ -785,6 +794,18 @@ class TestChatDeadlineRegression(unittest.TestCase):
         self.assertEqual(failure["context"]["phase"], "chat_aborted")
         self.assertEqual(failure["context"]["deadline_s"], 600)
         self.assertLess(failure["context"]["elapsed_s"], 600)
+
+    def test_work_after_a_lifecycle_error_makes_it_a_deadline(self):
+        """OpenClaw compacts a long chat by ending its run and starting another."""
+        result, _failure = self._run_context_overflow(
+            include_abort=False, resumes=True
+        )
+
+        self.assertTrue(result.failed)
+        self.assertIn(
+            result.error_class,
+            {"ChatDeadlineExpired", "ChatDeadlineExpiredPartial"},
+        )
 
     def test_lifecycle_overflow_without_abort_is_not_recorded_as_deadline(self):
         result, failure = self._run_context_overflow(include_abort=False)

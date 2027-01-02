@@ -38,6 +38,14 @@ describe('duplicated Chat delivery modules stay in lockstep', () => {
     );
   });
 
+  test('session-age.ts', async () => {
+    expect(await bodyAfterHeader(`${import.meta.dir}/session-age.ts`)).toBe(
+      await bodyAfterHeader(
+        `${import.meta.dir}/../agent-router/session-age.ts`,
+      ),
+    );
+  });
+
   test('rich-envelope.ts', async () => {
     expect(await bodyAfterHeader(`${import.meta.dir}/rich-envelope.ts`)).toBe(
       await bodyAfterHeader(

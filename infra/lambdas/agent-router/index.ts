@@ -170,10 +170,16 @@ import {
   resolveThreadConversationSessionId,
 } from './thread-session-map';
 import {
+  readContainerAge,
+  replaceSessionIfNeeded,
+  runWithStartRetry,
+} from './session-age';
+import {
   closeWorkspaceToJoins,
   conversationKey,
   isSharedLockToken,
   joinWorkspace,
+  keepWorkspaceToSelf,
   leaveWorkspace,
   renewWorkspace,
   runningConversations,
@@ -2306,6 +2312,8 @@ interface AgentCoreResult {
    * legacy results, and false proof remain conservative.
    */
   workspaceFinalizationConfirmed: boolean;
+  /** How long the container has been up, if no other turn is using it. */
+  containerAgeSeconds?: number;
 }
 
 interface FailureRecordParams {
@@ -2579,6 +2587,20 @@ async function fetchAgentCoreResponse(
   return postToAgentCore(runtimeId, userId, sessionId, body);
 }
 
+function agentCoreEndpoint(runtimeId: string): {
+  hostname: string;
+  runtimeArn: string;
+} {
+  const region = process.env.AWS_REGION || 'us-east-1';
+  const account = process.env.AWS_ACCOUNT_ID || '';
+  return {
+    hostname: `bedrock-agentcore.${region}.amazonaws.com`,
+    runtimeArn: runtimeId.startsWith('arn:')
+      ? runtimeId
+      : `arn:aws:bedrock-agentcore:${region}:${account}:runtime/${runtimeId}`,
+  };
+}
+
 async function postToAgentCore(
   runtimeId: string,
   userId: string,
@@ -2586,12 +2608,7 @@ async function postToAgentCore(
   body: string,
   signal?: AbortSignal
 ): Promise<Awaited<ReturnType<typeof undiciFetch>>> {
-  const region = process.env.AWS_REGION || 'us-east-1';
-  const account = process.env.AWS_ACCOUNT_ID || '';
-  const runtimeArn = runtimeId.startsWith('arn:')
-    ? runtimeId
-    : `arn:aws:bedrock-agentcore:${region}:${account}:runtime/${runtimeId}`;
-  const hostname = `bedrock-agentcore.${region}.amazonaws.com`;
+  const { hostname, runtimeArn } = agentCoreEndpoint(runtimeId);
   const signed = await agentCoreSigner.sign(
     new HttpRequest({
       method: 'POST',
@@ -2614,6 +2631,75 @@ async function postToAgentCore(
     dispatcher: agentCoreDispatcher,
     ...(signal ? { signal } : {}),
   });
+}
+
+/** Ends the container. The session id stays valid for the next turn. */
+async function stopAgentCoreSession(
+  sessionId: string,
+  runtimeIdOverride: string | undefined,
+  signal: AbortSignal,
+  log: ReturnType<typeof createLogger>
+): Promise<number> {
+  const runtimeId = await resolveAgentCoreRuntimeId({ runtimeIdOverride }, log);
+  if (!runtimeId) throw new Error('No agent runtime is configured');
+  const { hostname, runtimeArn } = agentCoreEndpoint(runtimeId);
+  const signed = await agentCoreSigner.sign(
+    new HttpRequest({
+      method: 'POST',
+      protocol: 'https:',
+      hostname,
+      path: `/runtimes/${encodeURIComponent(runtimeArn)}/stopruntimesession`,
+      headers: {
+        'Content-Type': 'application/json',
+        host: hostname,
+        'X-Amzn-Bedrock-AgentCore-Runtime-Session-Id': sessionId,
+      },
+    })
+  );
+  const response = await undiciFetch(`https://${signed.hostname}${signed.path}`, {
+    method: signed.method,
+    headers: signed.headers as Record<string, string>,
+    dispatcher: agentCoreDispatcher,
+    signal,
+  });
+  await response.text();
+  return response.status;
+}
+
+/** When this Lambda is cut off. The job runner is not a Lambda and has no limit. */
+let lambdaEndsAt = Number.POSITIVE_INFINITY;
+
+interface ContainerHold {
+  sessionId: string;
+  workspaceLockId: string;
+  lockToken: string;
+  runtimeIdOverride?: string;
+}
+
+/**
+ * Run a turn, retry it in a new container if the agent could not start, and
+ * don't leave an old container behind (session-age.ts). Call it with the
+ * workspace lock held.
+ */
+async function invokeInHealthyContainer(
+  hold: ContainerHold,
+  log: ReturnType<typeof createLogger>,
+  invoke: () => Promise<AgentCoreResult>,
+  stopSession: typeof stopAgentCoreSession = stopAgentCoreSession
+): Promise<AgentCoreResult> {
+  const { sessionId, workspaceLockId, lockToken, runtimeIdOverride } = hold;
+  const replacement = {
+    stopSession: (signal: AbortSignal) =>
+      stopSession(sessionId, runtimeIdOverride, signal, log),
+    remainingMs: () => lambdaEndsAt - Date.now(),
+    mayStop: async () =>
+      !isSharedLockToken(lockToken) ||
+      keepWorkspaceToSelf(workspaceLockId, lockToken, sharedWorkspaceOptions(log)),
+    log,
+  };
+  const result = await runWithStartRetry(invoke, replacement);
+  await replaceSessionIfNeeded(result, replacement);
+  return result;
 }
 
 const STOP_TURN_TIMEOUT_MS = 10_000;
@@ -2795,6 +2881,7 @@ function parseAgentCoreResult(
         : undefined,
     errorSource: failed ? 'harness' : undefined,
     workspaceFinalizationConfirmed,
+    containerAgeSeconds: readContainerAge(metadata.container_age_s),
   };
 }
 
@@ -5509,8 +5596,9 @@ async function isAntiLoopTriggered(
 
 export async function handler(
   event: SQSEvent,
-  _context: LambdaContext
+  context: LambdaContext
 ): Promise<SQSBatchResponse> {
+  lambdaEndsAt = Date.now() + context.getRemainingTimeInMillis();
   const requestId = generateRequestId();
   const log = createLogger({ requestId, environment: ENVIRONMENT });
 
@@ -6671,20 +6759,26 @@ async function invokeCrossUserAgent(
         human.message.name,
         human.message.createTime
       );
-      return invokeAgentCore(
-        invocation.strippedMessage,
-        targetUser.email,
-        sessionId,
+      const context = buildAgentInvocationContext(
+        human,
+        targetUser,
+        {
+          email: human.senderEmail,
+          displayName: human.senderDisplayName,
+        },
+        conversationSessionId
+      );
+      return invokeInHealthyContainer(
+        { sessionId, workspaceLockId, lockToken },
         log,
-        buildAgentInvocationContext(
-          human,
-          targetUser,
-          {
-            email: human.senderEmail,
-            displayName: human.senderDisplayName,
-          },
-          conversationSessionId
-        )
+        () =>
+          invokeAgentCore(
+            invocation.strippedMessage,
+            targetUser.email,
+            sessionId,
+            log,
+            context
+          )
       );
     },
     sessionLockLeaseDependencies,
@@ -7046,6 +7140,7 @@ interface OwnerInvocationDependencies {
   releaseSessionLock: typeof releaseSessionLock;
   renewalScheduler: SessionLockRenewalScheduler;
   invokeAgentCore: typeof invokeAgentCore;
+  stopAgentCoreSession?: typeof stopAgentCoreSession;
   sendGoogleChatResponse: typeof sendGoogleChatResponse;
   startLiveProgress?: typeof startLiveProgress;
   showWaiting?: typeof showWaiting;
@@ -7273,26 +7368,33 @@ async function invokeOwnerAgentWithDependencies(
         human.message.name,
         human.message.createTime
       );
-      return dependencies.invokeAgentCore(
-        prompt,
-        human.senderEmail,
-        sessionId,
+      const context: AgentInvocationContext = {
+        ...buildAgentInvocationContext(
+          human,
+          user,
+          undefined,
+          conversationSessionId
+        ),
+        ...(CHAT_NATIVE_MARKDOWN ? { markdown: true, sources: true } : {}),
+        ...(human.chatEvent.space.type === 'DM' ? { chatFiles: true } : {}),
+        ...(startsChatSession(human) ? { sessionTitle: true } : {}),
+        ...(isSharedLockToken(lockToken) ? { shared: true } : {}),
+        ...(live
+          ? { turnId, onEvent: event => live?.onAgentEvent(event) }
+          : {}),
+      };
+      return invokeInHealthyContainer(
+        { sessionId, workspaceLockId, lockToken },
         log,
-        {
-          ...buildAgentInvocationContext(
-            human,
-            user,
-            undefined,
-            conversationSessionId
+        () =>
+          dependencies.invokeAgentCore(
+            prompt,
+            human.senderEmail,
+            sessionId,
+            log,
+            context
           ),
-          ...(CHAT_NATIVE_MARKDOWN ? { markdown: true, sources: true } : {}),
-          ...(human.chatEvent.space.type === 'DM' ? { chatFiles: true } : {}),
-          ...(startsChatSession(human) ? { sessionTitle: true } : {}),
-          ...(isSharedLockToken(lockToken) ? { shared: true } : {}),
-          ...(live
-            ? { turnId, onEvent: event => live?.onAgentEvent(event) }
-            : {}),
-        }
+        dependencies.stopAgentCoreSession
       );
     },
     {
@@ -7772,6 +7874,7 @@ export const agentRouterTestHelpers = {
 // failure recording, and session-lock helpers outside Lambda.
 // ---------------------------------------------------------------------------
 export {
+  invokeInHealthyContainer,
   createLogger,
   invokeAgentCore,
   sendGoogleChatResponse,

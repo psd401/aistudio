@@ -1487,14 +1487,22 @@ The skill has no such switch: it is part of the image. Before an image with it
 goes to production, turn on there what the list describes (`CHATS_SIDE_BY_SIDE`,
 `CHAT_LIVE_PROGRESS`, `CHAT_NATIVE_MARKDOWN`), or take those lines out.
 
-## The eight-hour container limit
+## Replacing an agent's container
 
-AgentCore ends a container 8 hours after it started, even
-in the middle of a turn. A person with a job every 15 minutes always reaches
-that. So after a scheduled turn in a container older than 6 h 45 min, `agent-cron`
-stops it (`lambdas/agent-cron/session-age.ts`), and the next turn starts a new
-one. Look for `Stopped the old agent session` in its log. Somebody who only
-chats, without a pause of an hour, can still reach the limit.
+A container can break long before AgentCore ends it at 8 hours. From about
+4 hours on, some can no longer read their own program files, and every turn in
+them fails with `EIO: i/o error, read`. Only a new container helps. So the
+caller stops the session (`session-age.ts` in `agent-cron`, with a copy in
+`agent-router`) in two cases, and the next turn starts a new container:
+
+- OpenClaw could not start. The same message or job then runs again at once, if
+  a full turn still fits in the Lambda's time.
+- A chat, scheduled job or background job ends in a container older than
+  2 h 45 min. That leaves room for an idle hour and one more turn before 4 hours.
+
+Neither happens while another chat is using the container. Look for
+`Stopped the agent session` in the logs of both. A background job that runs
+past the 4-hour point can still hit the error.
 
 ## Finding past chats
 

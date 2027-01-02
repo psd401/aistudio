@@ -1,6 +1,7 @@
 'use strict';
 
 const { afterEach, describe, expect, test } = require('bun:test');
+const { spawn } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { validatedFs } = require('../../../validated-fs.cjs');
@@ -18,6 +19,7 @@ const {
   makeSynthesisRequest,
   normalizeConfig,
   reportFailure,
+  runProcess,
   selfCheck,
   validateSynthesis,
   writeSnapshot,
@@ -898,5 +900,80 @@ describe('retention and failures', () => {
       request.requiredInboxDecisionIds,
     );
     expect(request.rules.join(' ')).toContain('2 total');
+  });
+});
+
+describe('external processes', () => {
+  test('a slow news scan does not time out the calendar request', async () => {
+    // The broker is a separate process, as in the agent container: its reply is
+    // network I/O, which a blocked event loop reads only after the deadline
+    // timer has already fired.
+    const server = spawn(process.execPath, [
+      '-e',
+      `const s = require('node:http').createServer((req, res) =>
+         setTimeout(() => res.end(), 50));
+       s.listen(0, '127.0.0.1', () => console.log(s.address().port));`,
+    ]);
+    try {
+      const port = await new Promise((resolve) =>
+        server.stdout.once('data', (chunk) => resolve(String(chunk).trim())),
+      );
+      const snapshot = await gatherSnapshot(
+        {
+          user: 'person@psd401.net',
+          config: normalizeConfig({
+            enabledSections: ['calendar', 'news'],
+            news: { topics: ['schools'] },
+          }),
+        },
+        {
+          broker: async () => {
+            const response = await fetch(`http://127.0.0.1:${port}/`, {
+              signal: AbortSignal.timeout(500),
+            });
+            await response.text();
+            return { stdout: JSON.stringify({ items: [] }) };
+          },
+          runExternal: () =>
+            runProcess(process.execPath, [
+              '-e',
+              `setTimeout(() => console.log(JSON.stringify({
+                total_items: 1, brief_markdown: 'story' })), 1200)`,
+            ]),
+        },
+      );
+      expect(snapshot.sections.map((section) => section.id)).toEqual([
+        'calendar',
+        'news',
+      ]);
+    } finally {
+      server.kill();
+    }
+  });
+
+  test('passes input and returns output and exit code', async () => {
+    const result = await runProcess(
+      process.execPath,
+      [
+        '-e',
+        `process.stdin.on('data', (d) => process.stdout.write(d));
+         process.stdin.on('end', () => { process.exitCode = 3; });`,
+      ],
+      { input: 'héllo' },
+    );
+    expect(result).toEqual({ code: 3, stdout: 'héllo', stderr: '' });
+  });
+
+  test('a timeout or a missing command resolves as a failure', async () => {
+    const slow = await runProcess(
+      process.execPath,
+      ['-e', 'setTimeout(() => {}, 30000)'],
+      { timeoutMs: 200 },
+    );
+    expect(slow.code).toBe(1);
+    expect(slow.stderr).toContain('timed out after 200 ms');
+    const missing = await runProcess('/nonexistent/psd-command', []);
+    expect(missing.code).toBe(1);
+    expect(missing.stderr).toContain('ENOENT');
   });
 });
