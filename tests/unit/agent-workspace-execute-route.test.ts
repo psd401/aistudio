@@ -28,6 +28,7 @@ jest.mock("@/lib/logger", () => ({
 
 import type { NextRequest } from "next/server"
 import { POST } from "@/app/api/agent/workspace-execute/route"
+import { verifyAgentInvocationContext } from "@/lib/agent-workspace/invocation-context"
 
 function request(body: unknown): NextRequest {
   return {
@@ -131,6 +132,32 @@ describe("POST /api/agent/workspace-execute validator errors", () => {
       reason: "workspace_command_rejected",
       operation: "<operation-unavailable>",
     })
+  })
+})
+
+describe("POST /api/agent/workspace-execute in a goal check", () => {
+  it("refuses a draft, which the owner's own turn may create", async () => {
+    const draft = {
+      scope: "user",
+      argv: [
+        "gmail",
+        "users",
+        "drafts",
+        "create",
+        "--json",
+        JSON.stringify({ message: { raw: "aGk" } }),
+      ],
+    }
+    jest.mocked(verifyAgentInvocationContext).mockResolvedValueOnce({
+      actorEmail: "owner@psd401.net",
+      ownerEmail: "owner@psd401.net",
+      mode: "goal",
+    } as Awaited<ReturnType<typeof verifyAgentInvocationContext>>)
+
+    const response = await POST(request(draft))
+
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toMatch(/goal/i)
   })
 })
 

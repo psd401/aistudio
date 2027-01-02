@@ -45,6 +45,25 @@ describe("goal limits", () => {
       )
     }
   })
+
+  // The fire after the end date tells the owner that the goal has ended.
+  it("needs at least one check a week", () => {
+    for (const cron of ["0 9 * * FRI", "0 9 * * MON,THU", "rate(7 days)"]) {
+      expect(() => assertGoalCadence(toSchedulerExpression(cron))).not.toThrow()
+    }
+    for (const cron of [
+      "0 9 1 * *",
+      "0 9 * 6 *",
+      "cron(0 9 ? * FRIL *)",
+      "cron(0 9 * * ? 2028)",
+      "rate(8 days)",
+      "rate(200 hours)",
+    ]) {
+      expect(() => assertGoalCadence(toSchedulerExpression(cron))).toThrow(
+        "one a week"
+      )
+    }
+  })
 })
 
 describe("recording a check", () => {

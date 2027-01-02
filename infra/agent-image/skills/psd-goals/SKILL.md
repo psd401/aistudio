@@ -43,9 +43,9 @@ node /opt/psd-skills/psd-goals/goals.js create \
   which email, file or ticket, and which dates. They are all a check has.
 - **Never put a student's name in a goal**, its name, its progress or its next
   step. Point to where the information is instead.
-- `--cron` is when a check *may* run, at most once an hour. Leave it out for
-  every hour of the school day. Each check then picks its own next time, so most
-  hours do nothing. `psd-schedules` explains cron.
+- `--cron` is when a check *may* run, at most once an hour and at least once
+  a week. Leave it out for every hour of the school day. Each check then picks
+  its own next time, so most hours do nothing. `psd-schedules` explains cron.
 - `--days` is how long to keep going, up to 30, which is also the default.
 - A person can have five active goals. If creating one is refused for that, show
   them the card and ask which to pause or stop.

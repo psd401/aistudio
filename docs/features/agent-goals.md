@@ -10,6 +10,8 @@ Goals are **off** until an administrator turns them on.
 ## Turn goals on or off
 
 In AI Studio, go to **Admin > Settings** and set `AGENT_GOALS_ENABLED` to `true`.
+Don't use an environment variable: the cron Lambda reads only the saved setting, so
+goals could be created but would never be checked.
 Any other value, or no value, stops every new check within seconds, for everyone,
 and no new goals can be created (the web app can take up to five minutes to notice
 the change). A check that is already running finishes. Goals that exist are kept
@@ -58,7 +60,7 @@ change the container's network rules, which are the same as for a scheduled run.
 |---|---|
 | Active goals per person | 5 |
 | Length | 30 days, then the owner can renew it |
-| Checks | At most one an hour |
+| Checks | At most one an hour, at least one a week |
 | Failed checks in a row before the goal is paused | 3 |
 
 The owner is told when a goal ends or is paused. Goals also count toward the

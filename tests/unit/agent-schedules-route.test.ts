@@ -357,12 +357,15 @@ describe("goals on POST /api/agent/schedules", () => {
     }
   })
 
-  it.each(["owner", "scheduled"] as const)(
+  it.each([
+    ["owner", 400],
+    ["scheduled", 403],
+  ] as const)(
     "refuses goal-check in %s mode",
-    async (mode) => {
+    async (mode, status) => {
       context = { ...context!, mode }
       const response = await POST(request({ operation: "goal-check" }))
-      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(response.status).toBe(status)
       expect(recordGoalCheckMock).not.toHaveBeenCalled()
     }
   )

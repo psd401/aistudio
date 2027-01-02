@@ -175,16 +175,38 @@ export function recordGoalCheck(
   };
 }
 
-/** Refuse a cadence that could start more than one check an hour. */
+const MAX_RATE: Record<string, number> = { hour: 168, day: 7 };
+
+/** True when the expression fires at least once in every eight days. */
+function firesWeekly(schedulerExpression: string): boolean {
+  const rate = /^rate\((\d+) (hour|day)s?\)$/.exec(schedulerExpression);
+  if (rate) return Number(rate[1]) <= MAX_RATE[rate[2]];
+  const fields = /^cron\((.+)\)$/.exec(schedulerExpression)?.[1].split(" ");
+  if (fields?.length !== 6) return false;
+  const [, , dayOfMonth, month, dayOfWeek, year] = fields;
+  return (
+    /^[*?]$/.test(dayOfMonth) &&
+    month === "*" &&
+    year === "*" &&
+    // `FRIL` is once a month. `validation.ts` already refuses `MON#1` and `6L`.
+    !/[A-Z]{3}L/i.test(dayOfWeek)
+  );
+}
+
+/**
+ * Refuse a cadence that could start more than one check an hour, or that fires
+ * less than weekly: the fire after the end date is what tells the owner that
+ * the goal has ended, and `goalSchedulerEndDate` leaves only a week for it.
+ */
 export function assertGoalCadence(schedulerExpression: string): void {
   const cronMinute = /^cron\((\S+) /.exec(schedulerExpression)?.[1];
   const hourly = cronMinute
     ? /^\d{1,2}$/.test(cronMinute)
     : /^rate\(\d+ (hour|hours|day|days)\)$/.test(schedulerExpression);
-  if (!hourly) {
+  if (!hourly || !firesWeekly(schedulerExpression)) {
     throw new AgentScheduleInputError(
-      "A goal needs a repeating cadence of at most one check an hour, such " +
-        `as "${DEFAULT_GOAL_CRON}"`,
+      "A goal needs a repeating cadence of at most one check an hour and at " +
+        `least one a week, such as "${DEFAULT_GOAL_CRON}"`,
     );
   }
 }

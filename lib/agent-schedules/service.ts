@@ -594,14 +594,18 @@ function goalAfterUpdate(
   return { goal, prompt: goalPrompt(goal) };
 }
 
+/** False for a goal that its owner paused or that agent-cron stopped. */
+function isRunningGoal(record: AgentScheduleRecord): boolean {
+  return !!record.goal && record.enabled && !record.goalStopped;
+}
+
 /** Best effort, like the duplicate check: it reads before it writes. */
 function refuseIfTooManyGoals(
   records: AgentScheduleRecord[],
   scheduleId?: string,
 ): void {
   const active = records.filter(
-    (record) =>
-      record.goal && record.enabled && record.scheduleId !== scheduleId,
+    (record) => isRunningGoal(record) && record.scheduleId !== scheduleId,
   );
   if (active.length >= MAX_ACTIVE_GOALS_PER_OWNER) {
     throw new AgentGoalQuotaError();
@@ -1698,7 +1702,7 @@ export class AgentScheduleService {
       ...resolved,
       ...goalAfterUpdate(current, input, resolved, nowMs),
     };
-    if (current.goal && fields.enabled && !current.enabled) {
+    if (current.goal && input.enabled === true && !isRunningGoal(current)) {
       refuseIfTooManyGoals(duplicateCheck.existingRecords, scheduleId);
     }
     if (!duplicateCheck.confirmNew && becomesRunningJob(current, fields)) {
